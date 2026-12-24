@@ -1,23 +1,28 @@
-# ops/pre_train_gate.py - pre-training gate.
+# ops/pre_train_gate.py - pre-training gate (fail-closed, round-2 hardened).
 #
 # Blocks retries of rejected tuples / lineages without a dated post-reject
-# change spec, enforces the dataset contract, and requires a fresh
-# decontamination report matching the dataset hash. Emits a JSON report.
+# change spec (post-reject date, owner-approval line, single-use sha256),
+# enforces the dataset contract, requires a fresh decontamination report
+# covering BOTH the dev and test pools at their current sha256, verifies the
+# base model file hash itself, and fails closed on a missing/unreadable
+# registry. Emits a JSON report.
 import argparse
 import hashlib
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 try:
     from validate_dataset import validate as _validate_dataset
-    from registry import compute_tuple_hash, hash_json, load_registry
+    from registry import (change_spec_used, compute_tuple_hash, hash_json, load_registry)
 except ImportError:  # imported as ops.pre_train_gate
     from ops.validate_dataset import validate as _validate_dataset
-    from ops.registry import compute_tuple_hash, hash_json, load_registry
+    from ops.registry import (change_spec_used, compute_tuple_hash, hash_json, load_registry)
 
 DENY_RETRY_REASON = "rejected tuple/lineage retried without a dated post-reject change spec"
 DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+OWNER_APPROVAL_RE = re.compile(r"(?im)^\s*[\*_#>\-]*\s*owner approval\s*[\*_]*\s*:")
 
 
 def canonical_json(obj):
@@ -32,12 +37,38 @@ def file_sha256(path):
     return h.hexdigest()
 
 
+def path_sha256(path):
+    """sha256 of a file, or an aggregate sha256 over sorted (relpath, file-sha)
+    for a directory (same scheme as ops/provenance.py dir_sha256)."""
+    p = Path(path)
+    if not p.exists():
+        raise FileNotFoundError(f"missing path: {path}")
+    if p.is_dir():
+        h = hashlib.sha256()
+        for f in sorted((x for x in p.rglob("*") if x.is_file()),
+                        key=lambda x: x.relative_to(p).as_posix()):
+            h.update(f.relative_to(p).as_posix().encode("utf-8"))
+            h.update(b"\0")
+            h.update(file_sha256(f).encode("ascii"))
+            h.update(b"\n")
+        return h.hexdigest()
+    return file_sha256(p)
+
+
 def repo_root():
     return Path(__file__).resolve().parent.parent
 
 
 def default_contract_config():
     return repo_root() / "spec" / "dataset_contract.json"
+
+
+def default_bypasses_path():
+    return repo_root() / "bypasses.jsonl"
+
+
+def default_registry_path():
+    return repo_root() / "experiments" / "registry.jsonl"
 
 
 def load_hyperparams(value):
@@ -75,27 +106,182 @@ def serving_hash_for(serving, preset=None):
     return hash_json(parsed), parsed
 
 
-def _change_spec_valid(change_spec_path, prior_entries):
+def _change_spec_violation(change_spec_path, prior_entries, registry_path):
+    """Return a reason string when the change spec is invalid, else None."""
     p = Path(change_spec_path)
     if not p.is_file():
-        return False
+        return "change spec file missing"
     try:
-        text = p.read_text(encoding="utf-8", errors="replace")
+        raw = p.read_bytes()
+        text = raw.decode("utf-8", "replace")
     except OSError:
-        return False
-    if not DATE_RE.search(text):
-        return False
+        return "change spec unreadable"
+    spec_sha = hashlib.sha256(raw).hexdigest()
+    if change_spec_used(spec_sha, registry_path):
+        return "change spec already consumed by a prior run (single-use)"
+    prior_dates = [e.get("date") for e in prior_entries if e.get("date")]
+    latest_prior = max(prior_dates) if prior_dates else ""
+    dates = DATE_RE.findall(text)
+    if not dates:
+        return "change spec has no date"
+    if latest_prior and not any(d > latest_prior for d in dates):
+        return f"change spec has no date strictly after the latest prior rejection ({latest_prior})"
+    if not OWNER_APPROVAL_RE.search(text):
+        return "change spec has no 'Owner approval:' line"
+    refs = []
     for entry in prior_entries:
-        verdict_path = entry.get("verdict_path") or ""
-        if verdict_path and Path(verdict_path).name and Path(verdict_path).name in text:
-            return True
-        if entry.get("tuple_hash") and entry["tuple_hash"] in text:
-            return True
-    return False
+        vp = entry.get("verdict_path") or ""
+        if vp:
+            refs.append(Path(vp).name)
+        if entry.get("tuple_hash"):
+            refs.append(entry["tuple_hash"])
+    if refs and not any(r and r in text for r in refs):
+        return "change spec does not reference the prior verdict_path basename or tuple_hash"
+    return None
+
+
+def _decontam_violation(report, dataset_sha, dev_pool, test_pool):
+    if report.get("ok") is not True:
+        return f"decontamination report not CLEAN (ok={report.get('ok')!r}, hits={len(report.get('hits') or [])})"
+    if report.get("errors"):
+        return "decontamination report carries errors: " + "; ".join(str(e) for e in report["errors"][:3])
+    if report.get("hits"):
+        return f"decontamination report has {len(report['hits'])} hit(s)"
+    reported_sha = report.get("dataset_sha") or report.get("dataset_sha256")
+    if reported_sha != dataset_sha:
+        return "decontamination report dataset_sha does not match dataset sha256"
+    if int(report.get("ngram", 0)) != 5:
+        return f"decontamination report ngram={report.get('ngram')!r} != 5"
+    if float(report.get("ngram_threshold", 0)) < 0.8:
+        return f"decontamination report ngram_threshold={report.get('ngram_threshold')!r} < 0.8"
+    pools = report.get("pools") or []
+    by_path = {str(Path(p.get("path", "")).resolve()).lower(): p for p in pools if isinstance(p, dict)}
+    for label, pool in (("dev", dev_pool), ("test", test_pool)):
+        if not pool:
+            return f"{label} pool path not supplied (--{label}-pool required)"
+        cur = path_sha256(pool)
+        key = str(Path(pool).resolve()).lower()
+        rec = by_path.get(key)
+        if rec is None:
+            return f"decontamination report does not include the {label} pool ({pool})"
+        if rec.get("sha256") != cur:
+            return f"decontamination report {label} pool sha256 is stale (report {rec.get('sha256')!r} != current {cur!r})"
+    return None
+
+
+def _dataset_strata(dataset_path):
+    strata = set()
+    with open(dataset_path, "r", encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                try:
+                    strata.add(str(json.loads(line).get("stratum")))
+                except Exception:
+                    continue
+    return strata
+
+
+def _mask_parity_violation(mask_path, parity_path, dataset_path, dataset_sha):
+    """Round-2 MEDIUM: fresh, hash-bound, all-strata template-mask and
+    render-parity reports are a pre-train gate prerequisite."""
+    if not mask_path or not Path(mask_path).is_file():
+        return "template-mask report missing (--template-mask-report required)"
+    if not parity_path or not Path(parity_path).is_file():
+        return "render-parity report missing (--render-parity-report required)"
+    try:
+        mask = json.loads(Path(mask_path).read_text(encoding="utf-8"))
+    except Exception as exc:
+        return f"template-mask report unreadable: {exc}"
+    try:
+        parity = json.loads(Path(parity_path).read_text(encoding="utf-8"))
+    except Exception as exc:
+        return f"render-parity report unreadable: {exc}"
+    if mask.get("all_pass") is not True:
+        return "template-mask report not all_pass"
+    if mask.get("dataset_sha256") != dataset_sha:
+        return "template-mask report dataset_sha256 is stale"
+    tmpl = mask.get("chat_template_sha256")
+    if not tmpl:
+        return "template-mask report missing chat_template_sha256"
+    try:
+        strata = _dataset_strata(dataset_path)
+    except Exception as exc:
+        return f"dataset unreadable for the strata check: {exc}"
+    mask_rows = mask.get("results") or []
+    if not mask_rows:
+        return "template-mask report has no rows"
+    mask_covered = {str(r.get("stratum")) for r in mask_rows}
+    missing = sorted(strata - mask_covered)
+    if missing:
+        return "template-mask report misses stratum/strata: " + ", ".join(missing)
+    bad_mask = [r.get("index") for r in mask_rows
+                if not (r.get("prefix_ok") and r.get("suffix_ok"))]
+    if bad_mask:
+        return f"template-mask rows failed: {bad_mask[:5]}"
+    if parity.get("status") != "pass":
+        return f"render-parity report status is {parity.get('status')!r} (not pass)"
+    if parity.get("dataset_sha256") != dataset_sha:
+        return "render-parity report dataset_sha256 is stale"
+    if parity.get("chat_template_sha256") != tmpl:
+        return "render-parity report chat_template_sha256 differs from the template-mask report"
+    rows = parity.get("results") or []
+    if not rows:
+        return "render-parity report has no rows"
+    missing_p = sorted(strata - {str(r.get("stratum")) for r in rows})
+    if missing_p:
+        return "render-parity report misses stratum/strata: " + ", ".join(missing_p)
+    bad = [r.get("index") for r in rows
+           if not (r.get("raw_equal") and (r.get("full_raw_equal") or r.get("full_close_equal")))]
+    if bad:
+        return f"render-parity rows not equal: {bad[:5]}"
+    return None
+
+
+def _active_bypass(args, tuple_hash=None):
+    try:
+        from bypasses import check as _bypass_check
+    except ImportError:
+        from ops.bypasses import check as _bypass_check
+    bpath = getattr(args, "bypasses", None) or default_bypasses_path()
+    secret = getattr(args, "bypass_secret", None)
+    try:
+        active = _bypass_check("pre_train_gate", date.today().isoformat(),
+                               path=bpath, secret_path=secret, subject=tuple_hash)
+    except Exception:  # any ledger/verification failure fails closed (no bypass)
+        return []
+    return active
 
 
 def evaluate(args):
     report = {"decision": "DENY", "tuple_hash": None, "reason": "", "checks": {}}
+    # (0) registry must exist (fail closed on a missing/deleted registry)
+    registry_path = getattr(args, "registry", None) or default_registry_path()
+    rp = Path(registry_path)
+    if not rp.is_file():
+        report["reason"] = f"registry missing or unreadable: {registry_path}"
+        return False, report
+    try:
+        entries = load_registry(str(rp))
+    except Exception as exc:
+        report["reason"] = f"registry unreadable: {exc}"
+        return False, report
+
+    # base model hash: computed from the file; --base-sha must agree if given
+    base_model = getattr(args, "base_model", None)
+    if not base_model:
+        report["reason"] = "base model file required to verify base_sha (--base-model)"
+        return False, report
+    try:
+        base_sha = path_sha256(base_model)
+    except OSError as exc:
+        report["reason"] = f"base model unreadable: {exc}"
+        return False, report
+    claimed = getattr(args, "base_sha", None)
+    if claimed and claimed != base_sha:
+        report["reason"] = f"base_sha {claimed} does not match the base model file hash {base_sha}"
+        return False, report
+    report["checks"]["base_sha"] = base_sha
+
     try:
         dataset_sha = file_sha256(args.dataset)
         script_sha = file_sha256(args.script)
@@ -107,64 +293,92 @@ def evaluate(args):
     try:
         hyperparams = load_hyperparams(args.hyperparams)
         hyperparams_hash = hash_json(hyperparams)
-        serving_hash, _serving_detail = serving_hash_for(args.serving, preset=args.preset)
+        serving_hash, _serving_detail = serving_hash_for(args.serving, preset=getattr(args, "preset", None))
     except Exception as exc:
         report["reason"] = f"hyperparams/serving unreadable: {exc}"
         return False, report
     report["checks"]["hyperparams_hash"] = hyperparams_hash
     report["checks"]["serving_hash"] = serving_hash
     report["checks"]["hyperparams"] = hyperparams
-    tuple_hash = compute_tuple_hash(
-        args.base_sha, dataset_sha, script_sha, hyperparams_hash, serving_hash)
+    tuple_hash = compute_tuple_hash(base_sha, dataset_sha, script_sha, hyperparams_hash, serving_hash)
     report["tuple_hash"] = tuple_hash
-    report["checks"]["base_sha"] = args.base_sha
 
-    # (a) Retried tuple / rejected lineage requires a dated change spec.
-    entries = load_registry(args.registry)
+    # (a) retried tuple / rejected lineage requires a valid change spec; an
+    # active signed owner bypass may override ONLY this denial.
     prior = [
         e for e in entries
         if e.get("tuple_hash") == tuple_hash
         or (e.get("verdict") in ("REJECTED", "NO_CHANGE")
-            and (e.get("base_sha") == args.base_sha or e.get("dataset_sha") == dataset_sha))
+            and (e.get("base_sha") == base_sha or e.get("dataset_sha") == dataset_sha))
     ]
     report["checks"]["prior_entries"] = len(prior)
+    report["checks"]["change_spec_sha256"] = None
     if prior:
-        if not args.change_spec or not _change_spec_valid(args.change_spec, prior):
-            report["reason"] = DENY_RETRY_REASON
-            return False, report
-        report["checks"]["change_spec"] = str(args.change_spec)
+        violation = None
+        if not getattr(args, "change_spec", None):
+            violation = "no --change-spec supplied"
+        else:
+            violation = _change_spec_violation(args.change_spec, prior, str(rp))
+        if violation:
+            active = _active_bypass(args, tuple_hash)
+            report["checks"]["active_bypasses"] = [b.get("id") for b in active]
+            if active:
+                report["checks"]["bypass_used"] = active[0].get("id")
+            else:
+                report["reason"] = f"{DENY_RETRY_REASON} ({violation})"
+                return False, report
+        else:
+            report["checks"]["change_spec"] = str(args.change_spec)
+            # single-use contract: the gate reports the consumed spec hash; the
+            # CALLER (scripts/train_qwen35_v2.py) persists it as
+            # change_spec_sha256 on the registry entry it appends on start,
+            # which is what makes the spec single-use on the next evaluate().
+            report["checks"]["change_spec_sha256"] = hashlib.sha256(
+                Path(args.change_spec).read_bytes()).hexdigest()
 
-    # (b) Dataset contract.
-    config = args.contract_config or default_contract_config()
-    ok, dataset_report = _validate_dataset(args.dataset, config)
+    # (b) dataset contract
+    config = getattr(args, "contract_config", None) or default_contract_config()
+    try:
+        ok, dataset_report = _validate_dataset(args.dataset, config,
+                                               holdout_path=getattr(args, "holdout", None),
+                                               battery_config=getattr(args, "battery_config", None))
+    except Exception as exc:
+        report["reason"] = f"dataset contract check error: {exc}"
+        return False, report
     report["checks"]["dataset_contract"] = dataset_report
     if not ok:
         report["reason"] = "dataset contract validation failed"
         return False, report
 
-    # (c) Fresh decontamination report for this exact dataset.
-    if not args.decontamination_report:
-        report["reason"] = "decontamination report missing (--decontamination-report not supplied)"
-        return False, report
-    decontam_path = Path(args.decontamination_report)
-    if not decontam_path.is_file():
+    # (c) fresh decontamination report covering dev AND test pools at current sha
+    dec_path = getattr(args, "decontamination_report", None)
+    if not dec_path or not Path(dec_path).is_file():
         report["reason"] = "decontamination report missing"
         return False, report
     try:
-        decontam = json.loads(decontam_path.read_text(encoding="utf-8"))
+        decontam = json.loads(Path(dec_path).read_text(encoding="utf-8"))
     except Exception as exc:
         report["reason"] = f"decontamination report unreadable: {exc}"
         return False, report
-    report["checks"]["decontamination_report"] = str(decontam_path)
-    if decontam.get("ok") is not True or (decontam.get("hits") or []):
-        report["reason"] = ("decontamination report is not CLEAN (ok=%r, hits=%d) - "
-                            "contaminated training mix refused"
-                            % (decontam.get("ok"), len(decontam.get("hits") or [])))
+    report["checks"]["decontamination_report"] = str(dec_path)
+    try:
+        dv = _decontam_violation(decontam, dataset_sha, getattr(args, "dev_pool", None),
+                                 getattr(args, "test_pool", None))
+    except Exception as exc:  # malformed report fields fail closed, never crash
+        dv = f"decontamination report malformed: {exc!r}"
+    if dv:
+        report["reason"] = dv
         return False, report
-    reported_sha = decontam.get("dataset_sha") or decontam.get("dataset_sha256")
-    if reported_sha != dataset_sha:
-        report["reason"] = "decontamination report dataset_sha does not match dataset sha256"
+
+    # (d) fresh, hash-bound, all-strata template-mask and render-parity reports
+    mv = _mask_parity_violation(getattr(args, "template_mask_report", None),
+                                getattr(args, "render_parity_report", None),
+                                args.dataset, dataset_sha)
+    if mv:
+        report["reason"] = mv
         return False, report
+    report["checks"]["template_mask_report"] = str(getattr(args, "template_mask_report"))
+    report["checks"]["render_parity_report"] = str(getattr(args, "render_parity_report"))
 
     report["decision"] = "ALLOW"
     report["reason"] = "all gate checks passed"
@@ -172,21 +386,30 @@ def evaluate(args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Pre-training gate.")
-    parser.add_argument("--base-sha", required=True)
+    parser = argparse.ArgumentParser(description="Pre-training gate (fail-closed).")
+    parser.add_argument("--base-model", required=True)
+    parser.add_argument("--base-sha", default=None)
     parser.add_argument("--dataset", required=True)
+    parser.add_argument("--holdout", default=None)
     parser.add_argument("--script", required=True)
     parser.add_argument("--hyperparams", required=True)
     parser.add_argument("--serving", required=True)
     parser.add_argument("--preset", default=None)
     parser.add_argument("--registry", default=None)
     parser.add_argument("--change-spec", default=None)
-    parser.add_argument("--decontamination-report", default=None)
+    parser.add_argument("--decontamination-report", required=True)
+    parser.add_argument("--dev-pool", required=True)
+    parser.add_argument("--test-pool", required=True)
     parser.add_argument("--contract-config", default=None)
+    parser.add_argument("--battery-config", default=None)
+    parser.add_argument("--bypasses", default=None)
+    parser.add_argument("--bypass-secret", default=None)
+    parser.add_argument("--template-mask-report", default=None)
+    parser.add_argument("--render-parity-report", default=None)
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
     if args.registry is None:
-        args.registry = str(repo_root() / "experiments" / "registry.jsonl")
+        args.registry = str(default_registry_path())
     allowed, report = evaluate(args)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:

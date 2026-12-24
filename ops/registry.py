@@ -72,3 +72,10 @@ def record(entry, path=None):
     with open(p, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, sort_keys=True, ensure_ascii=False) + "\n")
     return entry
+
+def change_spec_used(spec_sha256, path=None):
+    """True when a change spec with this sha256 was already consumed by a registry entry."""
+    for entry in load_registry(path):
+        if entry.get("change_spec_sha256") == spec_sha256:
+            return True
+    return False
