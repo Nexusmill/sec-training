@@ -1,0 +1,94 @@
+{
+ "type": "CLEAR",
+ "commit": "07d817c5e1d23f9171478a219d84e77d284c54ca",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-054752",
+ "files": {
+  "ops/check_template_masks.py": {
+   "sha": "6f2a4846faee4ed92edea587dc5f8207d956fd672657563ab9cb9d9cac7f54b3",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-054745",
+   "artifact": ".adversary\\reviews\\gate_20261224-054745.md"
+  },
+  "ops/decontaminate.py": {
+   "sha": "af60fad995e74b288837f5f481d742a1e8da56ef46279626534ad195d2fd7c8e",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-054745",
+   "artifact": ".adversary\\reviews\\gate_20261224-054745.md"
+  },
+  "ops/export_fidelity.py": {
+   "sha": "54780b2cf8460ca2dc7587f4a1e6d72b13d3fe770ebf16c40ba4290883523bdd",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-054745",
+   "artifact": ".adversary\\reviews\\gate_20261224-054745.md"
+  },
+  "ops/provenance.py": {
+   "sha": "a5db73e2ab06282bef9cf697cb6cadb312b3cc6b45c51a09078ebbea65ee6b04",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-054745",
+   "artifact": ".adversary\\reviews\\gate_20261224-054745.md"
+  },
+  "ops/render_parity.py": {
+   "sha": "944a116c657da7683815d27b22c9b0286f2a9a5708d647e57b631b2a679bcfe9",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-054745",
+   "artifact": ".adversary\\reviews\\gate_20261224-054745.md"
+  },
+  "ops/serving_bench_gate.py": {
+   "sha": "7a8bc78dd9fceaa57b16b30905191807e4e9c8372864f58de00c22906fec9194",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-054745",
+   "artifact": ".adversary\\reviews\\gate_20261224-054745.md"
+  },
+  "ops/validate_dataset.py": {
+   "sha": "36e8f182b3ff68d359bdb8b1046424d9e269c762d1a159b18e218d6c09f18a8a",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-054745",
+   "artifact": ".adversary\\reviews\\gate_20261224-054745.md"
+  },
+  "spec/dataset_contract.json": {
+   "sha": "7384c6095e37314d2517ebeeee14d20a066753d871cc3fa6f8d27b6a7d4afdc9",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-054745",
+   "artifact": ".adversary\\reviews\\gate_20261224-054745.md"
+  },
+  "spec/fidelity_text.txt": {
+   "sha": "8295789bb45f0963c79b273761992245a7450e40ff52152cc5cf74bd098cd8eb",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-054745",
+   "artifact": ".adversary\\reviews\\gate_20261224-054745.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-054745.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 69642, 'completion_tokens': 6671, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['.colibri_reviews/decontaminate.py__process__b7859a5a.md', 'ops/check_template_masks.py', 'ops/decontaminate.py', 'ops/export_fidelity.py', 'ops/provenance.py', 'ops/render_parity.py', 'ops/serving_bench_gate.py', 'ops/validate_dataset.py', 'spec/dataset_contract.json', 'spec/fidelity_text.txt'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nThe change set is a set of fail-closed hardening edits across the ops enforcers, plus a process-review markdown artifact and a replaced fidelity corpus. I traced each hunk against the visible bytes and found no defect the change introduces.\r\n\r\nFiles reviewed:\r\n- `.colibri_reviews/decontaminate.py__process__b7859a5a.md`: a review artifact. Its claims (sha256 values, the 112-test run, the 2,204-token count) cannot be verified from the provided bytes, so I did not rely on them. Nothing in it is executable.\r\n- `ops/check_template_masks.py`: checked `stratified_sample` for index distinctness (the spacing is greater than 1 when k < n) and the k==1 path. Checked `main` ordering so the sampling try covers the bad `--per-stratum` input, and that `file_sha256` and `chat_template_sha256` run after `tokenizer` is bound.\r\n- `ops/decontaminate.py`: checked that the exact check compares prompt-only pool text, that the empty-pool `continue` fails closed through `ok`, that hits are counted before truncation, and that the whole-word needle regex is correctly escaped and cached. The `jaccard` body is outside the window, so I did not assess it.\r\n- `ops/export_fidelity.py`: checked that `ok` is only ever driven False by the binary checks, that the perplexity and smoke `ok = ok and passed` lines do not reset it, and that every new branch returns or records a reason.\r\n- `ops/provenance.py`: checked `script_commit_sha` (the `git log -- rel` path), `verify_envelope`'s missing-key check, and the git_head None path. An uncommitted script fails closed, and content changes are still caught by the per-file sha.\r\n- `ops/render_parity.py`: checked `full_close_equal`, the `all_pass` conjunction, and the error-row paths. The pre-existing `transformers_text` call outside the try is not part of this change.\r\n- `ops/serving_bench_gate.py`: checked `spec_check` (the `none` early return precedes the allowlist), `build_server_args` forwarding and the `handled` exclusions, and the `temp` handling in `measure_tps`.\r\n- `ops/validate_dataset.py`: checked the share calculation, the battery-config fail-closed path (a double reason is harmless), `_format_rule`, `_is_refusal`, and the holdout near-duplicate logic.\r\n- `spec/dataset_contract.json`: checked the dict-form `required_formats` against `_format_rule` and the `min_share_floor` key against its reader. Both match.\r\n- `spec/fidelity_text.txt`: a corpus file with no code path that can break. Its contents are training-like, but that is not a defect the change introduces, and the \"no training rows\" claim is not checkable from these bytes.\r\n\r\nNo finding survived verification. Nothing I quoted was invalid, and no trigger reaches a crash, wrong result, or fail-open path in the visible code.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-053824.md",
+  "outcomes": {
+   "fixed": 3
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-054745.md": {
+   "embedded": "1750f65c3c7db8f2f489dfc560ed193cf0b2040ca3a2c410d0bc4d531f8c54db",
+   "disk": "1750f65c3c7db8f2f489dfc560ed193cf0b2040ca3a2c410d0bc4d531f8c54db"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "2f79f5753891b06ea4b7610a446251f00f5e3242c76cf5338ac627c7f8526a69",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "s8GVdgoU9RT0+l0X3+CkqyCjmdqNL0vz8rDV/14ywX0tJ8Ovr/0WUxBn7VI+0P3iDur8YyEFyjhvQoldnlIPCw==",
+ "mac": "431211733fe71711d06e0a2de7876fadcb99485c8fa68a800d76948661ec41c6"
+}
