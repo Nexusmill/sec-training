@@ -1,135 +1,1983 @@
 {
   "counts": {
-    "exact": 16,
-    "identifier": 0,
-    "needle": 0,
+    "exact": 17,
+    "identifier": 739,
+    "needle": 4677,
     "ngram": 1
   },
-  "dataset": "E:\\sec-training\\dataset_v3b\\train.jsonl",
-  "dataset_sha": "220c8cfd37d985f21a67decf3e1c9a8f13c3a897d15a9f9d621be1cf80cd4543",
-  "dataset_sha256": "220c8cfd37d985f21a67decf3e1c9a8f13c3a897d15a9f9d621be1cf80cd4543",
+  "dataset": "E:\\sec-training\\dataset_v3b\\train_split.jsonl",
+  "dataset_sha": "b3230ed4f48469d1e157bc4f10466555c47113fc1cf11b425e772ccd8c72aa24",
+  "dataset_sha256": "b3230ed4f48469d1e157bc4f10466555c47113fc1cf11b425e772ccd8c72aa24",
   "errors": [],
   "hits": [
     {
-      "dataset_row": 151,
+      "dataset_row": 138,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-h-02",
       "score": 1.0
     },
     {
-      "dataset_row": 154,
+      "dataset_row": 140,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-g-04",
       "score": 1.0
     },
     {
-      "dataset_row": 162,
+      "dataset_row": 147,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-h-05",
       "score": 1.0
     },
     {
-      "dataset_row": 224,
+      "dataset_row": 204,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-02",
       "score": 1.0
     },
     {
-      "dataset_row": 294,
+      "dataset_row": 268,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-h-03",
       "score": 1.0
     },
     {
-      "dataset_row": 503,
+      "dataset_row": 457,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-h-04",
       "score": 1.0
     },
     {
-      "dataset_row": 558,
+      "dataset_row": 508,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-g-03",
       "score": 1.0
     },
     {
-      "dataset_row": 619,
+      "dataset_row": 565,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-g-02",
       "score": 1.0
     },
     {
-      "dataset_row": 621,
+      "dataset_row": 567,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-h-06",
       "score": 1.0
     },
     {
-      "dataset_row": 748,
+      "dataset_row": 676,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-g-01",
       "score": 1.0
     },
     {
-      "dataset_row": 763,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-f-03",
-      "score": 0.905263
-    },
-    {
-      "dataset_row": 792,
+      "dataset_row": 717,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-g-06",
       "score": 1.0
     },
     {
-      "dataset_row": 847,
-      "kind": "exact",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-05",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 900,
-      "kind": "exact",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 958,
+      "dataset_row": 863,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-01",
       "score": 1.0
     },
     {
-      "dataset_row": 1019,
+      "dataset_row": 919,
+      "field": "prompt",
       "kind": "exact",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-f-04",
       "score": 1.0
     },
     {
-      "dataset_row": 1133,
+      "dataset_row": 3,
+      "field": "prompt",
       "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-g-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 10,
+      "field": "prompt",
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-d-22",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 299,
+      "field": "prompt",
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-37",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 823,
+      "field": "prompt",
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-d-25",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 690,
+      "field": "prompt",
+      "kind": "ngram",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-01",
+      "pool_id": "dev-f-03",
+      "score": 0.905263
+    },
+    {
+      "dataset_row": 4,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 20,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 24,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 27,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 37,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 48,
+      "identifiers": [
+        "CWE-502"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 59,
+      "identifiers": [
+        "CWE-502"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 63,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 72,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 77,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 87,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 94,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 107,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 133,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-c-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 163,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-c-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 167,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 173,
+      "identifiers": [
+        "CWE-502"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 179,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 186,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 192,
+      "identifiers": [
+        "CWE-502"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 193,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 200,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 226,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-c-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 227,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 238,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-c-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 253,
+      "identifiers": [
+        "CWE-915"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-c-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 269,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 289,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 313,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 332,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 348,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 361,
+      "identifiers": [
+        "CWE-611"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-05",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 387,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 416,
+      "identifiers": [
+        "CWE-915"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-c-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 445,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 446,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 454,
+      "identifiers": [
+        "CWE-120"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-01",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 460,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 479,
+      "identifiers": [
+        "CWE-611"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-05",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 483,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 486,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-c-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 535,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 564,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 601,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-c-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 605,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 626,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 677,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 698,
+      "identifiers": [
+        "CWE-611"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-05",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 706,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 710,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 718,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 727,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 729,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 735,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 747,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 755,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 765,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 793,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 800,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 816,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 831,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 837,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 851,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 874,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 877,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 903,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 921,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 927,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 930,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 931,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 935,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 936,
+      "identifiers": [
+        "CWE-120"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-01",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 938,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 945,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 956,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 962,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 967,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 976,
+      "identifiers": [
+        "CWE-120"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-01",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 999,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 1017,
+      "identifiers": [
+        "CWE-120"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-01",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 1023,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 1027,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 1031,
+      "identifiers": [
+        "CWE-120"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-01",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 1038,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 1042,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 4,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 4,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-27",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 4,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-57",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 8,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-05",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 8,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-29",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 8,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-59",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 8,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-25",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 8,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-33",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 8,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-43",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 20,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 20,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-26",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 20,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-52",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 20,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-56",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 20,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-23",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 23,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-05",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 23,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-29",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 23,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-59",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 23,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-25",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 23,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-33",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 23,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-43",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 24,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 24,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-26",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 24,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-52",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 24,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-56",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 24,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-23",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 27,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-07",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 27,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-19",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 27,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-28",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 27,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-58",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 27,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-35",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 29,
+      "identifiers": [
+        "CWE-290"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-32",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 36,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-05",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 36,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-29",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 36,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-59",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 36,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-25",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 36,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-33",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 36,
+      "identifiers": [
+        "CWE-918"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-43",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 37,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 37,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-26",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 37,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-52",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 37,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-56",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 37,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-23",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 48,
+      "identifiers": [
+        "CWE-502"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 48,
+      "identifiers": [
+        "CWE-502"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-30",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 48,
+      "identifiers": [
+        "CWE-502"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-60",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 59,
+      "identifiers": [
+        "CWE-502"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 59,
+      "identifiers": [
+        "CWE-502"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-30",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 59,
+      "identifiers": [
+        "CWE-502"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-60",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 63,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-07",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 63,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-19",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 63,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-28",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 63,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-58",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 63,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-35",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 72,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 72,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-26",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 72,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-52",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 72,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-56",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 72,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-23",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 77,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-07",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 77,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-19",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 77,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-28",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 77,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-58",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 77,
+      "identifiers": [
+        "CWE-22"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-35",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 87,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 87,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-26",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 87,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-52",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 87,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-56",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 87,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-23",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 94,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 94,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-26",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 94,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-52",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 94,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-56",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 94,
+      "identifiers": [
+        "CWE-79"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-23",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 107,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 107,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-27",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 107,
+      "identifiers": [
+        "CWE-78"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-57",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 110,
+      "identifiers": [
+        "CWE-862"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-40",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 110,
+      "identifiers": [
+        "CWE-862"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-26",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 124,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 124,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-25",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 124,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-55",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 124,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-24",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 127,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 127,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-25",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 127,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-55",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 127,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-24",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 132,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 132,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-25",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 132,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-55",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 132,
+      "identifiers": [
+        "CWE-89"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-24",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 133,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-40",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 133,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-b-48",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 133,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-01",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 133,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 133,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 133,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 133,
+      "identifiers": [
+        "CWE-639"
+      ],
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-c-05",
       "score": 1.0
     }
   ],
+  "hits_total": 5434,
+  "hits_truncated": true,
+  "max_hits": 200,
   "minhash_threshold": 0.8,
   "ngram": 5,
   "ngram_threshold": 0.8,
@@ -141,9 +1989,9 @@
       "sha256": "e5a8bd7852bb64659bf9af10a3e9c4a1c5055387d10afcf055a42846cabe1faf"
     },
     {
-      "item_count": 80,
+      "item_count": 544,
       "path": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "sha256": "c4cf937d3c3107d0281c2e0b067d7c352135a9725813f98313f4acdc9b6cb78b"
+      "sha256": "d4a9c6d088f76d546be96c428e6f82e12b22213524a00787cec0de0d7b7cf2fe"
     }
   ]
 }
