@@ -83,6 +83,10 @@ class GateTestCase(unittest.TestCase):
         self.bypass_path = self.dir / "bypasses.jsonl"
         self._bypass_patch = pre_train_gate.BYPASSES_PATH
         pre_train_gate.BYPASSES_PATH = str(self.bypass_path)
+        self._reg_patch = pre_train_gate.REGISTRY_PATH
+        pre_train_gate.REGISTRY_PATH = str(self.registry)
+        self._anchor_patch = pre_train_gate._pinned_registry_anchor
+        pre_train_gate._pinned_registry_anchor = lambda: pre_train_gate._BOOTSTRAP
         self.mask_report = self.dir / "mask.json"
         self.parity_report = self.dir / "parity.json"
         self._write_decontam(self.dataset)
@@ -92,13 +96,15 @@ class GateTestCase(unittest.TestCase):
     def tearDown(self):
         signing.PUBLIC_KEY_PATH = self._pub_patch
         pre_train_gate.BYPASSES_PATH = self._bypass_patch
+        pre_train_gate.REGISTRY_PATH = self._reg_patch
+        pre_train_gate._pinned_registry_anchor = self._anchor_patch
         self.tmp.cleanup()
 
     def _args(self, **overrides):
         base = dict(
             base_model=str(self.base_model), base_sha=None, dataset=str(self.dataset),
             holdout=None, script=str(self.script), hyperparams=self.hyperparams,
-            serving=str(self.serving), preset=None, registry=str(self.registry),
+            serving=str(self.serving), preset=None,
             change_spec=None, decontamination_report=str(self.decontam),
             dev_pool=str(self.dev_pool), test_pool=str(self.test_pool),
             contract_config=str(CONFIG), battery_config=None, bypasses=str(self.bypass_path),
@@ -183,7 +189,8 @@ class GateTestCase(unittest.TestCase):
         self.assertEqual(len(report["tuple_hash"]), 64)
 
     def test_registry_missing_denied(self):
-        ok, report = pre_train_gate.evaluate(self._args(registry=str(self.dir / "missing.jsonl")))
+        pre_train_gate.REGISTRY_PATH = str(self.dir / "missing.jsonl")
+        ok, report = pre_train_gate.evaluate(self._args())
         self.assertFalse(ok)
         self.assertIn("registry missing", report["reason"])
 
@@ -287,7 +294,8 @@ class GateTestCase(unittest.TestCase):
     def test_empty_registry_denied(self):
         empty = self.dir / "empty.jsonl"
         empty.write_text("", encoding="utf-8")
-        ok, report = pre_train_gate.evaluate(self._args(registry=str(empty)))
+        pre_train_gate.REGISTRY_PATH = str(empty)
+        ok, report = pre_train_gate.evaluate(self._args())
         self.assertFalse(ok)
         self.assertIn("registry is empty", report["reason"])
 
@@ -508,13 +516,126 @@ class GateTestCase(unittest.TestCase):
         rc = pre_train_gate.main([
             "--base-model", str(self.base_model), "--dataset", str(self.dataset),
             "--script", str(self.script), "--hyperparams", self.hyperparams,
-            "--serving", str(self.serving), "--registry", str(self.registry),
+            "--serving", str(self.serving),
             "--decontamination-report", str(self.decontam),
             "--dev-pool", str(self.dev_pool), "--test-pool", str(self.test_pool),
             "--contract-config", str(CONFIG),
             "--template-mask-report", str(self.mask_report),
             "--render-parity-report", str(self.parity_report)])
         self.assertEqual(rc, 0)
+
+    def test_cli_rejects_registry_flag_on_pre_train_gate(self):
+        self._seed_rejected()
+        fresh = self.dir / "fresh_registry.jsonl"
+        fresh.write_text("", encoding="utf-8")
+        registry.write_genesis(str(fresh))
+        with self.assertRaises(SystemExit) as ctx:
+            pre_train_gate.main([
+                "--base-model", str(self.base_model), "--dataset", str(self.dataset),
+                "--script", str(self.script), "--hyperparams", self.hyperparams,
+                "--serving", str(self.serving), "--registry", str(fresh),
+                "--decontamination-report", str(self.decontam),
+                "--dev-pool", str(self.dev_pool), "--test-pool", str(self.test_pool),
+                "--contract-config", str(CONFIG),
+                "--template-mask-report", str(self.mask_report),
+                "--render-parity-report", str(self.parity_report)])
+        self.assertNotEqual(ctx.exception.code, 0)
+
+    def test_cli_rejects_registry_flag_on_train_qwen35_v2(self):
+        from scripts import train_qwen35_v2
+        fresh = self.dir / "fresh_registry.jsonl"
+        fresh.write_text("", encoding="utf-8")
+        registry.write_genesis(str(fresh))
+        with self.assertRaises(SystemExit) as ctx:
+            train_qwen35_v2.main([
+                "--base-model", str(self.base_model),
+                "--train", str(self.dataset),
+                "--holdout", str(self.dataset),
+                "--hyperparams", self.hyperparams,
+                "--serving", str(self.serving),
+                "--registry", str(fresh),
+                "--decontamination-report", str(self.decontam),
+                "--dev-pool", str(self.dev_pool),
+                "--test-pool", str(self.test_pool)])
+        self.assertNotEqual(ctx.exception.code, 0)
+
+    def test_evaluate_always_verifies_pinned_anchor_for_non_default_registry(self):
+        # Non-default temp registry must still fail when pinned anchor disagrees
+        pre_train_gate._pinned_registry_anchor = lambda: {"count": 99, "head": "0" * 64}
+        ok, report = pre_train_gate.evaluate(self._args())
+        self.assertFalse(ok)
+        self.assertIn("pinned anchor", report["reason"])
+        # And when pinned anchor is unavailable (None), fail closed
+        pre_train_gate._pinned_registry_anchor = lambda: None
+        ok2, report2 = pre_train_gate.evaluate(self._args())
+        self.assertFalse(ok2)
+        self.assertIn("unavailable (fail closed)", report2["reason"])
+
+    def test_pinned_registry_anchor_fails_closed_on_git_errors(self):
+        import subprocess
+        from unittest import mock
+        fn = self._anchor_patch
+
+        def cp(rc, stdout="", stderr=""):
+            return subprocess.CompletedProcess(args=[], returncode=rc, stdout=stdout, stderr=stderr)
+
+        # (1) rev-parse --verify HEAD fails -> None (never _BOOTSTRAP)
+        with mock.patch.object(subprocess, "run", side_effect=[cp(128, "", "fatal: Needed a single revision")]):
+            self.assertIsNone(fn())
+
+        # (2) HEAD exists, show fails, cat-file -e succeeds (file exists in HEAD) -> None
+        with mock.patch.object(subprocess, "run", side_effect=[
+            cp(0, "deadbeef\n"),
+            cp(128, "", "fatal: bad"),
+            cp(128, "", "fatal: read error"),
+            cp(0, ""),
+        ]):
+            self.assertIsNone(fn())
+
+        # (3) HEAD exists, show fails, cat-file -e fails with corruption error -> None
+        with mock.patch.object(subprocess, "run", side_effect=[
+            cp(0, "deadbeef\n"),
+            cp(128, "", "fatal: bad"),
+            cp(128, "", "fatal: read error"),
+            cp(128, "", "fatal: bad object HEAD"),
+        ]):
+            self.assertIsNone(fn())
+
+        # (4) HEAD exists, show fails, cat-file -e confirms path absent in HEAD -> _BOOTSTRAP
+        with mock.patch.object(subprocess, "run", side_effect=[
+            cp(0, "deadbeef\n"),
+            cp(128, "", "fatal: path 'experiments/registry.jsonl.head' does not exist in 'HEAD'"),
+            cp(128, "", "fatal: path 'experiments/registry.jsonl' does not exist in 'HEAD'"),
+            cp(128, "", "fatal: path 'experiments/registry.jsonl' does not exist in 'HEAD'"),
+        ]):
+            self.assertEqual(fn(), pre_train_gate._BOOTSTRAP)
+
+    def test_validate_hyperparams_rejects_negative_clip_and_bad_lora(self):
+        base = {"lr": 1e-5, "epochs": 2, "batch": 1, "maxlen": 1024, "seed": 42}
+        # Valid edge values
+        pre_train_gate.validate_hyperparams({**base, "clip_grad_norm": 0.0, "lora_r": 16, "lora_alpha": 32})
+        # Negative clip_grad_norm rejected
+        with self.assertRaises(ValueError):
+            pre_train_gate.validate_hyperparams({**base, "clip_grad_norm": -0.1})
+        # lora_r / lora_alpha must be positive int >= 1
+        for key in ("lora_r", "lora_alpha"):
+            for bad in (0, -1, True, 1.5, "16"):
+                with self.assertRaises(ValueError):
+                    pre_train_gate.validate_hyperparams({**base, key: bad})
+
+    def test_mask_parity_server_model_must_match_preset(self):
+        ini = self.dir / "models.ini"
+        ini.write_text(
+            "[wrong-preset]\nmodel = wrong\n\n[qwen35-4b-cyber-v1]\nmodel = qwen\n",
+            encoding="utf-8",
+        )
+        ok, report = pre_train_gate.evaluate(
+            self._args(serving=str(ini), preset="wrong-preset"))
+        self.assertFalse(ok)
+        self.assertIn("does not match --preset", report["reason"])
+        ok2, report2 = pre_train_gate.evaluate(
+            self._args(serving=str(ini), preset="qwen35-4b-cyber-v1"))
+        self.assertTrue(ok2, report2.get("reason"))
 
 
 if __name__ == "__main__":
