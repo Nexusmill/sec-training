@@ -225,7 +225,8 @@ def main(argv=None):
                            "suffix_ok": False, "error": str(exc)})
         results.append(result)
     all_pass = bool(results) and all(r.get("prefix_ok") and r.get("suffix_ok") for r in results)
-    report = {"dataset": args.dataset, "model": args.model, "requested_samples": args.samples,
+    report = {"dataset": args.dataset, "model": args.model,
+              "requested_samples": args.samples if args.samples > 0 else None,
               "per_stratum": args.per_stratum,
               "dataset_sha256": file_sha256(args.dataset),
               "chat_template_sha256": chat_template_sha256(tokenizer),

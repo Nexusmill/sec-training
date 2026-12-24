@@ -303,12 +303,17 @@ def main(argv=None):
         r.get("raw_equal") and (r.get("full_raw_equal") or r.get("full_close_equal"))
         for r in results)
     report = {"dataset": args.dataset, "model": args.model, "endpoint": args.endpoint,
-              "server_model": args.server_model, "requested_samples": args.samples,
+              "server_model": args.server_model,
+              "requested_samples": args.samples if args.samples > 0 else None,
               "per_stratum": args.per_stratum,
               "dataset_sha256": file_sha256(args.dataset),
               "chat_template_sha256": chat_template_sha256(tokenizer),
               "assistant_turn_suffix": suffix,
               "n_samples": len(results), "status": "pass" if all_pass else "fail",
+              "pass_basis": "raw_equal AND (full_raw_equal OR full_close_equal): server render plus "
+                             "the template's assistant end-of-turn suffix equals the transformers render",
+              "full_raw_equal_all": bool(results) and all(r.get("full_raw_equal") for r in results),
+              "full_close_equal_all": bool(results) and all(r.get("full_close_equal") for r in results),
               "results": results}
     if args.out:
         out = Path(args.out); out.parent.mkdir(parents=True, exist_ok=True)
