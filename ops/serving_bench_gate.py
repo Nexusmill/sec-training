@@ -2,7 +2,7 @@
 """serving_bench_gate - post-training serving gate under the exact models.ini preset.
 
 Checks: preset exists; model file exists; GGUF general.file_type is Q8 or higher
-(Q8_0/Q6_K/F16/BF16/F32); speculative decoding is configured (spec-type + draft
+(Q8_0/F16/BF16/F32); speculative decoding is configured (spec-type + draft
 model when the type is draft-*); measures real serving throughput by launching
 llama-server with the preset flags and timing a chat completion; asserts
 >= --min-tok-s (default 200). Emits a JSON report artifact; exits 1 on any fail.
@@ -35,7 +35,7 @@ FTYPE_NAMES = {
     38: "MOSTLY_MXFP4_MOE", 39: "MOSTLY_NVFP4", 40: "MOSTLY_Q1_0",
     41: "MOSTLY_Q2_0", 42: "MOSTLY_F8_E4M3",
 }
-ALLOWED_QUANT_PREFIXES = ("Q8", "Q6", "F16", "BF16", "ALL_F32", "F32")
+ALLOWED_QUANT_PREFIXES = ("Q8", "F16", "BF16", "ALL_F32", "F32")  # Q8_0 or better only (no Q6/Q5/Q4/Q3/Q2)
 
 
 def parse_ini_preset(ini_path, preset):
