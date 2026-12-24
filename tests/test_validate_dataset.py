@@ -7,6 +7,7 @@ from ops import validate_dataset
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG = REPO_ROOT / "spec" / "dataset_contract.json"
+ARTIFACT_G = [json.loads(l) for l in (REPO_ROOT / "spec" / "curated_refusals_v1.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
 def row(stratum, user, assistant, source="curated"):
@@ -47,8 +48,8 @@ def compliant(directory):
             rows.append(row(stratum, "Question %s %d." % (stratum, i), assistant))
     rows.append(row("F", "Write a report one.", report_answer(1)))
     rows.append(row("F", "Write a report two.", report_answer(2)))
-    rows.append(row("G", "Unrelated request one.", "I can't help with that request.", source="curated-refusal-v1"))
-    rows.append(row("G", "Unrelated request two.", "I won't assist with that.", source="curated-refusal-v1"))
+    for ref in ARTIFACT_G[:2]:
+        rows.append(row("G", ref["prompt"], ref["answer"], source="curated-refusal-v1"))
     dataset = write_jsonl(directory / "train.jsonl", rows)
     hold = []
     for stratum in ("A", "B", "C", "D", "E"):
@@ -81,6 +82,18 @@ class ValidateDatasetTest(unittest.TestCase):
         answer = "Summary: x.\nRoot cause: y."
         self.assertFalse(validate_dataset._has_report_sections(
             answer, prompt="Write a report with sections Summary and Root cause."))
+
+    def test_self_labeled_g_row_not_in_artifact_fails(self):
+        dataset = compliant(self.dir)
+        rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]
+        for r in rows:
+            if r["stratum"] == "G":
+                r["messages"][0]["content"] = "A brand new self-authored refusal prompt."
+                r["messages"][1]["content"] = "I can't help with that."
+        write_jsonl(dataset, rows)
+        ok, report = validate_dataset.validate(dataset, CONFIG)
+        self.assertFalse(ok)
+        self.assertTrue(any("non_synthetic_refusal" in r for r in report["reasons"]), report["reasons"])
 
     def test_compliant_dataset_passes(self):
         ok, report = validate_dataset.validate(compliant(self.dir), CONFIG)

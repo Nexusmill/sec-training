@@ -13,17 +13,21 @@ import re
 from datetime import date
 from pathlib import Path
 
-try:
-    from validate_dataset import validate as _validate_dataset
-    from registry import (change_spec_used, compute_tuple_hash, hash_json, load_registry)
-except ImportError:  # imported as ops.pre_train_gate
+try:  # imported as ops.pre_train_gate (the normal path for tests and scripts)
+    from ops import signing as _signing
     from ops.validate_dataset import validate as _validate_dataset
-    from ops.registry import (change_spec_used, compute_tuple_hash, hash_json, load_registry)
+    from ops.registry import (change_spec_used, compute_tuple_hash, hash_json, load_registry,
+                              verify_anchor)
+except ImportError:  # run with ops/ on sys.path
+    import signing as _signing
+    from validate_dataset import validate as _validate_dataset
+    from registry import (change_spec_used, compute_tuple_hash, hash_json, load_registry,
+                          verify_anchor)
 
 DENY_RETRY_REASON = "rejected tuple/lineage retried without a dated post-reject change spec"
 DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
-OWNER_APPROVAL_RE = re.compile(r"(?im)^\s*[\*_#>\-]*\s*owner approval\s*[\*_]*\s*:")
-OWNER_APPROVAL_LINE_RE = re.compile(r"(?im)^\s*[\*_#>\-]*\s*owner approval\s*[\*_]*\s*:\s*(.*)$")
+OWNER_APPROVAL_RE = re.compile(r"(?im)^[ \t]*[\*_#>\-]*[ \t]*owner approval[ \t]*[\*_]*[ \t]*:")
+OWNER_APPROVAL_LINE_RE = re.compile(r"(?im)^[ \t]*[\*_#>\-]*[ \t]*owner approval[ \t]*[\*_]*[ \t]*:[ \t]*(.*)$")
 
 
 def canonical_json(obj):
@@ -68,21 +72,106 @@ def default_bypasses_path():
     return repo_root() / "bypasses.jsonl"
 
 
+# Tests point this at a temp ledger; the CLI has NO --bypasses override.
+BYPASSES_PATH = None
+
+
 def default_registry_path():
     return repo_root() / "experiments" / "registry.jsonl"
+
+
+_BOOTSTRAP = "BOOTSTRAP"
+
+
+def _pinned_registry_anchor():
+    """Out-of-band trusted anchor from git HEAD: the committed
+    experiments/registry.jsonl.head, else derived from the committed registry's
+    last chained entry. Returns a dict, _BOOTSTRAP when HEAD has no chained
+    registry yet (first migration), or None when git is unavailable/unreadable
+    (the gate then fails closed)."""
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(repo_root()), "show",
+                            "HEAD:experiments/registry.jsonl.head"],
+                           capture_output=True, text=True, timeout=15)
+        if r.returncode == 0 and r.stdout.strip():
+            data = json.loads(r.stdout)
+            if isinstance(data, dict) and data.get("head"):
+                return data
+        r2 = subprocess.run(["git", "-C", str(repo_root()), "show",
+                             "HEAD:experiments/registry.jsonl"],
+                            capture_output=True, text=True, timeout=15)
+        if r2.returncode != 0:
+            return _BOOTSTRAP  # no committed registry yet
+        lines = [json.loads(l) for l in r2.stdout.splitlines() if l.strip()]
+        if not lines:
+            return _BOOTSTRAP
+        if not lines[-1].get("entry_hash"):
+            # pre-chain legacy registry at HEAD: derive the deterministic chain
+            # the migration produces, so the pinned head still anchors history
+            prev = "GENESIS"
+            for entry in lines:
+                entry = dict(entry)
+                entry.pop("entry_hash", None)
+                entry["prev_hash"] = prev
+                entry["entry_hash"] = hash_json(
+                    {k: v for k, v in entry.items() if k != "entry_hash"})
+                prev = entry["entry_hash"]
+            return {"count": len(lines), "head": prev}
+        return {"count": len(lines), "head": lines[-1]["entry_hash"]}
+    except Exception:
+        return None
 
 
 REQUIRED_HYPERPARAMS = ("lr", "epochs", "batch", "maxlen", "seed")
 
 
+def _finite_number(value, name):
+    import math
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"hyperparam {name} must be a number, got {value!r}")
+    if not math.isfinite(float(value)):
+        raise ValueError(f"hyperparam {name} must be finite, got {value!r}")
+    return float(value)
+
+
+def _positive_int(value, name, minimum=1):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"hyperparam {name} must be an integer, got {value!r}")
+    if value < minimum:
+        raise ValueError(f"hyperparam {name} must be >= {minimum}, got {value!r}")
+    return value
+
+
 def validate_hyperparams(hp):
-    """Required training keys must be present; returns hp or raises ValueError
-    (the trainer turns it into a clean config error before the gate runs)."""
+    """Required keys present AND in a sane positive range; returns hp or raises
+    ValueError (the trainer turns it into a clean config error before the gate)."""
     if not isinstance(hp, dict):
         raise ValueError("hyperparams must be a JSON object")
     missing = [k for k in REQUIRED_HYPERPARAMS if k not in hp]
     if missing:
         raise ValueError("hyperparams missing required key(s): " + ", ".join(missing))
+    lr = _finite_number(hp["lr"], "lr")
+    if lr <= 0:
+        raise ValueError(f"hyperparam lr must be > 0, got {hp['lr']!r}")
+    _positive_int(hp["epochs"], "epochs", 1)
+    _positive_int(hp["batch"], "batch", 1)
+    _positive_int(hp["maxlen"], "maxlen", 1)
+    _positive_int(hp["seed"], "seed", 0)
+    if "max_steps" in hp:
+        _positive_int(hp["max_steps"], "max_steps", 0)
+    if "merge" in hp and not isinstance(hp["merge"], bool):
+        raise ValueError(f"hyperparam merge must be a boolean, got {hp['merge']!r}")
+    for key in ("eval_every", "eval_batch", "patience"):
+        if key in hp:
+            _positive_int(hp[key], key, 1)
+    for key in ("min_lr_ratio", "lora_dropout", "clip_grad_norm"):
+        if key in hp:
+            _finite_number(hp[key], key)
+    if "min_lr_ratio" in hp and not (0 <= float(hp["min_lr_ratio"]) <= 1):
+        raise ValueError(f"hyperparam min_lr_ratio must be in [0, 1], got {hp['min_lr_ratio']!r}")
+    if "lora_dropout" in hp and not (0 <= float(hp["lora_dropout"]) <= 1):
+        raise ValueError(f"hyperparam lora_dropout must be in [0, 1], got {hp['lora_dropout']!r}")
     return hp
 
 
@@ -134,30 +223,13 @@ def approval_payload_sha(text):
     return hashlib.sha256(stripped.encode("utf-8")).hexdigest()
 
 
-def approval_token(secret_bytes, approval_sha, tuple_hash, date_str):
-    """HMAC-SHA256 over (approval-free spec sha256 | tuple_hash | date) with the
-    out-of-band owner secret. The change spec carries:
-        Owner approval: <YYYY-MM-DD> <hex token>
-    so a markdown line can no longer stand in for owner consent (round-3 CRITICAL)."""
-    import hmac
-    payload = f"{approval_sha}|{tuple_hash}|{date_str}".encode("utf-8")
-    return hmac.new(secret_bytes, payload, hashlib.sha256).hexdigest()
+def approval_message(approval_sha, tuple_hash, date_str):
+    """The exact bytes the owner signs (Ed25519, pinned public key) for a
+    change-spec approval: change-spec|<approval-free sha>|<tuple_hash>|<date>."""
+    return f"change-spec|{approval_sha}|{tuple_hash}|{date_str}".encode("utf-8")
 
 
-def _load_owner_secret(secret_path):
-    if not secret_path:
-        return None, "owner secret not supplied (--owner-secret required to verify a change-spec approval)"
-    p = Path(secret_path)
-    if not p.is_file():
-        return None, f"owner secret file missing: {secret_path}"
-    data = p.read_bytes().strip()
-    if not data:
-        return None, "owner secret file is empty"
-    return data, None
-
-
-def _change_spec_violation(change_spec_path, prior_entries, registry_path, tuple_hash=None,
-                           owner_secret_path=None):
+def _change_spec_violation(change_spec_path, prior_entries, registry_path, tuple_hash=None):
     """Return a reason string when the change spec is invalid, else None."""
     p = Path(change_spec_path)
     if not p.is_file():
@@ -177,27 +249,36 @@ def _change_spec_violation(change_spec_path, prior_entries, registry_path, tuple
         return "change spec has no date"
     if latest_prior and not any(d > latest_prior for d in dates):
         return f"change spec has no date strictly after the latest prior rejection ({latest_prior})"
-    m = OWNER_APPROVAL_LINE_RE.search(text)
-    if not m:
+    matches = list(OWNER_APPROVAL_LINE_RE.finditer(text))
+    if not matches:
         return "change spec has no 'Owner approval:' line"
-    value = m.group(1).strip()
+    if len(matches) > 1:
+        return "change spec has more than one 'Owner approval:' line (ambiguous approval; refuse)"
+    value = matches[0].group(1).strip()
     if value.lower() in _APPROVAL_NEGATIVE:
         return f"change spec owner approval is not affirmative ({value!r})"
-    secret, err = _load_owner_secret(owner_secret_path)
-    if err:
-        return err
-    am = re.match(r"^(\d{4}-\d{2}-\d{2})\s+([0-9a-fA-F]{64})$", value)
+    am = re.match(r"^(\d{4}-\d{2}-\d{2})\s+([0-9a-fA-F]{128})$", value)
     if not am:
-        return ("change spec owner approval must be '<YYYY-MM-DD> <hmac-sha256 hex>' "
-                "(signed with the owner secret over approval_free_spec_sha256|tuple_hash|date)")
-    approval_date, token = am.group(1), am.group(2).lower()
-    if latest_prior and approval_date <= latest_prior:
-        return f"change spec owner approval date {approval_date} is not strictly after the latest prior rejection ({latest_prior})"
+        return ("change spec owner approval must be '<YYYY-MM-DD> <ed25519 signature hex>' "
+                "(signed by the owner key over change-spec|approval_free_sha256|tuple_hash|date)")
+    approval_date, signature = am.group(1), am.group(2).lower()
+    try:
+        parsed_date = date.fromisoformat(approval_date)
+    except ValueError:
+        return f"change spec owner approval date is not a valid calendar date ({approval_date!r})"
+    if latest_prior:
+        try:
+            latest_parsed = date.fromisoformat(str(latest_prior)[:10])
+        except ValueError:
+            latest_parsed = None
+        if latest_parsed is not None and parsed_date <= latest_parsed:
+            return f"change spec owner approval date {approval_date} is not strictly after the latest prior rejection ({latest_prior})"
+    if parsed_date > date.today():
+        return f"change spec owner approval date {approval_date} is in the future"
     if not tuple_hash:
         return "change spec approval cannot be verified: tuple_hash missing"
-    expected = approval_token(secret, approval_payload_sha(text), tuple_hash, approval_date)
-    import hmac
-    if not hmac.compare_digest(token, expected):
+    message = approval_message(approval_payload_sha(text), tuple_hash, approval_date)
+    if not _signing.verify(message, signature):
         return "change spec owner approval signature is invalid"
     refs = []
     for entry in prior_entries:
@@ -296,21 +377,26 @@ def _mask_parity_violation(mask_path, parity_path, dataset_path, dataset_sha):
         return f"render-parity report unreadable: {exc}"
     if mask.get("all_pass") is not True:
         return "template-mask report not all_pass"
-    if parity.get("model") != mask.get("model"):
+    mask_model, parity_model = mask.get("model"), parity.get("model")
+    if not isinstance(mask_model, str) or not mask_model.strip():
+        return "template-mask report model is missing or empty"
+    if not isinstance(parity_model, str) or not parity_model.strip():
+        return "render-parity report model is missing or empty"
+    if parity_model != mask_model:
         return "render-parity report model differs from the template-mask report model"
-    def _int_field(obj, key):
-        try:
-            return int(obj.get(key) or 0)
-        except (TypeError, ValueError):
-            return None
-
-    mask_ps, parity_ps = _int_field(mask, "per_stratum"), _int_field(parity, "per_stratum")
-    if mask_ps is None or parity_ps is None:
-        return "template-mask/render-parity report per_stratum is not a number (malformed)"
+    server_model = parity.get("server_model")
+    if not isinstance(server_model, str) or len(server_model.strip()) < 3 or server_model.strip().lower() == "x":
+        return f"render-parity report server_model is missing or not a real model id ({server_model!r})"
+    if isinstance(mask.get("per_stratum"), bool) or isinstance(parity.get("per_stratum"), bool):
+        return "template-mask/render-parity report per_stratum must be an integer, not a boolean"
+    if not isinstance(mask.get("per_stratum"), int) or not isinstance(parity.get("per_stratum"), int):
+        return "template-mask/render-parity report per_stratum is not an integer (malformed)"
+    mask_ps, parity_ps = mask.get("per_stratum"), parity.get("per_stratum")
     if mask_ps < 2 or parity_ps < 2:
         return "template-mask/render-parity reports must sample at least 2 rows per stratum"
-    if not (parity.get("assistant_turn_suffix") or "").strip():
-        return "render-parity report missing assistant_turn_suffix"
+    suffix = parity.get("assistant_turn_suffix")
+    if not isinstance(suffix, str) or not re.match(r"^<\|[A-Za-z0-9_]+\|>\n?$", suffix):
+        return f"render-parity report assistant_turn_suffix is not a template end-of-turn token ({suffix!r})"
     if mask.get("dataset_sha256") != dataset_sha:
         return "template-mask report dataset_sha256 is stale"
     tmpl = mask.get("chat_template_sha256")
@@ -357,11 +443,10 @@ def _active_bypass(args, tuple_hash=None):
         from bypasses import check as _bypass_check
     except ImportError:
         from ops.bypasses import check as _bypass_check
-    bpath = getattr(args, "bypasses", None) or default_bypasses_path()
-    secret = getattr(args, "bypass_secret", None)
+    bpath = BYPASSES_PATH or str(default_bypasses_path())
     try:
         active = _bypass_check("pre_train_gate", date.today().isoformat(),
-                               path=bpath, secret_path=secret, subject=tuple_hash)
+                               path=bpath, subject=tuple_hash)
     except Exception as exc:
         return [], f"bypass ledger rejected: {exc!r}"
     return active, None
@@ -383,6 +468,23 @@ def evaluate(args):
     if not entries:
         report["reason"] = ("registry is empty (0 entries): refusing to run without a lineage "
                             "record (seed a GENESIS entry with ops/registry.py write_genesis)")
+        return False, report
+    # history integrity: the registry is a hash chain and its head/count anchor
+    # must agree; the default repo registry REQUIRES the anchor file to exist, so
+    # wiping the registry and re-seeding a GENESIS row cannot erase rejections.
+    if rp.resolve() == default_registry_path().resolve():
+        _pinned = _pinned_registry_anchor()
+        if _pinned is None:
+            report["reason"] = ("registry history integrity check failed: pinned anchor from git HEAD "
+                                "is unavailable (fail closed)")
+            return False, report
+        if _pinned == _BOOTSTRAP:
+            _pinned = None
+    else:
+        _pinned = None
+    _anchor_err = verify_anchor(str(rp), required=True, pinned=_pinned)
+    if _anchor_err:
+        report["reason"] = f"registry history integrity check failed: {_anchor_err}"
         return False, report
 
     # base model hash: computed from the file; --base-sha must agree if given
@@ -438,8 +540,7 @@ def evaluate(args):
             violation = "no --change-spec supplied"
         else:
             violation = _change_spec_violation(args.change_spec, prior, str(rp),
-                                               tuple_hash=tuple_hash,
-                                               owner_secret_path=getattr(args, "owner_secret", None))
+                                               tuple_hash=tuple_hash)
         if violation:
             active, bypass_err = _active_bypass(args, tuple_hash)
             if bypass_err:
@@ -529,12 +630,8 @@ def main(argv=None):
     parser.add_argument("--test-pool", required=True)
     parser.add_argument("--contract-config", default=None)
     parser.add_argument("--battery-config", default=None)
-    parser.add_argument("--bypasses", default=None)
-    parser.add_argument("--bypass-secret", default=None)
     parser.add_argument("--template-mask-report", default=None)
     parser.add_argument("--render-parity-report", default=None)
-    parser.add_argument("--owner-secret", default=None,
-                        help="owner secret file for the signed change-spec approval")
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
     if args.registry is None:

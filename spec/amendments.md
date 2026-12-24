@@ -189,3 +189,21 @@ the answer to this"). Helium (`colibri-process-helium`, ruling saved as
   Qwen3.5-4B-DFlash2-GGUF Q4_K_M-d2t98k-Q4_0, n-max 7, p-min 0) and presence-penalty lowered 1.5 -> 0.5
   after the dev-pool A/B (27/48 vs 27/48 vs 28/48 passed at 1.5 / 0.5 / 0.0; 212.7 / 231.5 / 261.5
   tok/s). Shipped preset now measures 221.78 / 217.89 / 226.73 tok/s (3/3 PASS at its own sampler).
+
+
+## 2026-12-24 — v1.2.1 (Helium round-4 remediation: curated refusal artifact, dataset_v4 holdout, contract fields)
+
+- **Change:** `spec/dataset_contract.json` now carries `refusal_source_artifact` =
+  `curated_refusals_v1.jsonl` and `refusal_source_artifact_sha256` = `2bc036e42b42abd1ef060bd0a486439925e1e51c63e216e49da7fe4f8a8ebb3c`. G
+  `non_synthetic_refusal` rows pass only when `source` is in `refusal_source_allowlist`
+  AND the row's normalized (prompt, answer) hash appears in that pinned artifact;
+  a self-labelled row cannot pass. `ops/build_mix_v4.py` builds dataset_v4 from the
+  artifact (no hardcoded refusal pairs), writes to a temp dir and promotes only after
+  contract + Policy D pass on train AND holdout, and writes `build_report.json`.
+- **Why:** Helium round-4 HIGH (allowlist circumvented by self-authored rows labelled
+  `curated-refusal-v1`) and HIGH (dataset_v4 template leak, holdout gaps, un-decontaminated
+  holdout, non-atomic writes, missing build metadata).
+- **Source:** `REVIEW_ROUND4_2026-12-24.md` (Helium colibri process review round 4).
+- **Owner approval:** GIVEN under the owner's standing rule of 2026-12-24 ("if helium accepts
+  these amendments or proposed them I accept them") and the owner order of 2026-12-24:
+  "address the open items. remediate helium items unless clear and resubmit".

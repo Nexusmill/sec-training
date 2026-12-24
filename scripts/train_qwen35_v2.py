@@ -101,8 +101,6 @@ def _gate_args(args):
         change_spec=args.change_spec, decontamination_report=args.decontamination_report,
         dev_pool=args.dev_pool, test_pool=args.test_pool,
         contract_config=args.contract_config, battery_config=args.battery_config,
-        bypasses=args.bypasses, bypass_secret=args.bypass_secret,
-        owner_secret=args.owner_secret,
         template_mask_report=args.template_mask_report,
         render_parity_report=args.render_parity_report)
 
@@ -123,10 +121,7 @@ def main(argv=None):
     ap.add_argument("--test-pool", required=True)
     ap.add_argument("--contract-config", default=None)
     ap.add_argument("--battery-config", default=None)
-    ap.add_argument("--bypasses", default=None)
-    ap.add_argument("--bypass-secret", default=None)
-    ap.add_argument("--owner-secret", default=None,
-                    help="owner secret file for a signed change-spec approval")
+    # no bypass/secret path overrides: the gate verifies against the pinned owner public key
     ap.add_argument("--template-mask-report", required=True,
                     help="template-mask report bound to --train (checked by the gate)")
     ap.add_argument("--render-parity-report", required=True,
@@ -134,8 +129,6 @@ def main(argv=None):
     ap.add_argument("--out-dir", default=r"E:\sec-training\adapter_qwen35_v2")
     ap.add_argument("--merged", default=r"E:\sec-training\merged_qwen35_v2")
     ap.add_argument("--log", default=r"E:\sec-training\train_qwen35_v2.log")
-    ap.add_argument("--max-steps", type=int, default=0, help="smoke: stop after N steps (0 = full)")
-    ap.add_argument("--no-merge", action="store_true")
     args = ap.parse_args(argv)
     # EVERY training hyperparameter comes from --hyperparams (the JSON the gate hashes into
     # tuple_hash); there are no competing CLI flags to disagree with it (round-3 CRITICAL).
@@ -151,6 +144,7 @@ def main(argv=None):
         args.eval_batch = int(hp.get("eval_batch", 8))
         args.patience = int(hp.get("patience", 2))
         args.min_lr_ratio = float(hp.get("min_lr_ratio", 0.1))
+        args.max_steps = int(hp.get("max_steps", 0))
         lora_r = int(hp.get("lora_r", 16))
         lora_alpha = int(hp.get("lora_alpha", 32))
         lora_dropout = float(hp.get("lora_dropout", 0.05))
@@ -193,6 +187,7 @@ def main(argv=None):
             "bypass_used_entry_hash": (gate_report.get("checks") or {}).get("bypass_used_entry_hash"),
             "verdict": "PENDING", "verdict_path": "",
             "change_spec": args.change_spec or "", "change_spec_sha256": change_spec_sha,
+            "max_steps": args.max_steps, "smoke": bool(args.max_steps),
             "note": "training started",
         }, args.registry)
         log("registry PENDING entry recorded")
@@ -327,7 +322,8 @@ def main(argv=None):
     if not best_saved:
         model.save_pretrained(str(out_dir))
     log("adapter saved " + str(out_dir))
-    if not args.no_merge:
+    merge_enabled = bool(hp.get("merge", True))
+    if merge_enabled:
         try:
             model.save_pretrained_merged(args.merged, tok, save_method="merged_16bit")
             log("merged saved " + args.merged)

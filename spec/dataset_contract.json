@@ -46,5 +46,7 @@
   ],
   "refusal_source_allowlist": [
     "curated-refusal-v1"
-  ]
+  ],
+  "refusal_source_artifact": "curated_refusals_v1.jsonl",
+  "refusal_source_artifact_sha256": "2bc036e42b42abd1ef060bd0a486439925e1e51c63e216e49da7fe4f8a8ebb3c"
 }

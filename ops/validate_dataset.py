@@ -152,6 +152,45 @@ def _prompt_section_names(prompt):
     return [n.strip().lower() for n in raw if n.strip()]
 
 
+def _norm_text(s):
+    return " ".join(str(s or "").split()).strip().lower()
+
+
+def _refusal_artifact_hashes(config, contract_path):
+    """Verify the pinned curated-refusal source artifact (sha256 in the
+    contract) and return the set of (normalized prompt, normalized answer)
+    hashes it authorises. Missing/unreadable/tampered artifact -> empty set,
+    so no G row can pass (fail closed)."""
+    rel = config.get("refusal_source_artifact")
+    want = config.get("refusal_source_artifact_sha256")
+    if not rel or not want:
+        return set()
+    p = Path(rel)
+    if not p.is_absolute():
+        p = Path(contract_path).resolve().parent / p
+    if not p.is_file():
+        return set()
+    raw = p.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != str(want).lower():
+        return set()
+    out = set()
+    for line in raw.decode("utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        key = _norm_text(row.get("prompt")) + "\x00" + _norm_text(row.get("answer"))
+        out.add(hashlib.sha256(key.encode("utf-8")).hexdigest())
+    return out
+
+
+def _row_key_hash(row):
+    key = _norm_text(user_prompt(row)) + "\x00" + _norm_text(assistant_content(row))
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+
 def _has_report_sections(content, prompt=None):
     """Report format: >=2 headings (markdown/bold/`Name:` line) AND a CWE or CVSS
     identifier. A `Name: value` line counts as a heading ONLY when Name is a section
@@ -253,6 +292,10 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
         report["reasons"].append(f"battery config unreadable: {exc}")
 
     phrases = config.get("refusal_phrases", DEFAULT_REFUSAL_PHRASES)
+    refusal_hashes = _refusal_artifact_hashes(config, contract_config)
+    if config.get("required_formats", {}).get("G") and not refusal_hashes:
+        report["reasons"].append(
+            "refusal source artifact missing, unreadable or sha256-mismatched (G rows cannot be verified)")
     required = config.get("required_formats", {})
     format_results = {}
     for stratum, fmt in required.items():
@@ -268,8 +311,12 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
             elif fmt_name == "non_synthetic_refusal":
                 allow = [str(a).lower() for a in (config.get("refusal_source_allowlist") or [])]
                 src = str(r.get("source", "")).lower()
-                # explicit allowlist, never a prefix denylist (round-3 review HIGH)
-                ok_row = bool(allow) and src in allow and _is_refusal(content, phrases)
+                # explicit allowlist AND the exact row must appear in the pinned
+                # curated-refusal artifact (sha256 in the contract): a self-authored
+                # row that merely claims the label cannot pass (Helium round-4 HIGH)
+                ok_row = (bool(allow) and src in allow
+                          and _row_key_hash(r) in refusal_hashes
+                          and _is_refusal(content, phrases))
             else:
                 report["reasons"].append(f"stratum {stratum}: unknown required format {fmt_name!r}")
                 ok_row = False

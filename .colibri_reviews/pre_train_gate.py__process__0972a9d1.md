@@ -78,6 +78,12 @@
    (`prev_hash == anchor.head`); test `test_anchor_one_behind_self_heals`. Commit split into two smaller
    tranches to satisfy the diff-scaled review-length floor.
 
+## Round 10 on this arc
+
+10. **gate_20261224-100610 (WARN -> rendered BLOCK, 1 LOW):** the trainer hardcoded `if True:` for
+   the merge step after `--no-merge` was removed. **Fixed:** merge is a boolean hyperparameter (`merge`,
+   default true, validated and hashed in --hyperparams) and the merge branch reads it.
+
 ## Process summary (not clearance)
 
 - Both rounds' findings were real and are fixed in the staged bytes; no finding was argued away.
