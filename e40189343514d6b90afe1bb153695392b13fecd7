@@ -1,0 +1,59 @@
+{
+ "type": "CLEAR",
+ "commit": "e40189343514d6b90afe1bb153695392b13fecd7",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-001410",
+ "files": {
+  "ops/export_fidelity.py": {
+   "sha": "ea7a7836ed6ddbd59f9439606b35d49e2b8e7631c23a71ff52e5add7b1f7f4b0",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001406",
+   "artifact": ".adversary\\reviews\\gate_20261224-001406.md"
+  },
+  "ops/make_dataset_manifest.py": {
+   "sha": "f4cf436846e284a36ce0339a83b33207e53ecf06daf9719db5c8472e1c4c507c",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001406",
+   "artifact": ".adversary\\reviews\\gate_20261224-001406.md"
+  },
+  "ops/serving_bench_gate.py": {
+   "sha": "5bc1fb5c48ec599fe051ca41a0157694884c2a2a7e826195ccbaebe76ed06db5",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001406",
+   "artifact": ".adversary\\reviews\\gate_20261224-001406.md"
+  },
+  "ops/split_holdout.py": {
+   "sha": "d43df26248627f17b3081a373a88e0ce4c46c78797d5f6ca316ddf4af1b6ff49",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001406",
+   "artifact": ".adversary\\reviews\\gate_20261224-001406.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-001406.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 27044, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/export_fidelity.py', 'ops/make_dataset_manifest.py', 'ops/serving_bench_gate.py', 'ops/split_holdout.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nReviewed staged files:\r\n- `ops/export_fidelity.py`: Verified command construction for `llama-perplexity.exe` and `llama-completion.exe`, regex matching for perplexity parsing, relative perplexity drift arithmetic (`(p_q8 - p_bf16) / p_bf16 <= max_ppl_delta`), fallback handling, smoke test greedy similarity comparison with `difflib`, and fail-closed error handling and exit codes in `evaluate` and `main`.\r\n- `ops/make_dataset_manifest.py`: Verified SHA-256 calculation for file and individual rows, message text and prompt fallback extraction, row character statistics calculation (including handling empty datasets), holdout block integration, JSON canonicalization parameters (`sort_keys=True`, separators `(',', ':')`), and CLI option parsing.\r\n- `ops/serving_bench_gate.py`: Verified INI preset parsing, binary GGUF header parsing for `general.file_type` (ensuring correct type unpacking and skip-value handling across GGUF types), quantization prefix validation, speculative decoding configuration validation, server invocation argument generation, subprocess lifecycle and health-polling loop, and token-rate measurement.\r\n- `ops/split_holdout.py`: Verified stratified split partitioning, minimum stratum row threshold handling (`MIN_STRATUM_ROWS = 10`), deterministic shuffling with fixed seed and sorted stratum keys, index preservation, and train/holdout JSONL output serialization.\r\n\r\nNo defects found across the reviewed changes.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-000351.md",
+  "outcomes": {
+   "cleared-unedited": 1
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-001406.md": {
+   "embedded": "1da153ca0e4cc3bad764c346e7293d05ab009bfe307ff8398dc5c45a26bbf870",
+   "disk": "1da153ca0e4cc3bad764c346e7293d05ab009bfe307ff8398dc5c45a26bbf870"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "GENESIS",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "rkWt1pvMDV/tThm9akZ4d++RFYD5vPfC8sscfbKWCz72ZBhHKaTWPS1PFd5gnHKYyhjWsypvroLt4jzrk0ZMBA==",
+ "mac": "774de2ad8a2d27e4146398a30566ff66e2cbb99a53d09a4cdfa4d714fa5b207f"
+}
