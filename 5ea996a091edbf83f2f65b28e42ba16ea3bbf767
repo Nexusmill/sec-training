@@ -1,0 +1,73 @@
+{
+ "type": "CLEAR",
+ "commit": "5ea996a091edbf83f2f65b28e42ba16ea3bbf767",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-085414",
+ "files": {
+  "artifacts/dataset_contract_report.json": {
+   "sha": "d5a3ef54c4844030cc9e469adc60e15fc07448de98292557730f753136b6a1b5",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085404",
+   "artifact": ".adversary\\reviews\\gate_20261224-085404.md"
+  },
+  "artifacts/decontamination_report.json": {
+   "sha": "0c3c6a6022f4a8893b08d6e00cc7ec0bb064f5fdbca7d42250f0867b21f8a78b",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085404",
+   "artifact": ".adversary\\reviews\\gate_20261224-085404.md"
+  },
+  "artifacts/render_parity_report.json": {
+   "sha": "c74cc1e500db8bc38b86db586d14a3bd6781eed8d89a3cbbe4d45fda1cb750d4",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085404",
+   "artifact": ".adversary\\reviews\\gate_20261224-085404.md"
+  },
+  "artifacts/template_mask_report.json": {
+   "sha": "2f24cfcf37507c74e03f4656cc8b03771e6eb23d30f61852368431d1ac19acf3",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085404",
+   "artifact": ".adversary\\reviews\\gate_20261224-085404.md"
+  },
+  "manifests/dataset_v4.json": {
+   "sha": "4eaa7b277d9f316ef13fd719ee839406a2ab65350e8ff5a43e2ac71898a752c5",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085404",
+   "artifact": ".adversary\\reviews\\gate_20261224-085404.md"
+  },
+  "ops/build_mix_v4.py": {
+   "sha": "c272bda676e888955b232fb832c745a2a12ff519998692b727bd5ccb13859dfe",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085404",
+   "artifact": ".adversary\\reviews\\gate_20261224-085404.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-085404.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 88578, 'completion_tokens': 2478, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['artifacts/dataset_contract_report.json', 'artifacts/decontamination_report.json', 'artifacts/render_parity_report.json', 'artifacts/template_mask_report.json', 'manifests/dataset_v4.json', 'ops/build_mix_v4.py'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nReviewed all eight staged files. I checked them against the provided bytes and found no defect the change introduces.\r\n\r\n- **artifacts/dataset_contract_report.json**: Verified the counts. Train strata A10, B12, C10, D8, E10, F12, G12, H4 sum to 78, matching `row_count`. Shares divide correctly (for example 10/50 = 0.2, 12/50 = 0.24). `ok: true` with empty `reasons` is consistent with the window.\r\n- **artifacts/decontamination_report.json**: `blocking_hits_total` is 0 and `blocking_counts` are all 0, which agrees with `blocking_hits: []`. `dataset_sha256` and `dataset_rows: 78` match the other artifacts. The truncated informational sample is not a defect.\r\n- **artifacts/render_parity_report.json**: The `pass_basis` string says `raw_equal AND (full_raw_equal OR full_close_equal)`. Every sample has `raw_equal: true` and `full_close_equal: true`, and the only `full_first_diff` is the `<|im_end|>\\n` suffix. The status is consistent with the stated basis. The check covers only 16 samples, which is a limit of the report, not an error in it.\r\n- **artifacts/template_mask_report.json**: All 16 entries have `prefix_ok`, `suffix_ok`, and `text_prefix_ok` true, and `all_pass: true` agrees.\r\n- **manifests/dataset_v4.json**: Stratum and source totals each sum to 78. The holdout strata sum to 11 and match `rows: 11`. The absolute-path keying and full sha256 follow repo doctrine.\r\n- **ops/build_mix_v4.py**: `build()` uses seeded sampling, excludes used prompts from the holdout, and asserts the holdout size and per-stratum counts. The final decontamination run in `main()` runs on the rstripped rows that get written. One limit: the holdout near-duplicate check compares only against train, not within the holdout, but no contract in the visible bytes requires otherwise.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-085235.md",
+  "outcomes": {
+   "fixed": 3
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-085404.md": {
+   "embedded": "abba5ad794cd9ae3254a8172651f7e278d50e2d8097b32eaaee4f420f6a8b32a",
+   "disk": "abba5ad794cd9ae3254a8172651f7e278d50e2d8097b32eaaee4f420f6a8b32a"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "5c0d25ab77cda906dda4cae2b13fe761b2ef090b9607441a5795a339d168c187",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "+oOnTcqiQ6h3UJyolIrnoWvy1zXC30LVhr+LEQO6n37vjPLpoKjFBmTOOPQIz1/T47ZCgkNQ3reXkKhxOgGnAg==",
+ "mac": "adcf4a6cc4df95963993ffcec3e9737d74191bdcf89fe428076d67f309aac1ec"
+}
