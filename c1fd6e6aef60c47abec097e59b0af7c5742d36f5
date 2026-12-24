@@ -1,0 +1,88 @@
+{
+ "type": "CLEAR",
+ "commit": "c1fd6e6aef60c47abec097e59b0af7c5742d36f5",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-081013",
+ "files": {
+  "artifacts/decontamination_report.json": {
+   "sha": "7d5564dd028cddb9d34f86fcabb9e96d65d3b989e77cc78a73fb953c2dd81f11",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-081007",
+   "artifact": ".adversary\\reviews\\gate_20261224-081007.md"
+  },
+  "artifacts/power_gate_test_pool.json": {
+   "sha": "3d46c7de61d44547ff86dbb3dce8fb65364cd9c44e138e770e13831456b4e68f",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-081007",
+   "artifact": ".adversary\\reviews\\gate_20261224-081007.md"
+  },
+  "artifacts/provenance_v1_envelope.json": {
+   "sha": "d779edea606a0ced59b9d2111dc17541680cd2a9e8ed2e757dc09b6613e39ff5",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-081007",
+   "artifact": ".adversary\\reviews\\gate_20261224-081007.md"
+  },
+  "artifacts/serving_gate_v1.json": {
+   "sha": "b8afd1b537885014cdaff83846f5a1266aa4dfdabf0ea4f04e0a5d5d8eab9cdb",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-081007",
+   "artifact": ".adversary\\reviews\\gate_20261224-081007.md"
+  },
+  "artifacts/serving_gate_v1_dflash_pp05.json": {
+   "sha": "4248ac82b35f43859e73ea7aeaef3060ca59239c59025732655d41e98d809cbc",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-081007",
+   "artifact": ".adversary\\reviews\\gate_20261224-081007.md"
+  },
+  "artifacts/serving_gate_v1_pp05_r2.json": {
+   "sha": "4342f17ac6b0d277a3711a04e88576a5bd4d6e384ae19d35a7ee88e7163badbc",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-081007",
+   "artifact": ".adversary\\reviews\\gate_20261224-081007.md"
+  },
+  "artifacts/serving_gate_v1_pp05_r3.json": {
+   "sha": "7530189c5be24e93ffd76b73aa56bac2555892d191451530ee8627413f8aba93",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-081007",
+   "artifact": ".adversary\\reviews\\gate_20261224-081007.md"
+  },
+  "artifacts/serving_gate_v1_repeats.json": {
+   "sha": "59a0b8c733a05bd934ab2db2c9beba1c1cbbafa34a25095bc0bb1d04b11efbe2",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-081007",
+   "artifact": ".adversary\\reviews\\gate_20261224-081007.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-081007.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 87282, 'completion_tokens': 1817, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['artifacts/decontamination_report.json', 'artifacts/power_gate_test_pool.json', 'artifacts/provenance_v1_envelope.json', 'artifacts/serving_gate_v1.json', 'artifacts/serving_gate_v1_dflash_pp05.json', 'artifacts/serving_gate_v1_pp05_r2.json', 'artifacts/serving_gate_v1_pp05_r3.json', 'artifacts/serving_gate_v1_repeats.json'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nI reviewed all seven staged files: `artifacts/decontamination_report.json`, `artifacts/power_gate_test_pool.json`, `artifacts/provenance_v1_envelope.json`, `artifacts/serving_gate_v1.json`, `artifacts/serving_gate_v1_dflash_pp05.json`, `artifacts/serving_gate_v1_pp05_r2.json`, `artifacts/serving_gate_v1_pp05_r3.json`, and `artifacts/serving_gate_v1_repeats.json`. For the decontamination report, I checked that `blocking_counts` (exact_prompt 17, ngram 18, exact_answer 0, pool_id 0) sums to `blocking_hits_total` 35, and that the `blocking_hits` list has 17 exact_prompt and 18 ngram entries that match those counts. The test-pool sha256 `8699201f80cc798584c66db06a7cb8cba82beb10670cfb814964df1be74de76a` in the report's `pools` block matches the value in the power gate, the envelope `pool` block, and the envelope note. For the power gate file, I checked that `pool_sha256` was updated to the same test-pool hash and that the 544-item count matches the report. For the provenance envelope, I checked that `models_ini.sha256` and `stanza_sha256` are consistent with the stanza text shown (presence-penalty 0.5, draft-dflash2, Q4_K_M draft model) and that `exact_run_config_match: false` and `lineage_status` agree with the note. For the serving gate records, I checked that `tok_s` values and `pass` flags agree with `min_tok_s` 200.0 and the `reasons` arrays, that `measurement.tok_s` equals the values in `serving_gate_v1_repeats.json`, and that the `server_command` presence-penalty and spec flags match `preset_config`. In the repeats file, the medians (221.78 and 199.33) and the run lists match the per-artifact values, and the `verdict` of PASS agrees with the shipped 0.5 median clearing 200. The `models_ini` value in `serving_gate_v1_dflash_pp05.json` is relative (`configs/models_dflash.ini`), unlike the absolute paths elsewhere, but it is informational and not a correctness defect. I found no logic, consistency, or contract break introduced by this change.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-080646.md",
+  "outcomes": {
+   "cleared-unedited": 2,
+   "fixed": 1
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-081007.md": {
+   "embedded": "b20805af02f75943e70aa0dad8a6039dcc827dcda57757469e174e85f9f49c4c",
+   "disk": "b20805af02f75943e70aa0dad8a6039dcc827dcda57757469e174e85f9f49c4c"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "302558476746d9dab24540b8fc3e1512b96faa2c21229602019e25d42b6570e7",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "iiGqIYGyF7HCyOji85rSfAnLurZ5vOAx9Z6lYD9PTgWHbkaJ0BxtoqjIIBVJ/9EBsqjhERoJ3WXc4Ti9fBmWCw==",
+ "mac": "3cd7ee763c6aa7db34210f0e4b62cc3e69277a61be3d964a96cec1f1a872f214"
+}
