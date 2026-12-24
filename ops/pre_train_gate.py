@@ -141,31 +141,60 @@ def _change_spec_violation(change_spec_path, prior_entries, registry_path):
 
 
 def _decontam_violation(report, dataset_sha, dev_pool, test_pool):
-    if report.get("ok") is not True:
-        return f"decontamination report not CLEAN (ok={report.get('ok')!r}, hits={len(report.get('hits') or [])})"
+    """Policy D gate checks (Helium ruling 2026-12-24). Fails closed on anything
+    but a schema-v2 report whose blocking side is zero and whose pools are fresh."""
+    if report.get("schema_version") != 2:
+        return f"decontamination report schema_version {report.get('schema_version')!r} != 2 (Policy D required)"
     if report.get("errors"):
         return "decontamination report carries errors: " + "; ".join(str(e) for e in report["errors"][:3])
-    if report.get("hits"):
-        return f"decontamination report has {len(report['hits'])} hit(s)"
-    reported_sha = report.get("dataset_sha") or report.get("dataset_sha256")
+    if report.get("ok") is not True:
+        return (f"decontamination report not CLEAN (ok={report.get('ok')!r}, "
+                f"blocking={report.get('blocking_hits_total')!r})")
+    if report.get("blocking_hits_total") != 0:
+        return f"decontamination report has {report.get('blocking_hits_total')} blocking hit(s)"
+    if report.get("blocking_hits"):
+        return f"decontamination report carries blocking_hits ({len(report['blocking_hits'])})"
+    bc = report.get("blocking_counts")
+    if not isinstance(bc, dict) or any(bc.get(k) != 0 for k in ("exact_prompt", "exact_answer", "ngram", "pool_id")):
+        return f"decontamination blocking_counts not all zero: {bc!r}"
+    ic = report.get("informational_counts")
+    if not isinstance(ic, dict) or not all(isinstance(ic.get(k), int) and ic.get(k) >= 0
+                                           for k in ("identifier", "needle")):
+        return f"decontamination informational_counts missing or malformed: {ic!r}"
+    ib = report.get("identifier_by_type")
+    if not isinstance(ib, dict) or not all(isinstance(ib.get(k), int) and ib.get(k) >= 0
+                                           for k in ("cve", "cwe", "attack")):
+        return f"decontamination identifier_by_type missing or malformed: {ib!r}"
+    params = report.get("params") or {}
+    if int(params.get("ngram", 0)) != 5:
+        return f"decontamination report ngram={params.get('ngram')!r} != 5"
+    try:
+        nt = float(params.get("ngram_threshold", 0))
+    except (TypeError, ValueError):
+        nt = 0.0
+    if not (0.0 < nt <= 0.8):
+        return f"decontamination report ngram_threshold={nt!r} not in (0, 0.8]"
+    if int(params.get("answer_min_chars", 999)) > 40:
+        return f"decontamination answer_min_chars={params.get('answer_min_chars')!r} > 40"
+    if int(params.get("needle_min_chars", 999)) > 4:
+        return f"decontamination needle_min_chars={params.get('needle_min_chars')!r} > 4"
+    reported_sha = report.get("dataset_sha256") or report.get("dataset_sha")
     if reported_sha != dataset_sha:
-        return "decontamination report dataset_sha does not match dataset sha256"
-    if int(report.get("ngram", 0)) != 5:
-        return f"decontamination report ngram={report.get('ngram')!r} != 5"
-    if float(report.get("ngram_threshold", 0)) < 0.8:
-        return f"decontamination report ngram_threshold={report.get('ngram_threshold')!r} < 0.8"
+        return "decontamination report dataset_sha256 does not match dataset sha256"
     pools = report.get("pools") or []
-    by_path = {str(Path(p.get("path", "")).resolve()).lower(): p for p in pools if isinstance(p, dict)}
+    by_name = {str(p.get("name", "")).lower(): p for p in pools if isinstance(p, dict)}
     for label, pool in (("dev", dev_pool), ("test", test_pool)):
         if not pool:
             return f"{label} pool path not supplied (--{label}-pool required)"
-        cur = path_sha256(pool)
-        key = str(Path(pool).resolve()).lower()
-        rec = by_path.get(key)
+        rec = by_name.get(label)
         if rec is None:
-            return f"decontamination report does not include the {label} pool ({pool})"
+            return f"decontamination report does not include the {label} pool"
+        if not int(rec.get("item_count") or 0):
+            return f"decontamination report {label} pool is empty"
+        cur = path_sha256(pool)
         if rec.get("sha256") != cur:
-            return f"decontamination report {label} pool sha256 is stale (report {rec.get('sha256')!r} != current {cur!r})"
+            return (f"decontamination report {label} pool sha256 is stale "
+                    f"(report {rec.get('sha256')!r} != current {cur!r})")
     return None
 
 

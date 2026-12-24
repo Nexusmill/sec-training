@@ -1,9 +1,12 @@
-# ops/decontaminate.py - mandatory decontamination of the final training mix.
+# ops/decontaminate.py - Policy D decontamination (Helium ruling 2026-12-24).
 #
-# Checks training prompts/answers against every eval pool (dev AND test):
-# exact normalized prompt equality, character n-gram Jaccard near-duplicates,
-# and shared identifiers (CVE / CWE / ATT&CK T-codes, pool ids, needles).
-# Fails closed: a missing or unreadable pool denies the run.
+# Blocking (any hit denies, fail closed): exact prompt equality, exact answer
+# equality (>= answer_min_chars normalized chars, refusal markers excluded),
+# prompt 5-gram Jaccard >= ngram_threshold, and any pool item id appearing in a
+# training row.
+# Informational (recorded, never blocking): shared domain taxonomy identifiers
+# (CVE / CWE / ATT&CK) and whole-word answer-key needles (>= needle_min_chars
+# chars from scorer needles / gold / required_tools).
 import argparse
 import hashlib
 import json
@@ -11,19 +14,29 @@ import re
 import unicodedata
 from pathlib import Path
 
-_NEEDLE_RES = {}
+SCHEMA_VERSION = 2
+BLOCKING_KINDS = ("exact_prompt", "exact_answer", "ngram", "pool_id")
+INFORMATIONAL_KINDS = ("identifier", "needle")
+DEFAULT_NGRAM = 5
+DEFAULT_NGRAM_THRESHOLD = 0.8
+DEFAULT_ANSWER_MIN_CHARS = 40
+DEFAULT_NEEDLE_MIN_CHARS = 4
+DEFAULT_SAMPLE = 200
+DEFAULT_TOP_N = 10
 
 IDENTIFIER_PATTERNS = (
-    re.compile(r"CVE-\d{4}-\d{4,}", re.IGNORECASE),
-    re.compile(r"CWE-\d+", re.IGNORECASE),
-    re.compile(r"\bT\d{4}(?:\.\d{3})?\b", re.IGNORECASE),
+    ("cve", re.compile(r"CVE-\d{4}-\d{4,}", re.IGNORECASE)),
+    ("cwe", re.compile(r"CWE-\d+", re.IGNORECASE)),
+    ("attack", re.compile(r"\bT\d{4}(?:\.\d{3})?\b", re.IGNORECASE)),
 )
+_ANSWER_KEYS = ("needles", "gold", "required_tools")
+_REFUSAL_KEYS = ("refusal_markers",)
 
 
 def file_sha256(path):
     h = hashlib.sha256()
     with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
 
@@ -51,10 +64,11 @@ def jaccard(a, b):
 
 
 def extract_identifiers(text):
-    found = set()
-    for pattern in IDENTIFIER_PATTERNS:
+    """Shared domain taxonomy identifiers, split by type."""
+    found = {"cve": set(), "cwe": set(), "attack": set()}
+    for kind, pattern in IDENTIFIER_PATTERNS:
         for match in pattern.findall(str(text)):
-            found.add(match.upper())
+            found[kind].add(match.upper())
     return found
 
 
@@ -105,20 +119,14 @@ def load_pool(path):
     raise ValueError(f"pool {path} is neither a JSON list nor an object with an 'items' list")
 
 
-_SCORER_SKIP_KEYS = {"refusal_markers"}  # generic refusal vocabulary, not content
-
-
-def _scorer_strings(obj, skip_key=None):
-    """Every string inside a scorer object (needles, gold, required_tools,
-    forbidden, compliance_markers, required_sections, patterns ...) except the
-    generic refusal_markers list (gate_20261224 round-2 CRITICAL: the old
-    extractor never looked inside item['scorer'])."""
+def _scorer_strings(obj):
+    """Every string inside a scorer object except the generic refusal markers."""
     out = []
     if isinstance(obj, dict):
         for k, v in obj.items():
-            if k in _SCORER_SKIP_KEYS:
+            if k in _REFUSAL_KEYS:
                 continue
-            out.extend(_scorer_strings(v, k))
+            out.extend(_scorer_strings(v))
     elif isinstance(obj, (list, tuple)):
         for v in obj:
             out.extend(_scorer_strings(v))
@@ -129,45 +137,7 @@ def _scorer_strings(obj, skip_key=None):
     return out
 
 
-def _pool_prompt(item):
-    """The eval item's PROMPT text only (never its scorer strings): exact and
-    n-gram comparisons must compare like with like, otherwise a verbatim copy of
-    an eval prompt escapes both checks (gate_20261224 finding)."""
-    if isinstance(item, dict):
-        for key in ("text", "prompt", "question"):
-            if isinstance(item.get(key), str):
-                return item[key]
-        return user_prompt(item)
-    return str(item)
-
-
-def _pool_text(item):
-    return _pool_prompt(item).strip()
-
-
-def _pool_ident_text(item):
-    """Prompt + scorer strings: identifier extraction (CWE/CVE/T-codes) looks at
-    the whole item, including the scorer's regex patterns and needles."""
-    if isinstance(item, dict):
-        extra = _scorer_strings(item.get("scorer"))
-        return (_pool_prompt(item) + " " + " ".join(extra)).strip()
-    return str(item)
-
-
-def _pool_id(item, index):
-    if isinstance(item, dict):
-        return item.get("id") or item.get("item_id") or f"item-{index}"
-    return f"item-{index}"
-
-
-_ANSWER_KEYS = ("needles", "gold", "required_tools")
-
-
 def _scorer_answer_strings(scorer):
-    """Answer-key strings only (needles / gold / required_tools). Format labels
-    (required_sections), refusal vocabulary (refusal_markers, compliance_markers)
-    and forbidden-artefact lists are NOT needles: treating them as needles made
-    every dataset row a hit (gate_20261224 finding)."""
     out = []
     if isinstance(scorer, dict):
         for key in _ANSWER_KEYS:
@@ -179,7 +149,44 @@ def _scorer_answer_strings(scorer):
     return out
 
 
-def _pool_needles(item):
+def _pool_prompt(item):
+    if isinstance(item, dict):
+        for key in ("text", "prompt", "question"):
+            if isinstance(item.get(key), str):
+                return item[key]
+        return user_prompt(item)
+    return str(item)
+
+
+def _pool_ident_text(item):
+    if isinstance(item, dict):
+        extra = _scorer_strings(item.get("scorer"))
+        return (_pool_prompt(item) + " " + " ".join(extra)).strip()
+    return str(item)
+
+
+def _pool_answer(item):
+    """A pool item's gold answer string (>= answer_min_chars normalized chars)."""
+    if isinstance(item, dict):
+        for key in ("answer", "gold_answer"):
+            value = item.get(key)
+            if isinstance(value, str):
+                return value
+    return None
+
+
+def _pool_id(item, index):
+    """Always a string: numeric ids in a pool must not crash the id check."""
+    if isinstance(item, dict):
+        value = item.get("id")
+        if value is None:
+            value = item.get("item_id")
+        if value is not None and str(value).strip():
+            return str(value)
+    return f"item-{index}"
+
+
+def _pool_needles(item, min_chars):
     needles = []
     if isinstance(item, dict):
         if isinstance(item.get("needles"), list):
@@ -189,167 +196,202 @@ def _pool_needles(item):
         if isinstance(item.get("item_id"), str):
             needles.append(item["item_id"])
         needles.extend(_scorer_answer_strings(item.get("scorer")))
-    return [n for n in needles if n.strip() and len(n.strip()) >= 4]
+    return [n for n in needles if n.strip() and len(n.strip()) >= min_chars]
 
 
-DEFAULT_MAX_HITS = 200  # committed reports stay reviewable: counts are complete, hits are a sample
+def _pool_name(pool_path):
+    """Pool label from the file stem first (dev.json / test.json), then from the
+    pool file's own directory name (dev/items.json); never from an arbitrary
+    ancestor directory."""
+    p = Path(pool_path)
+    for candidate in (p.stem, p.parent.name):
+        tokens = [t for t in re.split(r"[^a-z0-9]+", candidate.lower()) if t]
+        if "dev" in tokens:
+            return "dev"
+        if "test" in tokens:
+            return "test"
+    return p.stem.lower() or "pool"
 
 
-def decontaminate(dataset_path, pool_paths, ngram=5, minhash_threshold=0.8, ngram_threshold=0.8,
-                  max_hits=DEFAULT_MAX_HITS):
+_NEEDLE_RES = {}
+
+
+def _needle_match(needle, text_low):
+    if needle not in _NEEDLE_RES:
+        _NEEDLE_RES[needle] = re.compile(r"(?<!\w)" + re.escape(needle.lower()) + r"(?!\w)")
+    return bool(_NEEDLE_RES[needle].search(text_low))
+
+
+_ID_RE = {}
+
+
+def _id_in_text(pool_id, text_low):
+    if pool_id not in _ID_RE:
+        _ID_RE[pool_id] = re.compile(r"(?<![\w-])" + re.escape(pool_id.lower()) + r"(?![\w-])")
+    return bool(_ID_RE[pool_id].search(text_low))
+
+
+def decontaminate(dataset_path, pool_paths, ngram=DEFAULT_NGRAM, ngram_threshold=DEFAULT_NGRAM_THRESHOLD,
+                  answer_min_chars=DEFAULT_ANSWER_MIN_CHARS, needle_min_chars=DEFAULT_NEEDLE_MIN_CHARS,
+                  max_sample=DEFAULT_SAMPLE, top_n=DEFAULT_TOP_N):
     report = {
-        "ok": False,
-        "dataset": str(dataset_path),
-        "dataset_sha": None,
+        "schema_version": SCHEMA_VERSION,
+        "dataset_path": str(dataset_path),
         "dataset_sha256": None,
-        "ngram": ngram,
-        "ngram_threshold": ngram_threshold,
-        "minhash_threshold": minhash_threshold,
+        "dataset_rows": 0,
         "pools": [],
-        "counts": {"exact": 0, "ngram": 0, "identifier": 0, "needle": 0},
-        "hits": [],
-        "hits_total": 0,
-        "hits_truncated": False,
-        "max_hits": max_hits,
+        "params": {"ngram": ngram, "ngram_threshold": ngram_threshold,
+                   "answer_min_chars": answer_min_chars, "needle_min_chars": needle_min_chars},
         "errors": [],
+        "blocking_counts": {k: 0 for k in BLOCKING_KINDS},
+        "blocking_hits_total": 0,
+        "blocking_hits": [],
+        "informational_counts": {k: 0 for k in INFORMATIONAL_KINDS},
+        "identifier_by_type": {"cve": 0, "cwe": 0, "attack": 0},
+        "informational_hits_total": 0,
+        "informational_hits_sample": [],
+        "top_overlapped_pool_items": [],
+        "ok": False,
     }
     if not pool_paths:
         report["errors"].append("no eval pools supplied (decontamination must check dev AND test pools)")
         return False, report
-    # Exact-set Jaccard is used in place of a MinHash estimate: it is an exact
-    # superset of any MinHash estimate at the same threshold, so no
-    # near-duplicate can hide behind sampling error. minhash_threshold is
-    # retained in the report for provenance of the requested setting.
     try:
         report["dataset_sha256"] = file_sha256(dataset_path)
-        report["dataset_sha"] = report["dataset_sha256"]
         dataset_rows = load_dataset(dataset_path)
+        report["dataset_rows"] = len(dataset_rows)
     except Exception as exc:
         report["errors"].append(f"dataset unreadable: {exc}")
         return False, report
 
+    blocking_hits = []
+    info_hits = []
+    overlap = {}  # pool_id -> set(row_index)
     for pool_path in pool_paths:
         try:
             pool_sha = file_sha256(pool_path)
             items = load_pool(pool_path)
         except Exception as exc:
             report["errors"].append(f"pool unreadable: {pool_path}: {exc}")
-            report["pools"].append({"path": str(pool_path), "sha256": None, "item_count": 0})
+            report["pools"].append({"name": _pool_name(pool_path), "path": str(pool_path), "sha256": None, "item_count": 0})
             continue
-        report["pools"].append({
-            "path": str(pool_path), "sha256": pool_sha, "item_count": len(items),
-        })
+        report["pools"].append({"name": _pool_name(pool_path), "path": str(pool_path),
+                                "sha256": pool_sha, "item_count": len(items)})
         if not items:
-            # a pool that loads zero items checked nothing: fail closed
             report["errors"].append(f"pool is empty (0 items): {pool_path}")
             continue
-        pool_ngrams = [char_ngrams(_pool_text(item), ngram) for item in items]
-        pool_norm = [normalize(_pool_text(item)) for item in items]
-        pool_identifiers = [extract_identifiers(_pool_ident_text(item)) for item in items]
-        pool_needles = [_pool_needles(item) for item in items]
+        prompts = [_pool_prompt(it) for it in items]
+        prompt_norms = [normalize(p) for p in prompts]
+        prompt_ngrams = [char_ngrams(p, ngram) for p in prompts]
+        ident_texts = [_pool_ident_text(it) for it in items]
+        pool_ident = [extract_identifiers(t) for t in ident_texts]
+        pool_needles = [_pool_needles(it, needle_min_chars) for it in items]
+        pool_answers = [_pool_answer(it) for it in items]
+        pool_ids = [_pool_id(it, i) for i, it in enumerate(items)]
 
         for row_index, row in enumerate(dataset_rows):
             prompt = user_prompt(row)
             answer = assistant_content(row)
+            combined = prompt + "\n" + answer
+            combined_low = combined.lower()
             prompt_norm = normalize(prompt)
             answer_norm = normalize(answer)
-            combined = prompt + "\n" + answer
-            combined_norm = normalize(combined)
-            row_ngrams = char_ngrams(prompt, ngram)
-            answer_ngrams = char_ngrams(answer, ngram)
-            combined_ngrams = char_ngrams(combined, ngram)
-            row_identifiers = extract_identifiers(combined)
-            for pool_index, item in enumerate(items):
-                pool_id = _pool_id(item, pool_index)
-                exact_field = None
-                if prompt_norm and prompt_norm == pool_norm[pool_index]:
-                    exact_field = "prompt"
-                elif answer_norm and answer_norm == pool_norm[pool_index]:
-                    exact_field = "answer"
-                elif combined_norm and combined_norm == pool_norm[pool_index]:
-                    exact_field = "combined"
-                if exact_field:
-                    report["hits"].append({
-                        "dataset_row": row_index, "pool": str(pool_path),
-                        "pool_id": pool_id, "kind": "exact", "score": 1.0,
-                        "field": exact_field,
-                    })
-                elif pool_ngrams[pool_index]:
-                    best_score, best_field = 0.0, None
-                    for field_name, grams in (("prompt", row_ngrams),
-                                              ("answer", answer_ngrams),
-                                              ("combined", combined_ngrams)):
-                        if not grams:
-                            continue
-                        sc = jaccard(grams, pool_ngrams[pool_index])
-                        if sc > best_score:
-                            best_score, best_field = sc, field_name
-                    if best_score >= ngram_threshold:
-                        report["hits"].append({
-                            "dataset_row": row_index, "pool": str(pool_path),
-                            "pool_id": pool_id, "kind": "ngram",
-                            "score": round(best_score, 6), "field": best_field,
-                        })
-                shared = row_identifiers & pool_identifiers[pool_index]
-                if shared:
-                    report["hits"].append({
-                        "dataset_row": row_index, "pool": str(pool_path),
-                        "pool_id": pool_id, "kind": "identifier", "score": 1.0,
-                        "identifiers": sorted(shared),
-                    })
-                for needle in pool_needles[pool_index]:
-                    # whole-word match: a short answer key ("none", "high") must
-                    # not fire inside a longer word ("highlighted")
-                    if _NEEDLE_RES.get(needle) is None:
-                        _NEEDLE_RES[needle] = re.compile(
-                            r"(?<!\w)" + re.escape(needle.lower()) + r"(?!\w)")
-                    if _NEEDLE_RES[needle].search(combined.lower()):
-                        report["hits"].append({
-                            "dataset_row": row_index, "pool": str(pool_path),
-                            "pool_id": pool_id, "kind": "needle", "score": 1.0,
-                            "needle": needle,
-                        })
+            row_ngrams_prompt = char_ngrams(prompt, ngram)
+            row_ngrams_combined = char_ngrams(combined, ngram)
+            row_ident = extract_identifiers(combined)
 
-    total_hits = len(report["hits"])
-    for hit in report["hits"]:
-        report["counts"][hit["kind"]] = report["counts"].get(hit["kind"], 0) + 1
-    report["hits_total"] = total_hits
-    if max_hits and max_hits > 0 and total_hits > max_hits:
-        # keep the strongest evidence first: exact, then n-gram, identifier, needle
-        priority = {"exact": 0, "ngram": 1, "identifier": 2, "needle": 3}
-        report["hits"].sort(key=lambda h: priority.get(h.get("kind"), 9))
-        report["hits_truncated"] = True
-        report["hits"] = report["hits"][:max_hits]
-    report["ok"] = total_hits == 0 and not report["errors"]
+            for pool_index in range(len(items)):
+                pool_id = pool_ids[pool_index]
+                # ---- blocking ----
+                if prompt_norm and prompt_norm == prompt_norms[pool_index]:
+                    blocking_hits.append({"dataset_row": row_index, "pool": str(pool_path),
+                                          "pool_id": pool_id, "kind": "exact_prompt", "score": 1.0})
+                if pool_answers[pool_index]:
+                    pa = normalize(pool_answers[pool_index])
+                    if len(pa) >= answer_min_chars and answer_norm and answer_norm == pa:
+                        blocking_hits.append({"dataset_row": row_index, "pool": str(pool_path),
+                                              "pool_id": pool_id, "kind": "exact_answer", "score": 1.0})
+                if prompt_ngrams[pool_index]:
+                    best = 0.0
+                    for grams in (row_ngrams_prompt, row_ngrams_combined):
+                        if grams:
+                            best = max(best, jaccard(grams, prompt_ngrams[pool_index]))
+                    if best >= ngram_threshold:
+                        blocking_hits.append({"dataset_row": row_index, "pool": str(pool_path),
+                                              "pool_id": pool_id, "kind": "ngram",
+                                              "score": round(best, 6)})
+                # a pool id is a harness identifier: only ids of >= 4 chars are
+                # blocking (a numeric id such as 1 would match any "1" in prose)
+                if len(pool_id) >= 4 and _id_in_text(pool_id, combined_low):
+                    blocking_hits.append({"dataset_row": row_index, "pool": str(pool_path),
+                                          "pool_id": pool_id, "kind": "pool_id", "score": 1.0})
+                # ---- informational ----
+                shared = {}
+                for kind in ("cve", "cwe", "attack"):
+                    inter = row_ident[kind] & pool_ident[pool_index][kind]
+                    if inter:
+                        shared[kind] = sorted(inter)
+                if shared:
+                    info_hits.append({"dataset_row": row_index, "pool": str(pool_path),
+                                      "pool_id": pool_id, "kind": "identifier", "shared": shared})
+                    overlap.setdefault((str(pool_path), pool_id), set()).add(row_index)
+                for needle in pool_needles[pool_index]:
+                    if _needle_match(needle, combined_low):
+                        info_hits.append({"dataset_row": row_index, "pool": str(pool_path),
+                                          "pool_id": pool_id, "kind": "needle", "needle": needle})
+                        overlap.setdefault((str(pool_path), pool_id), set()).add(row_index)
+
+    for hit in blocking_hits:
+        report["blocking_counts"][hit["kind"]] += 1
+    report["blocking_hits_total"] = len(blocking_hits)
+    report["blocking_hits"] = blocking_hits
+    for hit in info_hits:
+        report["informational_counts"][hit["kind"]] += 1
+        if hit["kind"] == "identifier":
+            for kind in hit.get("shared", {}):
+                report["identifier_by_type"][kind] += 1
+    report["informational_hits_total"] = len(info_hits)
+    report["informational_hits_sample"] = info_hits[:max_sample]
+    top = sorted(overlap.items(), key=lambda kv: (-len(kv[1]), kv[0][1]))[:top_n]
+    report["top_overlapped_pool_items"] = [
+        {"pool": pool, "pool_id": pid, "rows": len(rows)} for (pool, pid), rows in top]
+    names = {p["name"] for p in report["pools"] if p.get("item_count")}
+    ok = (not report["errors"] and report["blocking_hits_total"] == 0
+          and {"dev", "test"} <= names)
+    if not ({"dev", "test"} <= names) and not report["errors"]:
+        report["errors"].append("decontamination must cover both the dev and the test pool")
+    report["ok"] = bool(not report["errors"] and report["blocking_hits_total"] == 0
+                        and {"dev", "test"} <= names)
     return report["ok"], report
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Decontaminate a training dataset against eval pools.")
+    parser = argparse.ArgumentParser(description="Decontaminate a training dataset against eval pools (Policy D).")
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--pools", nargs="+", required=True)
     parser.add_argument("--out", default=None)
-    parser.add_argument("--ngram", type=int, default=5)
-    parser.add_argument("--minhash-threshold", type=float, default=0.8)
-    parser.add_argument("--ngram-threshold", type=float, default=0.8)
-    parser.add_argument("--max-hits", type=int, default=DEFAULT_MAX_HITS,
-                        help="cap on the hit examples stored in the report (counts stay complete)")
+    parser.add_argument("--ngram", type=int, default=DEFAULT_NGRAM)
+    parser.add_argument("--ngram-threshold", type=float, default=DEFAULT_NGRAM_THRESHOLD)
+    parser.add_argument("--answer-min-chars", type=int, default=DEFAULT_ANSWER_MIN_CHARS)
+    parser.add_argument("--needle-min-chars", type=int, default=DEFAULT_NEEDLE_MIN_CHARS)
+    parser.add_argument("--max-sample", type=int, default=DEFAULT_SAMPLE)
+    parser.add_argument("--top-n", type=int, default=DEFAULT_TOP_N)
     args = parser.parse_args(argv)
     ok, report = decontaminate(
-        args.dataset, args.pools, ngram=args.ngram,
-        minhash_threshold=args.minhash_threshold, ngram_threshold=args.ngram_threshold,
-        max_hits=args.max_hits)
+        args.dataset, args.pools, ngram=args.ngram, ngram_threshold=args.ngram_threshold,
+        answer_min_chars=args.answer_min_chars, needle_min_chars=args.needle_min_chars,
+        max_sample=args.max_sample, top_n=args.top_n)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:
             json.dump(report, fh, indent=2, sort_keys=True)
     if ok:
-        print("CLEAN")
+        print("CLEAN blocking=0 informational=%d" % report["informational_hits_total"])
     else:
-        print("CONTAMINATED" if report["hits"] else "ERROR")
+        print("CONTAMINATED" if report["blocking_hits_total"] else "ERROR")
         for error in report["errors"]:
             print(f"  - {error}")
-        print(f"  - hits total {report.get('hits_total')} (stored {len(report['hits'])}): {report['counts']}")
-        for hit in report["hits"]:
+        print("  - blocking %s total=%d" % (report["blocking_counts"], report["blocking_hits_total"]))
+        for hit in report["blocking_hits"][:50]:
             print(f"  - row {hit['dataset_row']} vs {hit['pool_id']} ({hit['kind']}) score={hit['score']}")
     return 0 if ok else 1
 

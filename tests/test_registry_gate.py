@@ -99,17 +99,37 @@ class GateTestCase(unittest.TestCase):
         base.update(overrides)
         return argparse.Namespace(**base)
 
-    def _write_decontam(self, dataset, ok=True, hits=None, errors=None, pools=None,
-                        ngram=5, ngram_threshold=0.8):
+    def _write_decontam(self, dataset, ok=True, blocking=None, errors=None, pools=None,
+                        ngram=5, ngram_threshold=0.8, schema_version=2, extra=None):
         if pools is None:
             pools = [
-                {"path": str(self.dev_pool), "sha256": pre_train_gate.file_sha256(self.dev_pool)},
-                {"path": str(self.test_pool), "sha256": pre_train_gate.file_sha256(self.test_pool)},
+                {"name": "dev", "path": str(self.dev_pool), "item_count": 1,
+                 "sha256": pre_train_gate.file_sha256(self.dev_pool)},
+                {"name": "test", "path": str(self.test_pool), "item_count": 1,
+                 "sha256": pre_train_gate.file_sha256(self.test_pool)},
             ]
-        self.decontam.write_text(json.dumps({
-            "ok": ok, "hits": hits if hits is not None else [], "errors": errors or [],
-            "dataset_sha": registry.file_sha256(dataset), "ngram": ngram,
-            "ngram_threshold": ngram_threshold, "pools": pools}), encoding="utf-8")
+        blocking = blocking or []
+        bc = {"exact_prompt": 0, "exact_answer": 0, "ngram": 0, "pool_id": 0}
+        for h in blocking:
+            k = h.get("kind", "exact_prompt")
+            bc[k] = bc.get(k, 0) + 1
+        rep = {
+            "schema_version": schema_version, "dataset_path": str(dataset),
+            "dataset_sha256": registry.file_sha256(dataset), "dataset_rows": 0,
+            "pools": pools,
+            "params": {"ngram": ngram, "ngram_threshold": ngram_threshold,
+                       "answer_min_chars": 40, "needle_min_chars": 4},
+            "errors": errors or [],
+            "blocking_counts": bc, "blocking_hits_total": len(blocking), "blocking_hits": blocking,
+            "informational_counts": {"identifier": 0, "needle": 0},
+            "identifier_by_type": {"cve": 0, "cwe": 0, "attack": 0},
+            "informational_hits_total": 0, "informational_hits_sample": [],
+            "top_overlapped_pool_items": [],
+            "ok": bool(ok and not blocking and not (errors or [])),
+        }
+        if extra:
+            rep.update(extra)
+        self.decontam.write_text(json.dumps(rep), encoding="utf-8")
 
     def _write_mask_parity(self, dataset=None, mask=None, parity=None):
         ds = dataset or self.dataset
@@ -242,7 +262,7 @@ class GateTestCase(unittest.TestCase):
         self.assertIn("bypass_used", report["checks"])
 
     def test_dirty_decontamination_report_denied(self):
-        self._write_decontam(self.dataset, ok=False, hits=[{"dataset_row": 0, "pool_id": "d", "kind": "exact"}])
+        self._write_decontam(self.dataset, ok=False, blocking=[{"dataset_row": 0, "pool_id": "d", "kind": "exact_prompt", "score": 1.0}])
         ok, report = pre_train_gate.evaluate(self.args)
         self.assertFalse(ok)
         self.assertIn("not CLEAN", report["reason"])
@@ -255,8 +275,9 @@ class GateTestCase(unittest.TestCase):
 
     def test_stale_pool_sha_denied(self):
         self._write_decontam(self.dataset, pools=[
-            {"path": str(self.dev_pool), "sha256": "0" * 64},
-            {"path": str(self.test_pool), "sha256": pre_train_gate.file_sha256(self.test_pool)},
+            {"name": "dev", "path": str(self.dev_pool), "item_count": 1, "sha256": "0" * 64},
+            {"name": "test", "path": str(self.test_pool), "item_count": 1,
+             "sha256": pre_train_gate.file_sha256(self.test_pool)},
         ])
         ok, report = pre_train_gate.evaluate(self.args)
         self.assertFalse(ok)
@@ -264,16 +285,21 @@ class GateTestCase(unittest.TestCase):
 
     def test_missing_test_pool_in_report_denied(self):
         self._write_decontam(self.dataset, pools=[
-            {"path": str(self.dev_pool), "sha256": pre_train_gate.file_sha256(self.dev_pool)},
+            {"name": "dev", "path": str(self.dev_pool), "item_count": 1,
+             "sha256": pre_train_gate.file_sha256(self.dev_pool)},
         ])
         ok, report = pre_train_gate.evaluate(self.args)
         self.assertFalse(ok)
         self.assertIn("does not include the test pool", report["reason"])
 
     def test_stale_decontamination_report_denied(self):
-        self.decontam.write_text(json.dumps({"ok": True, "hits": [], "errors": [],
-                                             "ngram": 5, "ngram_threshold": 0.8,
-                                             "dataset_sha": "0" * 64, "pools": []}), encoding="utf-8")
+        self.decontam.write_text(json.dumps({
+            "schema_version": 2, "ok": True, "blocking_hits_total": 0, "blocking_hits": [],
+            "blocking_counts": {"exact_prompt": 0, "exact_answer": 0, "ngram": 0, "pool_id": 0},
+            "informational_counts": {"identifier": 0, "needle": 0},
+            "identifier_by_type": {"cve": 0, "cwe": 0, "attack": 0},
+            "params": {"ngram": 5, "ngram_threshold": 0.8, "answer_min_chars": 40, "needle_min_chars": 4},
+            "errors": [], "dataset_sha256": "0" * 64, "pools": []}), encoding="utf-8")
         ok, report = pre_train_gate.evaluate(self.args)
         self.assertFalse(ok)
 
