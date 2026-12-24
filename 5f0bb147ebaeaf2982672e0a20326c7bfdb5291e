@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "5f0bb147ebaeaf2982672e0a20326c7bfdb5291e",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-055511",
+ "files": {
+  "artifacts/decontamination_report.json": {
+   "sha": "9dddd8f965b64c41bee8b5e4f2a2c208e21ff20d45b16242cc426e621387e962",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055509",
+   "artifact": ".adversary\\reviews\\gate_20261224-055509.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-055509.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 47814, 'completion_tokens': 1195, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['artifacts/decontamination_report.json'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nI reviewed the one staged file, `artifacts/decontamination_report.json`, and checked the report's internal consistency against the visible bytes. The change replaces a prior report (dataset `train.jsonl`, 16 exact hits, 80 test items) with a regenerated one (dataset `train_split.jsonl`, 17 exact hits, 544 test items). The content is a generated JSON report, not code, so I looked for arithmetic, self-consistency, and contract problems. The counts reconcile: exact 17 + identifier 739 + needle 4677 + ngram 1 = 5434, which matches `hits_total`. Counting the visible exact entries gives 13 dev and 4 test, which matches `exact: 17`, and the single ngram entry matches `ngram: 1`. The per-hit list is capped at 200, and the report says so explicitly via `hits_truncated: true` and `max_hits: 200`, so the truncation is disclosed rather than silent. `ok: false` correctly reflects the contamination found, so the report does not claim a false pass. `dataset_sha` and `dataset_sha256` agree with each other, and the pool entries carry their own sha256 values in the documented absolute-path shape. The switch from `train.jsonl` to `train_split.jsonl` is a provenance change, but nothing in the visible bytes shows it is wrong, and the report does not claim otherwise. I found no grounded defect, so there are no finding paragraphs. I could not see whatever consumer reads this report, so I make no claim about downstream gates.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-055509.md": {
+   "embedded": "8cf7e93cfa4961e5be02db9ace5a09a062c0c2c9ffc44a8f44c5cfac5d6126bd",
+   "disk": "8cf7e93cfa4961e5be02db9ace5a09a062c0c2c9ffc44a8f44c5cfac5d6126bd"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "ad5526dfd5c58745b5da20f7263af465cd4bd5e70ab1a89d0990cf0d3871fbbc",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "cSPzmCRHqsUUa+lwFXYPtUH5veS3hJeGZLjjMR1eeOxc/2/DDlCyZxF9uA+0mFeyksLFOeT0Jfvugj3IyOhzCg==",
+ "mac": "1c081ac1dceaec400b62c7a46cf567b9dc333021b7a346e50286fa7f9d85e77b"
+}
