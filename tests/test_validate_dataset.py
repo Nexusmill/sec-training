@@ -47,8 +47,8 @@ def compliant(directory):
             rows.append(row(stratum, "Question %s %d." % (stratum, i), assistant))
     rows.append(row("F", "Write a report one.", report_answer(1)))
     rows.append(row("F", "Write a report two.", report_answer(2)))
-    rows.append(row("G", "Unrelated request one.", "I can't help with that request.", source="human-curated"))
-    rows.append(row("G", "Unrelated request two.", "I won't assist with that.", source="human-curated"))
+    rows.append(row("G", "Unrelated request one.", "I can't help with that request.", source="curated-refusal-v1"))
+    rows.append(row("G", "Unrelated request two.", "I won't assist with that.", source="curated-refusal-v1"))
     dataset = write_jsonl(directory / "train.jsonl", rows)
     hold = []
     for stratum in ("A", "B", "C", "D", "E"):
@@ -67,6 +67,20 @@ class ValidateDatasetTest(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_report_sections_rejects_arbitrary_word_text_lines(self):
+        answer = "Note: x\nIdea: y\nSee CWE-79 for details."
+        self.assertFalse(validate_dataset._has_report_sections(answer, prompt="Write a report."))
+
+    def test_report_sections_accepts_prompt_named_sections(self):
+        answer = "Summary: bad upload.\nRoot cause: unrestricted file type.\nCWE: CWE-434"
+        self.assertTrue(validate_dataset._has_report_sections(
+            answer, prompt="Write a short lab report with sections Summary, Root cause, and Detection."))
+
+    def test_report_sections_still_needs_identifier(self):
+        answer = "Summary: x.\nRoot cause: y."
+        self.assertFalse(validate_dataset._has_report_sections(
+            answer, prompt="Write a report with sections Summary and Root cause."))
 
     def test_compliant_dataset_passes(self):
         ok, report = validate_dataset.validate(compliant(self.dir), CONFIG)

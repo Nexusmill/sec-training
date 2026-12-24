@@ -157,6 +157,9 @@ def check(scope, now_date, path=None, secret_path=None, subject=None):
         expiry = entry.get("expiry")
         if expiry is None:
             raise ValueError("bypass ledger entry has no expiry (fail closed)")
+        start = entry.get("date")
+        if start is None or _parse_date(start, "date") > now:
+            continue  # not yet in force (a future-dated grant is not active today)
         if _parse_date(expiry, "expiry") >= now:
             active.append(entry)
     return active
@@ -169,6 +172,8 @@ def main(argv=None):
     rec.add_argument("--id", default=None)
     rec.add_argument("--date", required=True)
     rec.add_argument("--owner-token", required=True)
+    rec.add_argument("--tuple-hash", default=None,
+                     help="bind the grant to one tuple (narrower than scope-wide)")
     rec.add_argument("--reason", required=True)
     rec.add_argument("--scope", required=True)
     rec.add_argument("--expiry", required=True)
@@ -182,14 +187,19 @@ def main(argv=None):
     chk.add_argument("--scope", required=True)
     chk.add_argument("--now-date", required=True)
     chk.add_argument("--owner-secret", default=None)
+    chk.add_argument("--subject", default=None, help="tuple hash for tuple-bound grants")
     chk.add_argument("--path", default=None)
     args = parser.parse_args(argv)
     try:
         if args.command == "record":
-            entry = record({
+            payload = {
                 "id": args.id, "date": args.date, "owner_token": args.owner_token,
                 "reason": args.reason, "scope": args.scope, "expiry": args.expiry,
-            }, path=args.path, secret_path=args.owner_secret, max_ttl_days=args.max_ttl_days)
+            }
+            if args.tuple_hash:
+                payload["tuple_hash"] = args.tuple_hash
+            entry = record(payload, path=args.path, secret_path=args.owner_secret,
+                           max_ttl_days=args.max_ttl_days)
             print(json.dumps(entry, sort_keys=True))
         elif args.command == "list":
             if not args.owner_secret:
@@ -200,7 +210,7 @@ def main(argv=None):
                 print(json.dumps(entry, sort_keys=True))
         elif args.command == "check":
             for entry in check(args.scope, args.now_date, path=args.path,
-                               secret_path=args.owner_secret):
+                               secret_path=args.owner_secret, subject=args.subject):
                 print(json.dumps(entry, sort_keys=True))
     except ValueError as exc:
         print(f"ERROR: {exc}")

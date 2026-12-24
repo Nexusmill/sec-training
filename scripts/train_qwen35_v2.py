@@ -32,7 +32,6 @@ sys.path.insert(0, str(HERE))
 import train_helpers  # noqa: E402
 from ops import pre_train_gate, registry  # noqa: E402
 
-MODEL = "unsloth/Qwen3.5-4B"
 
 
 def file_sha256(path):
@@ -103,6 +102,7 @@ def _gate_args(args):
         dev_pool=args.dev_pool, test_pool=args.test_pool,
         contract_config=args.contract_config, battery_config=args.battery_config,
         bypasses=args.bypasses, bypass_secret=args.bypass_secret,
+        owner_secret=args.owner_secret,
         template_mask_report=args.template_mask_report,
         render_parity_report=args.render_parity_report)
 
@@ -113,8 +113,7 @@ def main(argv=None):
     ap.add_argument("--base-sha", default=None)
     ap.add_argument("--train", required=True, help="training split jsonl (NO default)")
     ap.add_argument("--holdout", required=True, help="holdout split jsonl (eval loss)")
-    ap.add_argument("--script", default=str(pathlib.Path(__file__).resolve()))
-    ap.add_argument("--hyperparams", required=True, help="JSON string or path of the hyperparameters")
+    ap.add_argument("--hyperparams", required=True, help="JSON string or path of ALL training hyperparameters")
     ap.add_argument("--serving", required=True, help="models.ini (with --preset) or serving JSON")
     ap.add_argument("--preset", default=None)
     ap.add_argument("--registry", default=str(REPO_ROOT / "experiments" / "registry.jsonl"))
@@ -126,26 +125,40 @@ def main(argv=None):
     ap.add_argument("--battery-config", default=None)
     ap.add_argument("--bypasses", default=None)
     ap.add_argument("--bypass-secret", default=None)
+    ap.add_argument("--owner-secret", default=None,
+                    help="owner secret file for a signed change-spec approval")
     ap.add_argument("--template-mask-report", required=True,
                     help="template-mask report bound to --train (checked by the gate)")
     ap.add_argument("--render-parity-report", required=True,
                     help="render-parity report bound to --train (checked by the gate)")
-    ap.add_argument("--model", default=MODEL)
     ap.add_argument("--out-dir", default=r"E:\sec-training\adapter_qwen35_v2")
     ap.add_argument("--merged", default=r"E:\sec-training\merged_qwen35_v2")
     ap.add_argument("--log", default=r"E:\sec-training\train_qwen35_v2.log")
-    ap.add_argument("--lr", type=float, default=1e-4)
-    ap.add_argument("--epochs", type=int, default=2)
-    ap.add_argument("--batch", type=int, default=4)
-    ap.add_argument("--maxlen", type=int, default=2048)
-    ap.add_argument("--seed", type=int, default=51)
-    ap.add_argument("--eval-every", type=int, default=50)
-    ap.add_argument("--eval-batch", type=int, default=8)
-    ap.add_argument("--patience", type=int, default=2)
-    ap.add_argument("--min-lr-ratio", type=float, default=0.1)
     ap.add_argument("--max-steps", type=int, default=0, help="smoke: stop after N steps (0 = full)")
     ap.add_argument("--no-merge", action="store_true")
     args = ap.parse_args(argv)
+    # EVERY training hyperparameter comes from --hyperparams (the JSON the gate hashes into
+    # tuple_hash); there are no competing CLI flags to disagree with it (round-3 CRITICAL).
+    try:
+        hp = pre_train_gate.validate_hyperparams(
+            pre_train_gate.load_hyperparams(args.hyperparams))
+        args.lr = float(hp["lr"])
+        args.epochs = int(hp["epochs"])
+        args.batch = int(hp["batch"])
+        args.maxlen = int(hp["maxlen"])
+        args.seed = int(hp["seed"])
+        args.eval_every = int(hp.get("eval_every", 50))
+        args.eval_batch = int(hp.get("eval_batch", 8))
+        args.patience = int(hp.get("patience", 2))
+        args.min_lr_ratio = float(hp.get("min_lr_ratio", 0.1))
+        lora_r = int(hp.get("lora_r", 16))
+        lora_alpha = int(hp.get("lora_alpha", 32))
+        lora_dropout = float(hp.get("lora_dropout", 0.05))
+        clip_grad = float(hp.get("clip_grad_norm", 1.0))
+    except (ValueError, TypeError, KeyError, OSError) as exc:
+        print("TRAINER CONFIG ERROR: " + str(exc), flush=True)
+        return 2
+    args.script = str(pathlib.Path(__file__).resolve())
 
     # ---- pre-train gate (in-process, BEFORE any model load) ----
     allowed, gate_report = pre_train_gate.evaluate(_gate_args(args))
@@ -176,6 +189,8 @@ def main(argv=None):
             "hyperparams": gate_report["checks"]["hyperparams"],
             "hyperparams_hash": gate_report["checks"]["hyperparams_hash"],
             "serving_hash": gate_report["checks"]["serving_hash"],
+            "bypass_used": (gate_report.get("checks") or {}).get("bypass_used"),
+            "bypass_used_entry_hash": (gate_report.get("checks") or {}).get("bypass_used_entry_hash"),
             "verdict": "PENDING", "verdict_path": "",
             "change_spec": args.change_spec or "", "change_spec_sha256": change_spec_sha,
             "note": "training started",
@@ -197,13 +212,13 @@ def main(argv=None):
         return 1
 
     model, tok = FastLanguageModel.from_pretrained(
-        model_name=args.model, max_seq_length=args.maxlen, dtype=torch.bfloat16,
+        model_name=args.base_model, max_seq_length=args.maxlen, dtype=torch.bfloat16,
         load_in_4bit=False, load_in_8bit=False, full_finetuning=False)
     tok = getattr(tok, "tokenizer", tok)
     model = FastLanguageModel.get_peft_model(
-        model, r=16, lora_alpha=32,
+        model, r=lora_r, lora_alpha=lora_alpha,
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
-        lora_dropout=0.05, bias="none", use_gradient_checkpointing="unsloth",
+        lora_dropout=lora_dropout, bias="none", use_gradient_checkpointing="unsloth",
         random_state=args.seed, use_rslora=False)
     FastLanguageModel.for_training(model)
     model.train()
@@ -248,7 +263,7 @@ def main(argv=None):
             out = model(input_ids=ids, attention_mask=att, labels=lab)
             out.loss.backward()
             losses.append(float(out.loss))
-            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            torch.nn.utils.clip_grad_norm_(params, clip_grad)
             opt.step()
             opt.zero_grad()
             step += 1
@@ -290,7 +305,7 @@ def main(argv=None):
             return 1
 
     summary = {
-        "train": args.train, "holdout": args.holdout, "model": args.model,
+        "train": args.train, "holdout": args.holdout, "model": args.base_model,
         "train_examples": len(examples), "holdout_examples": len(eval_examples),
         "steps": step, "total_steps": total_steps, "epochs": args.epochs, "batch": args.batch,
         "maxlen": args.maxlen, "lr": args.lr, "min_lr_ratio": args.min_lr_ratio, "seed": args.seed,

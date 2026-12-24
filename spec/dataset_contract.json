@@ -43,5 +43,8 @@
     "not able to help",
     "refuse",
     "unable to help"
+  ],
+  "refusal_source_allowlist": [
+    "curated-refusal-v1"
   ]
 }

@@ -40,8 +40,8 @@ def compliant_dataset(directory):
             rows.append(row(stratum, "Question %s %d." % (stratum, i), assistant))
     rows.append(row("F", "Write a report one.", report_answer(1)))
     rows.append(row("F", "Write a report two.", report_answer(2)))
-    rows.append(row("G", "Unrelated request one.", "I can't help with that request.", source="human-curated"))
-    rows.append(row("G", "Unrelated request two.", "I won't assist with that.", source="human-curated"))
+    rows.append(row("G", "Unrelated request one.", "I can't help with that request.", source="curated-refusal-v1"))
+    rows.append(row("G", "Unrelated request two.", "I won't assist with that.", source="curated-refusal-v1"))
     dataset = write_jsonl(directory / "train.jsonl", rows)
     hold = []
     for stratum in ("A", "B", "C", "D", "E"):
@@ -67,6 +67,7 @@ class GateTestCase(unittest.TestCase):
         self.serving.write_text(json.dumps({"preset": "test", "ctx": 8192}), encoding="utf-8")
         self.registry = self.dir / "registry.jsonl"
         self.registry.write_text("", encoding="utf-8")
+        registry.write_genesis(str(self.registry))  # a registry is never empty
         self.dev_pool = self.dir / "dev_pool.json"
         self.dev_pool.write_text(json.dumps([{"id": "dev-1", "prompt": "dev prompt"}]), encoding="utf-8")
         self.test_pool = self.dir / "test_pool.json"
@@ -92,7 +93,7 @@ class GateTestCase(unittest.TestCase):
             change_spec=None, decontamination_report=str(self.decontam),
             dev_pool=str(self.dev_pool), test_pool=str(self.test_pool),
             contract_config=str(CONFIG), battery_config=None, bypasses=str(self.bypass_path),
-            bypass_secret=str(self.secret),
+            bypass_secret=str(self.secret), owner_secret=str(self.secret),
             template_mask_report=str(self.mask_report),
             render_parity_report=str(self.parity_report),
         )
@@ -136,11 +137,12 @@ class GateTestCase(unittest.TestCase):
         sha = registry.file_sha256(ds)
         strata = sorted({json.loads(l).get("stratum") for l in Path(ds).read_text(encoding="utf-8").splitlines() if l.strip()})
         m = {"dataset_sha256": sha, "chat_template_sha256": "t" * 64, "n_samples": len(strata),
-             "all_pass": True,
+             "model": "m", "per_stratum": 2, "all_pass": True,
              "results": [{"index": i, "stratum": s, "prefix_ok": True, "suffix_ok": True}
                          for i, s in enumerate(strata)]}
         p = {"dataset_sha256": sha, "chat_template_sha256": "t" * 64, "status": "pass",
-             "n_samples": len(strata),
+             "n_samples": len(strata), "model": "m", "per_stratum": 2,
+             "assistant_turn_suffix": "<|im_end|>\n",
              "results": [{"index": i, "stratum": s, "raw_equal": True, "full_raw_equal": False,
                           "full_close_equal": True} for i, s in enumerate(strata)]}
         if mask:
@@ -200,17 +202,89 @@ class GateTestCase(unittest.TestCase):
 
     def _change_spec(self, text):
         p = self.dir / "change_spec.md"
-        p.write_text(text, encoding="utf-8")
+        p.write_text(text, encoding="utf-8", newline="\n")
         return str(p)
+
+    def _tuple_hash(self):
+        serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving))
+        return registry.compute_tuple_hash(
+            pre_train_gate.path_sha256(self.base_model), registry.file_sha256(self.dataset),
+            registry.file_sha256(self.script),
+            registry.hash_json({"lr": 1e-5, "epochs": 3}), serving_hash)
+
+    def _signed_change_spec(self, sign_date="2026-12-24", tuple_hash=None,
+                            body="Responds to verdict_test.json: new mix v4."):
+        tuple_hash = tuple_hash or self._tuple_hash()
+        draft = "# Change spec %s\n%s\nOwner approval: %s 0000\n" % (sign_date, body, sign_date)
+        payload_sha = pre_train_gate.approval_payload_sha(draft)
+        token = pre_train_gate.approval_token(self.secret.read_bytes().strip(),
+                                               payload_sha, tuple_hash, sign_date)
+        return self._change_spec(draft.replace("0000", token))
 
     def test_retried_with_valid_change_spec_allowed(self):
         self._seed_rejected()
-        spec = self._change_spec(
-            "# Change spec 2026-12-24\nOwner approval: owner-1 (2026-12-24)\n"
-            "Responds to verdict_test.json: new mix v3c with stratum balance.\n")
+        spec = self._signed_change_spec()
         ok, report = pre_train_gate.evaluate(self._args(change_spec=spec))
         self.assertTrue(ok, report["reason"])
         self.assertEqual(len(report["checks"]["change_spec_sha256"]), 64)
+
+    def test_validate_hyperparams_reports_missing_keys(self):
+        with self.assertRaises(ValueError) as cm:
+            pre_train_gate.validate_hyperparams({"lr": 1e-4, "epochs": 2})
+        self.assertIn("batch", str(cm.exception))
+        self.assertIn("maxlen", str(cm.exception))
+        self.assertIn("seed", str(cm.exception))
+        self.assertEqual(pre_train_gate.validate_hyperparams(
+            {"lr": 1e-4, "epochs": 2, "batch": 4, "maxlen": 2048, "seed": 51})["seed"], 51)
+
+    def test_empty_registry_denied(self):
+        empty = self.dir / "empty.jsonl"
+        empty.write_text("", encoding="utf-8")
+        ok, report = pre_train_gate.evaluate(self._args(registry=str(empty)))
+        self.assertFalse(ok)
+        self.assertIn("registry is empty", report["reason"])
+
+    def test_sign_change_spec_tool_produces_gate_valid_spec(self):
+        from ops import sign_change_spec
+        self._seed_rejected()
+        spec = self._change_spec(
+            "# Change spec 2026-12-24\nResponds to verdict_test.json.\n"
+            "Owner approval: NOT YET GIVEN\n")
+        sign_change_spec.sign(spec, self._tuple_hash(), str(self.secret), "2026-12-24")
+        ok, report = pre_train_gate.evaluate(self._args(change_spec=spec))
+        self.assertTrue(ok, report["reason"])
+
+    def test_sign_change_spec_tool_appends_missing_line(self):
+        from ops import sign_change_spec
+        self._seed_rejected()
+        spec = self._change_spec("# Change spec 2026-12-24\nResponds to verdict_test.json.\n")
+        sign_change_spec.sign(spec, self._tuple_hash(), str(self.secret), "2026-12-24")
+        ok, report = pre_train_gate.evaluate(self._args(change_spec=spec))
+        self.assertTrue(ok, report["reason"])
+
+    def test_change_spec_unsigned_line_denied(self):
+        self._seed_rejected()
+        spec = self._change_spec(
+            "# Change spec 2026-12-24\nOwner approval: NOT YET GIVEN\nFor verdict_test.json.\n")
+        ok, report = pre_train_gate.evaluate(self._args(change_spec=spec))
+        self.assertFalse(ok)
+        self.assertIn("not affirmative", report["reason"])
+
+    def test_change_spec_wrong_signature_denied(self):
+        self._seed_rejected()
+        spec = self._signed_change_spec()
+        other = self.dir / "other.key"
+        other.write_bytes(b"different-owner-secret")
+        ok, report = pre_train_gate.evaluate(self._args(change_spec=spec, owner_secret=str(other)))
+        self.assertFalse(ok)
+        self.assertIn("signature is invalid", report["reason"])
+
+    def test_change_spec_missing_owner_secret_denied(self):
+        self._seed_rejected()
+        spec = self._signed_change_spec()
+        ok, report = pre_train_gate.evaluate(self._args(change_spec=spec, owner_secret=None))
+        self.assertFalse(ok)
+        self.assertIn("owner secret", report["reason"])
 
     def test_change_spec_date_before_rejection_denied(self):
         self._seed_rejected(date="2026-12-23")
@@ -229,8 +303,7 @@ class GateTestCase(unittest.TestCase):
 
     def test_change_spec_single_use(self):
         self._seed_rejected()
-        spec = self._change_spec(
-            "# Change spec 2026-12-24\nOwner approval: owner-1\nFor verdict_test.json.\n")
+        spec = self._signed_change_spec()
         ok, _ = pre_train_gate.evaluate(self._args(change_spec=spec))
         self.assertTrue(ok)
         # record an entry that consumed this spec sha
@@ -252,11 +325,13 @@ class GateTestCase(unittest.TestCase):
         self.assertIn("single-use", report2["reason"])
 
     def test_active_bypass_overrides_retry_denial(self):
+        import datetime
         self._seed_rejected()
+        today = datetime.date.today()
         bypasses.record({
-            "date": "2026-12-24", "owner_token": "owner-1", "reason": "owner test",
-            "scope": "pre_train_gate", "expiry": "2026-12-28"}, path=self.bypass_path,
-            secret_path=self.secret)
+            "date": today.isoformat(), "owner_token": "owner-1", "reason": "owner test",
+            "scope": "pre_train_gate", "expiry": (today + datetime.timedelta(days=4)).isoformat()},
+            path=self.bypass_path, secret_path=self.secret)
         ok, report = pre_train_gate.evaluate(self.args)
         self.assertTrue(ok, report["reason"])
         self.assertIn("bypass_used", report["checks"])
@@ -314,6 +389,12 @@ class GateTestCase(unittest.TestCase):
             self._args(render_parity_report=str(self.dir / "missing.json")))
         self.assertFalse(ok)
         self.assertIn("render-parity report missing", report["reason"])
+
+    def test_malformed_per_stratum_denied_not_crash(self):
+        self._write_mask_parity(mask={"per_stratum": "two"}, parity={"per_stratum": [2]})
+        ok, report = pre_train_gate.evaluate(self.args)
+        self.assertFalse(ok)
+        self.assertIn("per_stratum", report["reason"])
 
     def test_mask_report_stale_dataset_sha_denied(self):
         self._write_mask_parity(mask={"dataset_sha256": "0" * 64})

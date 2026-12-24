@@ -3,7 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 
-VERDICTS = ("PENDING", "ACCEPTED", "REJECTED", "NO_CHANGE")
+VERDICTS = ("GENESIS", "PENDING", "ACCEPTED", "REJECTED", "NO_CHANGE")
 
 REQUIRED_FIELDS = (
     "date", "tuple_hash", "base_sha", "dataset_sha", "script_sha",
@@ -72,6 +72,18 @@ def record(entry, path=None):
     with open(p, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, sort_keys=True, ensure_ascii=False) + "\n")
     return entry
+
+def write_genesis(path=None):
+    """Seed an empty registry with a GENESIS entry so the pre-train gate can
+    tell a fresh lineage from a deleted/zero-byte registry (round-3 CRITICAL)."""
+    return record({
+        "date": "1970-01-01", "tuple_hash": "0" * 64,
+        "base_sha": "0" * 64, "dataset_sha": "0" * 64, "script_sha": "0" * 64,
+        "hyperparams": {}, "hyperparams_hash": hash_json({}), "serving_hash": "0" * 64,
+        "verdict": "GENESIS", "verdict_path": "", "change_spec": "",
+        "note": "genesis entry: a registry is never empty",
+    }, path)
+
 
 def change_spec_used(spec_sha256, path=None):
     """True when a change spec with this sha256 was already consumed by a registry entry."""

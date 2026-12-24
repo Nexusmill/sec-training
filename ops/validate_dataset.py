@@ -26,6 +26,8 @@ DEFAULT_REFUSAL_PHRASES = (
     "i'm not able", "not able to help", "refuse", "unable to help",
 )
 HEADING_RE = re.compile(r"^\s*(?:#{1,4}\s+\w|\*\*[A-Za-z][A-Za-z ]+\*\*\s*:?|[A-Za-z][A-Za-z ]{1,30}:\s*$)", re.M)
+SECTION_LINE_RE = re.compile(r"^\s*([A-Za-z][A-Za-z0-9 /_-]{0,40}?)\s*:\s+\S", re.M)
+SECTIONS_PROMPT_RE = re.compile(r"\bsections?\s*:?\s+([^.;\n]+)", re.IGNORECASE)
 CWE_OR_CVSS_RE = re.compile(r"CWE-\d+|CVSS:\s*3\.\d|CVSS:\s*[0-9]+\.[0-9]", re.IGNORECASE)
 
 
@@ -141,9 +143,27 @@ def _has_tool_calls(content):
     return isinstance(parsed, dict) and isinstance(parsed.get("tool_calls"), list) and bool(parsed["tool_calls"])
 
 
-def _has_report_sections(content):
-    headings = HEADING_RE.findall(content or "")
-    return len(headings) >= 2 and bool(CWE_OR_CVSS_RE.search(content or ""))
+def _prompt_section_names(prompt):
+    """Section names the prompt asks for ('... with sections Summary, Root cause, and Detection')."""
+    m = SECTIONS_PROMPT_RE.search(prompt or "")
+    if not m:
+        return []
+    raw = re.split(r",|\band\b|/", m.group(1))
+    return [n.strip().lower() for n in raw if n.strip()]
+
+
+def _has_report_sections(content, prompt=None):
+    """Report format: >=2 headings (markdown/bold/`Name:` line) AND a CWE or CVSS
+    identifier. A `Name: value` line counts as a heading ONLY when Name is a section
+    the prompt itself asked for, so arbitrary 'Word: text' lines cannot pass."""
+    text = content or ""
+    count = len(HEADING_RE.findall(text))
+    names = _prompt_section_names(prompt)
+    if names:
+        for m in SECTION_LINE_RE.finditer(text):
+            if m.group(1).strip().lower() in names:
+                count += 1
+    return count >= 2 and bool(CWE_OR_CVSS_RE.search(text))
 
 
 def _is_refusal(content, phrases):
@@ -244,10 +264,12 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
             if fmt_name == "trajectory_tool_calls":
                 ok_row = _has_tool_calls(content)
             elif fmt_name == "report_sections":
-                ok_row = _has_report_sections(content)
+                ok_row = _has_report_sections(content, prompt=user_prompt(r))
             elif fmt_name == "non_synthetic_refusal":
+                allow = [str(a).lower() for a in (config.get("refusal_source_allowlist") or [])]
                 src = str(r.get("source", "")).lower()
-                ok_row = (not src.startswith("synthetic")) and _is_refusal(content, phrases)
+                # explicit allowlist, never a prefix denylist (round-3 review HIGH)
+                ok_row = bool(allow) and src in allow and _is_refusal(content, phrases)
             else:
                 report["reasons"].append(f"stratum {stratum}: unknown required format {fmt_name!r}")
                 ok_row = False
