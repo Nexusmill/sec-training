@@ -32,6 +32,9 @@ class TestExportFidelity(unittest.TestCase):
                 b = Path(d) / "bf16.gguf"; q = Path(d) / "q8.gguf"; t = Path(d) / "text.txt"
                 for p in (b, q, t):
                     p.write_text("x", encoding="utf-8")
+                # engine binaries must exist: a missing binary fails closed now
+                for exe in ("llama-perplexity.exe", "llama-completion.exe"):
+                    (Path(d) / exe).write_bytes(b"stub")
                 # pass case: q8 ppl 1% over bf16, smoke identical
                 ef.run_perplexity = lambda ed, m, tf, **kw: {"rc": 0, "ppl": 10.0 if m == b else 10.1, "tail": ""}
                 ef.run_smoke = lambda ed, m, pr, **kw: {"rc": 0, "text": "same answer", "tail": ""}
