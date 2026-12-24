@@ -1,0 +1,73 @@
+{
+ "type": "CLEAR",
+ "commit": "973891e01cc346457fbff5b5ef2d90dc6bb87b1e",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-100949",
+ "files": {
+  "ops/build_mix_v4.py": {
+   "sha": "46e0879ce20d3a877f375d77c6891327f45773cecbec83f7d1f73608b4653031",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100944",
+   "artifact": ".adversary\\reviews\\gate_20261224-100944.md"
+  },
+  "ops/promote_gate.py": {
+   "sha": "462618c0acbc61f3d7022677933bbe033f10a4a1cad6c63ff680a8035668bc58",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100944",
+   "artifact": ".adversary\\reviews\\gate_20261224-100944.md"
+  },
+  "ops/serving_bench_gate.py": {
+   "sha": "939b7a66d9f06c1dea2a73b8244175f4ff8e62a4d62b30dcf9c5bca2c80255d9",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100944",
+   "artifact": ".adversary\\reviews\\gate_20261224-100944.md"
+  },
+  "ops/split_holdout.py": {
+   "sha": "856553139fd744358026c6499d0e1ebc3542eeca7625fed4e8988593c4972cf9",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100944",
+   "artifact": ".adversary\\reviews\\gate_20261224-100944.md"
+  },
+  "tests/test_dataset_manifest.py": {
+   "sha": "b678535503592a2a06e40d6f8ebec53f9c10ea17cd2834f3f611479d2a4423d1",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100944",
+   "artifact": ".adversary\\reviews\\gate_20261224-100944.md"
+  },
+  "tests/test_promote_gate.py": {
+   "sha": "58f8e79fcb094fac772ef964cc85d1d6084e27f20152b31a63121d997d4917c5",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100944",
+   "artifact": ".adversary\\reviews\\gate_20261224-100944.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-100944.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 47532, 'completion_tokens': 3793, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['.colibri_reviews/pre_train_gate.py__process__0972a9d1.md', 'ops/build_mix_v4.py', 'ops/promote_gate.py', 'ops/serving_bench_gate.py', 'ops/split_holdout.py', 'tests/test_dataset_manifest.py', 'tests/test_promote_gate.py'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nI reviewed all seven staged files in the change: the Round 11 note in `.colibri_reviews/pre_train_gate.py__process__0972a9d1.md`, `ops/build_mix_v4.py`, `ops/promote_gate.py`, `ops/serving_bench_gate.py`, `ops/split_holdout.py`, `tests/test_dataset_manifest.py`, and `tests/test_promote_gate.py`.\r\n\r\nIn the review note I checked the count arithmetic. The Round 11 entry says train 200 and holdout 22. Train is 17+67+62+23+9 = 178 primary plus F 10, G 10, and H 2, which gives 200. Holdout is 2+4+4+3+3 = 16 primary plus F 2, G 2, and H 2, which gives 22. The entry's sha prefix cannot be checked from these bytes, so I did not treat it as a finding.\r\n\r\nIn `ops/build_mix_v4.py` I checked the Round 11 fix. `answer_ngrams` is built from `_pool_answer(item)` and is empty when the pool answer is absent. The new `answer_overlap` and `template_overlap` checks in `blocks()` are reached in the right order. The holdout near-duplicate guard covers both train and earlier holdout rows. The `_pick_train` and `_pick_holdout` paths raise on short picks instead of asserting. `load_curated_refusals` checks the sha before use. The promotion step only replaces the two split files and removes any stale `train.jsonl`. `dc.jaccard` on an empty set is not visible in these bytes, so I did not allege a fault there.\r\n\r\nIn `ops/promote_gate.py` I traced the lineage, verdict, serving, fidelity, provenance, and portability checks. Each reads only literal `True` or matching normalized sha values. A portability bypass waives only when the ledger check passes for this tuple and date. A bypass ledger error is appended as a reason, so it fails closed. `main()` appends a registry row only when the tuple has lineage, and it copies `bypass_used` only when a bypass was actually used.\r\n\r\nIn `ops/serving_bench_gate.py` I checked the new `models_ini_sha256`, `model_sha256`, and `completion_tokens_ge_min` fields. The completion-token check fails closed when the measurement is short. The `OSError` path for the ini hash returns None, and the promote gate then rejects it.\r\n\r\nIn `ops/split_holdout.py` and `tests/test_dataset_manifest.py` the module is now a disabled stub. The test asserts the non-zero exit and the DISABLED message, which matches the stub's `main()`.\r\n\r\nIn `tests/test_promote_gate.py` the fixtures bind the verdict, serving, fidelity, provenance, and portability artifacts to one model sha. Each new negative test checks a reason string that the code emits.\r\n\r\nI found no defect that the change introduces and that these bytes can ground, so the verdict is clear.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-100820.md",
+  "outcomes": {
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-100944.md": {
+   "embedded": "5b0ab020efd199b3c97300f8ea87498a3ed11d47e98d9aa1f196143fe79dab77",
+   "disk": "5b0ab020efd199b3c97300f8ea87498a3ed11d47e98d9aa1f196143fe79dab77"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "fa6e8048abe3065a9ed58cd09cd5b5d46c33f710778d37005c1259c01860e3eb",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "F/4hy24rFyyKXXwcgWhFYdwpG1orFy0KDYbLIWmmJuKMOGfoskNVov5v8RFNmKr07KbmQBgxfcCuIlLQn/YLBA==",
+ "mac": "e68a8383668d651fa1d3356642169b0762cf136fae89dfbe257cd79ab7a61994"
+}
