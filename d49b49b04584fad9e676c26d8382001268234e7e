@@ -1,0 +1,45 @@
+{
+ "type": "CLEAR",
+ "commit": "d49b49b04584fad9e676c26d8382001268234e7e",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-055118",
+ "files": {
+  "scripts/train_helpers.py": {
+   "sha": "9e9c4d5a44782f9ec72cb2a420e28ccb0d1a2d8c9e511b0a63fea2b6784dbd62",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-055115",
+   "artifact": ".adversary\\reviews\\gate_20261224-055115.md"
+  },
+  "scripts/train_qwen35_v2.py": {
+   "sha": "01c08134e695a3844924de1256a7471dfe9d93dccba2d03ad26c7afbe3928a2f",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-055115",
+   "artifact": ".adversary\\reviews\\gate_20261224-055115.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-055115.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 7535, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['scripts/train_helpers.py', 'scripts/train_qwen35_v2.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed the staged files `scripts/train_helpers.py` and `scripts/train_qwen35_v2.py`.\r\n\r\nIn `scripts/train_helpers.py`, I verified the cosine learning rate schedule in `lr_for_step` across boundary conditions (`total_steps <= 1`, `step == 0`, and `step >= total_steps - 1`), confirming that clamping prevents invalid domain inputs to `math.cos`. I checked `is_improvement` and `EarlyStopTracker` for correct state transitions, strict inequality evaluation, patience counter resets and expirations, and the `needs_restore` logic. I also verified `has_trainable_label` and `assert_labels_not_all_masked` for proper detection of masked label sequences.\r\n\r\nIn `scripts/train_qwen35_v2.py`, I verified the wiring of the in-process `pre_train_gate.evaluate` call via `_gate_args`, confirming that DENY fails closed with a non-zero exit code prior to model loading. I confirmed that the PENDING registry entry is written on ALLOW and fails closed if writing throws. I checked `build_examples` label truncation and assertion calling, batch collation tensor shapes, holdout evaluation loop semantics, checkpoint saving on eval loss improvement, early stop trigger handling, best adapter state restoration prior to merging, and fail-closed error handling around model merge saving. No defects or contract breaks were found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-054819.md",
+  "outcomes": {
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-055115.md": {
+   "embedded": "8467a977f88525e3c8e503fe73276d21cf96c6911b7b5d812cbcbfdd27bc6ca1",
+   "disk": "8467a977f88525e3c8e503fe73276d21cf96c6911b7b5d812cbcbfdd27bc6ca1"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "431211733fe71711d06e0a2de7876fadcb99485c8fa68a800d76948661ec41c6",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "T+VQ9qt4JPqfl4VU+O1fYJ4rA/2YrAWStkfMDgIru1AzZk6Kyr8FYZF59sFLpKv1SskEDFr81wJyYUsUk687Aw==",
+ "mac": "5f9b8c8853e1307a979228947a8458c0591cc248c9e40c2a99261bc0e472e59f"
+}
