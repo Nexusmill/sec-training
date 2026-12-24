@@ -86,7 +86,12 @@ class GateTestCase(unittest.TestCase):
         self._reg_patch = pre_train_gate.REGISTRY_PATH
         pre_train_gate.REGISTRY_PATH = str(self.registry)
         self._anchor_patch = pre_train_gate._pinned_registry_anchor
-        pre_train_gate._pinned_registry_anchor = lambda: pre_train_gate._BOOTSTRAP
+        def _test_pinned_anchor():
+            ap = registry.anchor_path(self.registry)
+            if ap.is_file():
+                return json.loads(ap.read_text(encoding="utf-8"))
+            return None
+        pre_train_gate._pinned_registry_anchor = _test_pinned_anchor
         self.mask_report = self.dir / "mask.json"
         self.parity_report = self.dir / "parity.json"
         self._write_decontam(self.dataset)
@@ -263,14 +268,15 @@ class GateTestCase(unittest.TestCase):
 
     def test_wiped_registry_with_fresh_genesis_denied(self):
         self._seed_rejected()
-        # wipe the content and re-seed GENESIS: the sibling anchor still records
-        # the old head/count, so the gate refuses the history reset
+        # wipe the content and re-seed GENESIS: the pinned anchor and sibling
+        # anchor both record the old head/count, so the gate refuses the reset
         fresh = self.dir / "fresh.jsonl"
         registry.write_genesis(str(fresh))
         self.registry.write_text(fresh.read_text(encoding="utf-8"), encoding="utf-8")
         ok, report = pre_train_gate.evaluate(self.args)
         self.assertFalse(ok)
-        self.assertIn("anchor mismatch", report["reason"])
+        self.assertIn("shorter than the pinned anchor", report["reason"])
+        self.assertIn("anchor mismatch", registry.verify_anchor(str(self.registry), required=True))
 
     def test_anchor_deleted_and_reseeded_denied_by_pinned_anchor(self):
         self._seed_rejected()
@@ -579,36 +585,36 @@ class GateTestCase(unittest.TestCase):
         def cp(rc, stdout="", stderr=""):
             return subprocess.CompletedProcess(args=[], returncode=rc, stdout=stdout, stderr=stderr)
 
-        # (1) rev-parse --verify HEAD fails -> None (never _BOOTSTRAP)
+        # (1) rev-parse --verify HEAD fails -> None
         with mock.patch.object(subprocess, "run", side_effect=[cp(128, "", "fatal: Needed a single revision")]):
             self.assertIsNone(fn())
 
-        # (2) HEAD exists, show fails, cat-file -e succeeds (file exists in HEAD) -> None
+        # (2) HEAD exists, show .head fails, show registry.jsonl fails -> None
         with mock.patch.object(subprocess, "run", side_effect=[
             cp(0, "deadbeef\n"),
             cp(128, "", "fatal: bad"),
             cp(128, "", "fatal: read error"),
-            cp(0, ""),
         ]):
             self.assertIsNone(fn())
 
-        # (3) HEAD exists, show fails, cat-file -e fails with corruption error -> None
-        with mock.patch.object(subprocess, "run", side_effect=[
-            cp(0, "deadbeef\n"),
-            cp(128, "", "fatal: bad"),
-            cp(128, "", "fatal: read error"),
-            cp(128, "", "fatal: bad object HEAD"),
-        ]):
-            self.assertIsNone(fn())
-
-        # (4) HEAD exists, show fails, cat-file -e confirms path absent in HEAD -> _BOOTSTRAP
+        # (3) HEAD exists, show confirms path absent in HEAD -> None (fail closed; no bootstrap bypass)
         with mock.patch.object(subprocess, "run", side_effect=[
             cp(0, "deadbeef\n"),
             cp(128, "", "fatal: path 'experiments/registry.jsonl.head' does not exist in 'HEAD'"),
             cp(128, "", "fatal: path 'experiments/registry.jsonl' does not exist in 'HEAD'"),
-            cp(128, "", "fatal: path 'experiments/registry.jsonl' does not exist in 'HEAD'"),
         ]):
-            self.assertEqual(fn(), pre_train_gate._BOOTSTRAP)
+            self.assertIsNone(fn())
+
+        # (4) HEAD exists, committed registry.jsonl is empty -> None (fail closed)
+        with mock.patch.object(subprocess, "run", side_effect=[
+            cp(0, "deadbeef\n"),
+            cp(128, "", "fatal: path 'experiments/registry.jsonl.head' does not exist in 'HEAD'"),
+            cp(0, "\n\n"),
+        ]):
+            self.assertIsNone(fn())
+
+        # (5) No _BOOTSTRAP fail-open constant left on pre_train_gate
+        self.assertFalse(hasattr(pre_train_gate, "_BOOTSTRAP"))
 
     def test_validate_hyperparams_rejects_negative_clip_and_bad_lora(self):
         base = {"lr": 1e-5, "epochs": 2, "batch": 1, "maxlen": 1024, "seed": 42}

@@ -83,15 +83,12 @@ def default_registry_path():
     return repo_root() / "experiments" / "registry.jsonl"
 
 
-_BOOTSTRAP = "BOOTSTRAP"
-
-
 def _pinned_registry_anchor():
     """Out-of-band trusted anchor from git HEAD: the committed
     experiments/registry.jsonl.head, else derived from the committed registry's
-    last chained entry. Returns a dict, _BOOTSTRAP only when HEAD exists and
-    genuinely has no experiments/registry.jsonl (first migration), or None on
-    any git failure / unavailable HEAD (the gate then fails closed)."""
+    last chained entry. Returns a dict {"count", "head"} or None on any git
+    failure / missing or empty committed registry (the gate then fails closed;
+    no bootstrap fail-open path)."""
     import subprocess
     root = str(repo_root())
     try:
@@ -113,17 +110,10 @@ def _pinned_registry_anchor():
                              "HEAD:experiments/registry.jsonl"],
                             capture_output=True, text=True, timeout=15)
         if r2.returncode != 0:
-            cf = subprocess.run(["git", "-C", root, "cat-file", "-e",
-                                 "HEAD:experiments/registry.jsonl"],
-                                capture_output=True, text=True, timeout=15)
-            err = (cf.stderr or "").lower()
-            if cf.returncode != 0 and ("does not exist in 'head'" in err
-                                       or "not in 'head'" in err):
-                return _BOOTSTRAP  # HEAD genuinely has no committed registry yet
-            return None  # any other git error fails closed
+            return None
         lines = [json.loads(l) for l in r2.stdout.splitlines() if l.strip()]
         if not lines:
-            return _BOOTSTRAP
+            return None
         if not lines[-1].get("entry_hash"):
             # pre-chain legacy registry at HEAD: derive the deterministic chain
             # the migration produces, so the pinned head still anchors history
@@ -501,8 +491,6 @@ def evaluate(args):
         report["reason"] = ("registry history integrity check failed: pinned anchor from git HEAD "
                             "is unavailable (fail closed)")
         return False, report
-    if _pinned == _BOOTSTRAP:
-        _pinned = None
     _anchor_err = verify_anchor(str(rp), required=True, pinned=_pinned)
     if _anchor_err:
         report["reason"] = f"registry history integrity check failed: {_anchor_err}"
