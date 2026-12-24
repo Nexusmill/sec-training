@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "f35691e4e18cf342efe0d28fa29292e812f13f4d",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-002347",
+ "files": {
+  "ops/bypasses.py": {
+   "sha": "0bcadf52d9cc29c2c19b2f1c6e108c256bf98b413cb2992d0e46ca358c0262b0",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-002343",
+   "artifact": ".adversary\\reviews\\gate_20261224-002343.md"
+  },
+  "ops/check_template_masks.py": {
+   "sha": "f489fbd296c6e87094a01e9fa960bd4b9df159a03b394b4aa34b5f3e9e6aa4f4",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-002343",
+   "artifact": ".adversary\\reviews\\gate_20261224-002343.md"
+  },
+  "ops/provenance.py": {
+   "sha": "687b5ea01d334eb017f557bb76e943ee85a0f0855b537797116a1b4b4cd4e451",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-002343",
+   "artifact": ".adversary\\reviews\\gate_20261224-002343.md"
+  },
+  "ops/render_parity.py": {
+   "sha": "535e7d0f001c6542196f5c97a3a80dc166d20ee919d71f1891a29922b6d01735",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-002343",
+   "artifact": ".adversary\\reviews\\gate_20261224-002343.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-002343.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 13377, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/bypasses.py', 'ops/check_template_masks.py', 'ops/provenance.py', 'ops/render_parity.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI have reviewed all four staged files in this change set:\r\n\r\n1. In `ops/bypasses.py`, I verified the CLI parser and subcommands (`record`, `list`, `check`), input validation for required fields (`owner_token`, `date`, `reason`, `scope`), optional `expiry` handling, ISO date parsing via `date.fromisoformat`, append-only JSONL writes, and active bypass filtering where expired entries are pruned while entries matching the query scope or wildcard `*` are returned.\r\n\r\n2. In `ops/check_template_masks.py`, I examined the dataset loading and deterministic row sampling logic across boundary sample counts, tokenizer unwrapping, the longest common prefix calculation, prefix and suffix boundary verification accounting for BPE whitespace merges around `<think>`, and failure propagation into report structures and exit codes.\r\n\r\n3. In `ops/provenance.py`, I checked the provenance envelope creation and verification routines, confirming that `envelope_hash` calculation on build matches the verification scheme that strips `envelope_hash` before hashing canonical JSON. I also inspected recursive directory hashing order and formatting, git HEAD rev-parse handling and fallback, models.ini stanza extraction boundaries, and hyperparams loading from file path or inline JSON.\r\n\r\n4. In `ops/render_parity.py`, I checked the server reachability ping and its contract (exit code 2 on unreachable endpoint without masking by tokenizer load errors), API key resolution order (env var falling back to local LlamaForge configuration), `/apply-template` payload extraction across alternate response shapes, and `first_diff` offset and context slicing across identical, divergent, and prefix-truncated strings.\r\n\r\nNo defects were identified in any of the staged files.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-002343.md": {
+   "embedded": "9ade18650a8f2f311f4e941021e8b8156a8f75c7ab4ef623917a605bc4bdcd6d",
+   "disk": "9ade18650a8f2f311f4e941021e8b8156a8f75c7ab4ef623917a605bc4bdcd6d"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "17dc75b135baf1a8f6842531b96099cee6be4cbbdcd62d704b651209799d2889",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "uwIGcbrX1gJL7b45SBaAt91KeI/b/kMIS1L6ZUJ41q/RIwtpTOH2TEqxxRCvo0+MNWSwcp0I3dNyAHDV9SqdBA==",
+ "mac": "449c4cb30ae63f8bac8acbe0850661b929c05e25240a19f4d50f3cc072171c81"
+}
