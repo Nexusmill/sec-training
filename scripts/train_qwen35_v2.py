@@ -32,6 +32,9 @@ sys.path.insert(0, str(HERE))
 import train_helpers  # noqa: E402
 from ops import pre_train_gate, registry  # noqa: E402
 
+# Tests point this at a temp registry; the CLI has NO --registry override.
+REGISTRY_PATH = None
+
 
 
 def file_sha256(path):
@@ -97,7 +100,7 @@ def _gate_args(args):
     return argparse.Namespace(
         base_model=args.base_model, base_sha=args.base_sha, dataset=args.train,
         holdout=args.holdout, script=args.script, hyperparams=args.hyperparams,
-        serving=args.serving, preset=args.preset, registry=args.registry,
+        serving=args.serving, preset=args.preset,
         change_spec=args.change_spec, decontamination_report=args.decontamination_report,
         dev_pool=args.dev_pool, test_pool=args.test_pool,
         contract_config=args.contract_config, battery_config=args.battery_config,
@@ -114,7 +117,6 @@ def main(argv=None):
     ap.add_argument("--hyperparams", required=True, help="JSON string or path of ALL training hyperparameters")
     ap.add_argument("--serving", required=True, help="models.ini (with --preset) or serving JSON")
     ap.add_argument("--preset", default=None)
-    ap.add_argument("--registry", default=str(REPO_ROOT / "experiments" / "registry.jsonl"))
     ap.add_argument("--change-spec", default=None)
     ap.add_argument("--decontamination-report", required=True)
     ap.add_argument("--dev-pool", required=True)
@@ -189,7 +191,7 @@ def main(argv=None):
             "change_spec": args.change_spec or "", "change_spec_sha256": change_spec_sha,
             "max_steps": args.max_steps, "smoke": bool(args.max_steps),
             "note": "training started",
-        }, args.registry)
+        }, REGISTRY_PATH or str(REPO_ROOT / "experiments" / "registry.jsonl"))
         log("registry PENDING entry recorded")
     except Exception as exc:  # fail closed: no registry record, no training
         log("REGISTRY RECORD ERR %r" % (exc,))

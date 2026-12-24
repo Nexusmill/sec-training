@@ -75,6 +75,9 @@ def default_bypasses_path():
 # Tests point this at a temp ledger; the CLI has NO --bypasses override.
 BYPASSES_PATH = None
 
+# Tests point this at a temp registry; the CLI has NO --registry override.
+REGISTRY_PATH = None
+
 
 def default_registry_path():
     return repo_root() / "experiments" / "registry.jsonl"
@@ -86,23 +89,38 @@ _BOOTSTRAP = "BOOTSTRAP"
 def _pinned_registry_anchor():
     """Out-of-band trusted anchor from git HEAD: the committed
     experiments/registry.jsonl.head, else derived from the committed registry's
-    last chained entry. Returns a dict, _BOOTSTRAP when HEAD has no chained
-    registry yet (first migration), or None when git is unavailable/unreadable
-    (the gate then fails closed)."""
+    last chained entry. Returns a dict, _BOOTSTRAP only when HEAD exists and
+    genuinely has no experiments/registry.jsonl (first migration), or None on
+    any git failure / unavailable HEAD (the gate then fails closed)."""
     import subprocess
+    root = str(repo_root())
     try:
-        r = subprocess.run(["git", "-C", str(repo_root()), "show",
+        head_ok = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "HEAD"],
+                                 capture_output=True, text=True, timeout=15)
+        if head_ok.returncode != 0:
+            return None
+        r = subprocess.run(["git", "-C", root, "show",
                             "HEAD:experiments/registry.jsonl.head"],
                            capture_output=True, text=True, timeout=15)
         if r.returncode == 0 and r.stdout.strip():
             data = json.loads(r.stdout)
             if isinstance(data, dict) and data.get("head"):
                 return data
-        r2 = subprocess.run(["git", "-C", str(repo_root()), "show",
+            return None
+        if r.returncode == 0:
+            return None
+        r2 = subprocess.run(["git", "-C", root, "show",
                              "HEAD:experiments/registry.jsonl"],
                             capture_output=True, text=True, timeout=15)
         if r2.returncode != 0:
-            return _BOOTSTRAP  # no committed registry yet
+            cf = subprocess.run(["git", "-C", root, "cat-file", "-e",
+                                 "HEAD:experiments/registry.jsonl"],
+                                capture_output=True, text=True, timeout=15)
+            err = (cf.stderr or "").lower()
+            if cf.returncode != 0 and ("does not exist in 'head'" in err
+                                       or "not in 'head'" in err):
+                return _BOOTSTRAP  # HEAD genuinely has no committed registry yet
+            return None  # any other git error fails closed
         lines = [json.loads(l) for l in r2.stdout.splitlines() if l.strip()]
         if not lines:
             return _BOOTSTRAP
@@ -162,12 +180,14 @@ def validate_hyperparams(hp):
         _positive_int(hp["max_steps"], "max_steps", 0)
     if "merge" in hp and not isinstance(hp["merge"], bool):
         raise ValueError(f"hyperparam merge must be a boolean, got {hp['merge']!r}")
-    for key in ("eval_every", "eval_batch", "patience"):
+    for key in ("eval_every", "eval_batch", "patience", "lora_r", "lora_alpha"):
         if key in hp:
             _positive_int(hp[key], key, 1)
     for key in ("min_lr_ratio", "lora_dropout", "clip_grad_norm"):
         if key in hp:
             _finite_number(hp[key], key)
+    if "clip_grad_norm" in hp and float(hp["clip_grad_norm"]) < 0:
+        raise ValueError(f"hyperparam clip_grad_norm must be >= 0, got {hp['clip_grad_norm']!r}")
     if "min_lr_ratio" in hp and not (0 <= float(hp["min_lr_ratio"]) <= 1):
         raise ValueError(f"hyperparam min_lr_ratio must be in [0, 1], got {hp['min_lr_ratio']!r}")
     if "lora_dropout" in hp and not (0 <= float(hp["lora_dropout"]) <= 1):
@@ -360,7 +380,7 @@ def _dataset_strata(dataset_path):
     return strata
 
 
-def _mask_parity_violation(mask_path, parity_path, dataset_path, dataset_sha):
+def _mask_parity_violation(mask_path, parity_path, dataset_path, dataset_sha, preset=None):
     """Round-2 MEDIUM: fresh, hash-bound, all-strata template-mask and
     render-parity reports are a pre-train gate prerequisite."""
     if not mask_path or not Path(mask_path).is_file():
@@ -387,6 +407,10 @@ def _mask_parity_violation(mask_path, parity_path, dataset_path, dataset_sha):
     server_model = parity.get("server_model")
     if not isinstance(server_model, str) or len(server_model.strip()) < 3 or server_model.strip().lower() == "x":
         return f"render-parity report server_model is missing or not a real model id ({server_model!r})"
+    if preset is not None and (not isinstance(preset, str) or not preset.strip()
+                               or server_model.strip() != preset.strip()):
+        return (f"render-parity report server_model {server_model!r} does not match "
+                f"--preset {preset!r}")
     if isinstance(mask.get("per_stratum"), bool) or isinstance(parity.get("per_stratum"), bool):
         return "template-mask/render-parity report per_stratum must be an integer, not a boolean"
     if not isinstance(mask.get("per_stratum"), int) or not isinstance(parity.get("per_stratum"), int):
@@ -455,7 +479,7 @@ def _active_bypass(args, tuple_hash=None):
 def evaluate(args):
     report = {"decision": "DENY", "tuple_hash": None, "reason": "", "checks": {}}
     # (0) registry must exist (fail closed on a missing/deleted registry)
-    registry_path = getattr(args, "registry", None) or default_registry_path()
+    registry_path = REGISTRY_PATH or default_registry_path()
     rp = Path(registry_path)
     if not rp.is_file():
         report["reason"] = f"registry missing or unreadable: {registry_path}"
@@ -470,17 +494,14 @@ def evaluate(args):
                             "record (seed a GENESIS entry with ops/registry.py write_genesis)")
         return False, report
     # history integrity: the registry is a hash chain and its head/count anchor
-    # must agree; the default repo registry REQUIRES the anchor file to exist, so
-    # wiping the registry and re-seeding a GENESIS row cannot erase rejections.
-    if rp.resolve() == default_registry_path().resolve():
-        _pinned = _pinned_registry_anchor()
-        if _pinned is None:
-            report["reason"] = ("registry history integrity check failed: pinned anchor from git HEAD "
-                                "is unavailable (fail closed)")
-            return False, report
-        if _pinned == _BOOTSTRAP:
-            _pinned = None
-    else:
+    # must agree; ALWAYS verify against the git-HEAD pinned anchor so wiping
+    # the registry or pointing at a temp file cannot erase rejections.
+    _pinned = _pinned_registry_anchor()
+    if _pinned is None:
+        report["reason"] = ("registry history integrity check failed: pinned anchor from git HEAD "
+                            "is unavailable (fail closed)")
+        return False, report
+    if _pinned == _BOOTSTRAP:
         _pinned = None
     _anchor_err = verify_anchor(str(rp), required=True, pinned=_pinned)
     if _anchor_err:
@@ -599,7 +620,8 @@ def evaluate(args):
     try:
         mv = _mask_parity_violation(getattr(args, "template_mask_report", None),
                                     getattr(args, "render_parity_report", None),
-                                    args.dataset, dataset_sha)
+                                    args.dataset, dataset_sha,
+                                    preset=getattr(args, "preset", None))
     except Exception as exc:  # malformed report fields fail closed, never crash
         mv = f"template-mask/render-parity report malformed: {exc!r}"
     if mv:
@@ -623,7 +645,6 @@ def main(argv=None):
     parser.add_argument("--hyperparams", required=True)
     parser.add_argument("--serving", required=True)
     parser.add_argument("--preset", default=None)
-    parser.add_argument("--registry", default=None)
     parser.add_argument("--change-spec", default=None)
     parser.add_argument("--decontamination-report", required=True)
     parser.add_argument("--dev-pool", required=True)
@@ -634,8 +655,6 @@ def main(argv=None):
     parser.add_argument("--render-parity-report", default=None)
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
-    if args.registry is None:
-        args.registry = str(default_registry_path())
     allowed, report = evaluate(args)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:
