@@ -91,6 +91,14 @@
     **Fixed:** `answer_ngrams` are built from `_pool_answer(item)` (empty when absent); dataset_v4 rebuilt
     (train 200 / holdout 22, sha f43c18f32d1bf180..., PASS/CLEAN).
 
+## Round 12 on this arc
+
+12. **gate_20261224-101108 (WARN -> rendered BLOCK, 3 LOW):** response doc overstated M6 closure
+    (needle cleanup not done), envelope note lost historical context, power note inconsistent.
+    **Fixed:** response marks needle cleanup open; envelope note records the current stub script sha and
+    the historical training script sha (verify OK); power artifact note states 0.885 (n_sim 600) and 0.870
+    (gen_test_pool n_sim 2000).
+
 ## Process summary (not clearance)
 
 - Both rounds' findings were real and are fixed in the staged bytes; no finding was argued away.

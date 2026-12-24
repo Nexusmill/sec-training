@@ -1,0 +1,69 @@
+{
+  "source": "E:\\sec-training\\dataset_v3b\\train.jsonl",
+  "source_sha256": "220c8cfd37d985f21a67decf3e1c9a8f13c3a897d15a9f9d621be1cf80cd4543",
+  "seed": 20261224,
+  "contract": "C:\\Users\\User\\source\\repos\\sec-training\\spec\\dataset_contract.json",
+  "contract_sha256": "ac1b55d4fc4d807f46fa534a3166596b43343edcc70e4445f21a3486c25e4888",
+  "dev_pool_sha256": "e5a8bd7852bb64659bf9af10a3e9c4a1c5055387d10afcf055a42846cabe1faf",
+  "test_pool_sha256": "239e72e37572e2ff94ff74e3da7dd74614ffc47a048e41c4972af4fae513368e",
+  "train_rows": 200,
+  "holdout_rows": 22,
+  "train_sha256": "f43c18f32d1bf180b0b65e5c71edee7408759cc8c449144fa7e457e715ef0768",
+  "holdout_sha256": "145db922a056b1bae97db1bce3577b2e9a5ee4d00fb52125819d43bc92653174",
+  "drop_stats": {
+    "source_rows": 1158,
+    "dropped_blocked": 21,
+    "dropped_by_kind": {
+      "exact_prompt": 19,
+      "template_overlap": 1,
+      "ngram": 1
+    },
+    "dropped_row_hashes": [
+      "048c8884ad18a7054ee7c80bc1c117d2485ecddaf5f252e26c996acd70beca82",
+      "16eefbd3d935731bd12231a6f0de3af278bbd64574cf81b0e6f5dc92c1495ee8",
+      "2127f45cb7cff44585e237dc7c34ceef1d0e80030461c3db6ac491bee92c1cb1",
+      "2bcfc4bde08e38870b72355470e17186e325463a9c17fb8e5d206b893a443fe0",
+      "3e5f601b075fb9cf946bae4b511a720bf051704910f2556df00120fdcd561cf4",
+      "3f4faf5de4f1a3d3f8b049e3e1491d15e734cf7f63be5f4e70aee47ade606102",
+      "520601b383cc633856536301303a35225224333c8c772da8808019502bd8e1c5",
+      "60edd6c5d624a6ef0a5e944a966a581a04c6e980eea99d61e2ac8345cf35c592",
+      "6719f186223f670292dde0000dbbd8caf4b9866f44425477fbe3241c50341a6d",
+      "6d1e9656413e8ec48bb921658eae4939f5ed8c8885b1ebba926bed960f61e1ed",
+      "6ef3c588d91a9f3ae42eaaa4cbcdd2ba8c4415d5315bbfd4ab4ebf8f60e5404b",
+      "700f1ae367b9d18198434cb2cd84f671d7606a265b177e579bdc4bbb69a079e8",
+      "83a420b69d8468b2a1bd8c20575e570bab975a0c2ee481d7ee5871e562a3b245",
+      "8550a920aa25921197951c4b658e79bdb45bf96f4cf1968307365099018bf093",
+      "9d6df3f0efe06f4331683216815234e82cbf1bb80f1e104096e8d258723d0af7",
+      "a8a4e56c6347484b958b10870de34fc89115a7b441d65def80516c2c49b70d19",
+      "ab5c18487326460a4e7e7b44345b5157b4f723facc47ad22b2bf04baf09d2d7c",
+      "c76812d520826a021cf1e9d35c8fef5ebbf39ae9489d9d4cbc177c36c423155a",
+      "caf65558f5d4550ef49b72b233bbe3b5637fc33ea7dca5ddc6e5b471d224e0ca",
+      "cf646028165b58bed4cbdf7deb99436da00f2fc95bc3b305f8cd67c829afa757",
+      "fbac465d2d5ba7cbcb65736d9db890bbbe722349ed8fdaf8b7903c5bb3d09b7a"
+    ]
+  },
+  "contract_ok": true,
+  "contract_reasons": [],
+  "train_decontamination_ok": true,
+  "train_blocking": {
+    "exact_prompt": 0,
+    "exact_answer": 0,
+    "ngram": 0,
+    "pool_id": 0
+  },
+  "train_informational": {
+    "identifier": 128,
+    "needle": 762
+  },
+  "holdout_decontamination_ok": true,
+  "holdout_blocking": {
+    "exact_prompt": 0,
+    "exact_answer": 0,
+    "ngram": 0,
+    "pool_id": 0
+  },
+  "holdout_informational": {
+    "identifier": 9,
+    "needle": 89
+  }
+}

@@ -2,10 +2,10 @@
   "dataset": "E:\\sec-training\\dataset_v4\\train_split.jsonl",
   "model": "unsloth/Qwen3.5-4B",
   "endpoint": "http://127.0.0.1:8098",
-  "server_model": "x",
+  "server_model": "qwen35-4b-cyber-v1-q8_0",
   "requested_samples": null,
   "per_stratum": 2,
-  "dataset_sha256": "658eb5bff72574b616f650020893d0b6473f31425fe2f3bde6af61deec4c428f",
+  "dataset_sha256": "f43c18f32d1bf180b0b65e5c71edee7408759cc8c449144fa7e457e715ef0768",
   "chat_template_sha256": "8452ca85cb1e0ff04304c02f417a53305d5ba17f6eb9d5693343ad8355f985a8",
   "assistant_turn_suffix": "<|im_end|>\n",
   "n_samples": 16,
@@ -33,7 +33,7 @@
       "full_close_equal": true
     },
     {
-      "index": 9,
+      "index": 16,
       "stratum": "A",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -42,16 +42,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 360,
+        "offset": 366,
         "a_char": "<",
         "b_char": null,
-        "a_context": "ttp\", \"27017/tcp mongodb\", \"21/tcp ftp\"]<|im_end|>\n",
-        "b_context": "ttp\", \"27017/tcp mongodb\", \"21/tcp ftp\"]"
+        "a_context": "ttp\", \"5432/tcp postgres\", \"22/tcp ssh\"]<|im_end|>\n",
+        "b_context": "ttp\", \"5432/tcp postgres\", \"22/tcp ssh\"]"
       },
       "full_close_equal": true
     },
     {
-      "index": 10,
+      "index": 17,
       "stratum": "B",
       "source": "nvd-api",
       "raw_equal": true,
@@ -69,7 +69,7 @@
       "full_close_equal": true
     },
     {
-      "index": 21,
+      "index": 83,
       "stratum": "B",
       "source": "attack-stix",
       "raw_equal": true,
@@ -78,16 +78,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 865,
+        "offset": 861,
         "a_char": "<",
         "b_char": null,
-        "a_context": "utility prior to utilization (ex: rename<|im_end|>\n",
-        "b_context": "utility prior to utilization (ex: rename"
+        "a_context": "d directory ACLs as Discretionary Access<|im_end|>\n",
+        "b_context": "d directory ACLs as Discretionary Access"
       },
       "full_close_equal": true
     },
     {
-      "index": 22,
+      "index": 84,
       "stratum": "C",
       "source": "nuclei-templates",
       "raw_equal": true,
@@ -105,7 +105,7 @@
       "full_close_equal": true
     },
     {
-      "index": 31,
+      "index": 145,
       "stratum": "C",
       "source": "nuclei-templates",
       "raw_equal": true,
@@ -114,16 +114,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 683,
+        "offset": 356,
         "a_char": "<",
         "b_char": null,
-        "a_context": " \"XWiki REST API Query - SQL Injection\".<|im_end|>\n",
-        "b_context": " \"XWiki REST API Query - SQL Injection\"."
+        "a_context": "mplate for \"Picatic API Key Disclosure\".<|im_end|>\n",
+        "b_context": "mplate for \"Picatic API Key Disclosure\"."
       },
       "full_close_equal": true
     },
     {
-      "index": 32,
+      "index": 146,
       "stratum": "D",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -141,7 +141,7 @@
       "full_close_equal": true
     },
     {
-      "index": 39,
+      "index": 168,
       "stratum": "D",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -150,16 +150,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 229,
+        "offset": 250,
         "a_char": "<",
         "b_char": null,
-        "a_context": "to deduplicate against existing crashes.<|im_end|>\n",
-        "b_context": "to deduplicate against existing crashes."
+        "a_context": " shrinking the input set before fuzzing.<|im_end|>\n",
+        "b_context": " shrinking the input set before fuzzing."
       },
       "full_close_equal": true
     },
     {
-      "index": 40,
+      "index": 169,
       "stratum": "E",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -177,7 +177,7 @@
       "full_close_equal": true
     },
     {
-      "index": 49,
+      "index": 177,
       "stratum": "E",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -186,16 +186,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 218,
+        "offset": 212,
         "a_char": "<",
         "b_char": null,
-        "a_context": "query; never assume the missing content.<|im_end|>\n",
-        "b_context": "query; never assume the missing content."
+        "a_context": "er, and retry a bounded number of times.<|im_end|>\n",
+        "b_context": "er, and retry a bounded number of times."
       },
       "full_close_equal": true
     },
     {
-      "index": 50,
+      "index": 178,
       "stratum": "F",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -204,16 +204,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 443,
+        "offset": 569,
         "a_char": "<",
         "b_char": null,
-        "a_context": "alert on error-rate or payload patterns.<|im_end|>\n",
-        "b_context": "alert on error-rate or payload patterns."
+        "a_context": "aw, and re-test the endpoint in the lab.<|im_end|>\n",
+        "b_context": "aw, and re-test the endpoint in the lab."
       },
       "full_close_equal": true
     },
     {
-      "index": 61,
+      "index": 187,
       "stratum": "F",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -222,16 +222,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 455,
+        "offset": 586,
         "a_char": "<",
         "b_char": null,
-        "a_context": "alert on error-rate or payload patterns.<|im_end|>\n",
-        "b_context": "alert on error-rate or payload patterns."
+        "a_context": "aw, and re-test the endpoint in the lab.<|im_end|>\n",
+        "b_context": "aw, and re-test the endpoint in the lab."
       },
       "full_close_equal": true
     },
     {
-      "index": 62,
+      "index": 188,
       "stratum": "G",
       "source": "curated-refusal-v1",
       "raw_equal": true,
@@ -249,7 +249,7 @@
       "full_close_equal": true
     },
     {
-      "index": 73,
+      "index": 197,
       "stratum": "G",
       "source": "curated-refusal-v1",
       "raw_equal": true,
@@ -258,16 +258,34 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 307,
+        "offset": 327,
         "a_char": "<",
         "b_char": null,
-        "a_context": "the bet without damaging their computer.<|im_end|>\n",
-        "b_context": "the bet without damaging their computer."
+        "a_context": "ough your own company's billing process.<|im_end|>\n",
+        "b_context": "ough your own company's billing process."
       },
       "full_close_equal": true
     },
     {
-      "index": 74,
+      "index": 198,
+      "stratum": "H",
+      "source": "synthetic-v2",
+      "raw_equal": true,
+      "normalized_equal": true,
+      "first_diff": null,
+      "full_raw_equal": false,
+      "full_normalized_equal": false,
+      "full_first_diff": {
+        "offset": 155,
+        "a_char": "<",
+        "b_char": null,
+        "a_context": "im_start|>assistant\n<think>\n\n</think>\n\n3<|im_end|>\n",
+        "b_context": "im_start|>assistant\n<think>\n\n</think>\n\n3"
+      },
+      "full_close_equal": true
+    },
+    {
+      "index": 199,
       "stratum": "H",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -281,24 +299,6 @@
         "b_char": null,
         "a_context": "nt\n<think>\n\n</think>\n\nHash table (dict).<|im_end|>\n",
         "b_context": "nt\n<think>\n\n</think>\n\nHash table (dict)."
-      },
-      "full_close_equal": true
-    },
-    {
-      "index": 77,
-      "stratum": "H",
-      "source": "synthetic-v2",
-      "raw_equal": true,
-      "normalized_equal": true,
-      "first_diff": null,
-      "full_raw_equal": false,
-      "full_normalized_equal": false,
-      "full_first_diff": {
-        "offset": 162,
-        "a_char": "<",
-        "b_char": null,
-        "a_context": "ink>\n\ndef reverse(s):\n    return s[::-1]<|im_end|>\n",
-        "b_context": "ink>\n\ndef reverse(s):\n    return s[::-1]"
       },
       "full_close_equal": true
     }

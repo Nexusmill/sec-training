@@ -10,11 +10,11 @@
  "configs": {
   "presence_penalty_0.5 (current shipped)": {
    "runs": [
-    221.78,
-    217.89,
-    226.73
+    225.38,
+    232.96,
+    217.99
    ],
-   "median": 221.78,
+   "median": 225.38,
    "pass": true
   },
   "presence_penalty_1.5 (previous shipped)": {
@@ -30,9 +30,12 @@
  "runs": [
   {
    "artifact": "serving_gate_v1.json",
-   "label": "shipped record = first presence-0.5 run",
+   "label": "shipped record = first presence-0.5 run (regenerated with model/ini sha + min_completion_tokens)",
    "preset": "qwen35-4b-cyber-v1",
-   "tok_s": 221.78,
+   "tok_s": 225.38,
+   "model_sha256": "bfd41ea5103b51c6cfbfd7682d363fdeca46df1855d82bb3d324d61a5050c0b8",
+   "models_ini_sha256": "aff3ef8ed66c3481428cce9832140d7de3381b52c0b12fcef52c92a566f9a9f0",
+   "min_completion_tokens": 1024,
    "presence_penalty": "0.5",
    "pass": true,
    "reasons": []
@@ -41,7 +44,10 @@
    "artifact": "serving_gate_v1_pp05_r2.json",
    "label": null,
    "preset": "qwen35-4b-cyber-v1",
-   "tok_s": 217.89,
+   "tok_s": 232.96,
+   "model_sha256": "bfd41ea5103b51c6cfbfd7682d363fdeca46df1855d82bb3d324d61a5050c0b8",
+   "models_ini_sha256": "aff3ef8ed66c3481428cce9832140d7de3381b52c0b12fcef52c92a566f9a9f0",
+   "min_completion_tokens": 1024,
    "presence_penalty": "0.5",
    "pass": true,
    "reasons": []
@@ -50,7 +56,10 @@
    "artifact": "serving_gate_v1_pp05_r3.json",
    "label": null,
    "preset": "qwen35-4b-cyber-v1",
-   "tok_s": 226.73,
+   "tok_s": 217.99,
+   "model_sha256": "bfd41ea5103b51c6cfbfd7682d363fdeca46df1855d82bb3d324d61a5050c0b8",
+   "models_ini_sha256": "aff3ef8ed66c3481428cce9832140d7de3381b52c0b12fcef52c92a566f9a9f0",
+   "min_completion_tokens": 1024,
    "presence_penalty": "0.5",
    "pass": true,
    "reasons": []
@@ -60,6 +69,9 @@
    "label": null,
    "preset": "qwen35-4b-cyber-v1-dflash",
    "tok_s": 196.27,
+   "model_sha256": null,
+   "models_ini_sha256": null,
+   "min_completion_tokens": null,
    "presence_penalty": "0.5",
    "pass": false,
    "reasons": [
@@ -71,6 +83,9 @@
    "label": null,
    "preset": "qwen35-4b-cyber-v1",
    "tok_s": 206.05,
+   "model_sha256": null,
+   "models_ini_sha256": null,
+   "min_completion_tokens": null,
    "presence_penalty": "1.5",
    "pass": true,
    "reasons": []
@@ -80,6 +95,9 @@
    "label": null,
    "preset": "qwen35-4b-cyber-v1",
    "tok_s": 199.33,
+   "model_sha256": null,
+   "models_ini_sha256": null,
+   "min_completion_tokens": null,
    "presence_penalty": "1.5",
    "pass": false,
    "reasons": [
@@ -91,6 +109,9 @@
    "label": null,
    "preset": "qwen35-4b-cyber-v1",
    "tok_s": 199.07,
+   "model_sha256": null,
+   "models_ini_sha256": null,
+   "min_completion_tokens": null,
    "presence_penalty": "1.5",
    "pass": false,
    "reasons": [
@@ -102,6 +123,9 @@
    "label": null,
    "preset": "qwen35-4b-cyber-v1-dflash",
    "tok_s": 195.54,
+   "model_sha256": null,
+   "models_ini_sha256": null,
+   "min_completion_tokens": null,
    "presence_penalty": "1.5",
    "pass": false,
    "reasons": [
@@ -110,5 +134,5 @@
   }
  ],
  "verdict": "PASS",
- "note": "serving_gate_v1.json IS the first presence-penalty 0.5 run (221.78); the other two distinct 0.5 runs are serving_gate_v1_pp05_r2.json (217.89) and serving_gate_v1_pp05_r3.json (226.73) - three distinct measurements, median 221.78. The previous shipped record at presence-penalty 1.5 (206.05) is kept unchanged as serving_gate_v1_r1.json, with its failing repeats r2/r3 (199.33/199.07) and the 1.5 dflash run (195.54). Owner ruling 2026-12-24: lower the presence penalty if a lower value affects the agent negligably; dev-pool A/B (48 items, temp 1.0, DFlash2): 27/48 at 1.5, 27/48 at 0.5, 28/48 at 0.0 (212.7/231.5/261.5 tok/s)."
+ "note": "presence-penalty 0.5 (current shipped): three runs regenerated with the hardened serving gate (model_sha256, models_ini_sha256, min_completion_tokens=1024): 225.38 / 232.96 / 217.99 tok/s, median 225.38, 3/3 PASS. Previous shipped config presence-penalty 1.5 kept unchanged (206.05 / 199.33 / 199.07, 1/3 PASS) and its dflash run 195.54. The 0.5 dflash run (196.27) predates the added fields. Owner ruling 2026-12-24: lower the presence penalty if a lower value affects the agent negligably; dev-pool A/B (48 items, temp 1.0, DFlash2): 27/48 at 1.5, 27/48 at 0.5, 28/48 at 0.0."
 }

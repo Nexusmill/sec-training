@@ -30,9 +30,9 @@
   "path": "E:\\sec-training\\dataset_v3b\\train.jsonl",
   "sha256": "220c8cfd37d985f21a67decf3e1c9a8f13c3a897d15a9f9d621be1cf80cd4543"
  },
- "envelope_hash": "d876cf0a5fff6f163bf00d01f420c079f1880ce1ceb5af6936a5ed2c7fdda9b5",
+ "envelope_hash": "e4239af6d9fb2eb8ef0672a12eafc3e5e2d0caf29dc1da912ce01a4eb3fb2834",
  "exact_run_config_match": false,
- "git_head": "b0769879bb1a49d8e504cf2bb0d20e3f55122e59",
+ "git_head": "42891d11c4931138b92910628de617b2d851e172",
  "hyperparams": {
   "batch": 4,
   "clip_grad_norm": 1.0,
@@ -61,12 +61,12 @@
   "stanza": "[qwen35-4b-cyber-v1]\nmodel = E:/sec-training/gguf/qwen35-4b-cyber-v1-q8_0.gguf\nthreads = 8\nparallel = 1\nctx-size = 131072\nn-gpu-layers = 99\nflash-attn = on\ncache-type-k = q8_0\ncache-type-v = q8_0\njinja = true\ntop-k = 20\ntop-p = 0.95\nmin-p = 0.0\npresence-penalty = 0.5\nrepeat-penalty = 1.0\ntemp = 1.0\nspec-type = draft-dflash2\nspec-draft-model = E:/sec-training/pilot/4b_dflash2/qwen3.5-4b-dflash2-Q4_K_M-d2t98k-Q4_0.gguf\nspec-draft-n-max = 7\nspec-draft-p-min = 0\n",
   "stanza_sha256": "79b40ca6c25b15cdf8d40a8c698764bd2ced80c4b94be5b362982fb5c7aedf85"
  },
- "note": "v1 lineage envelope (rebuilt 2026-12-24). adapter/merged/bf16/q8/dataset(train.jsonl)/script/hyperparams bind the v1 training run; models_ini, pool and battery_config are the CURRENT files (not the run-time ones), so exact_run_config_match is false and lineage_status is HISTORICAL_RECONSTRUCTED. The v1 run was served under the pre-DFlash stanza (stanza sha256 a2b1bd968c7418139044f9640cfc716ec5bd636b4143c1e629149e3eb2732631, recorded in commit bec146b) and measured on the earlier 80-item test pool. git_head is the commit that authored the script; repo_head_at_build is repo HEAD at build time. Current pool sha256 8699201f80cc798584c66db06a7cb8cba82beb10670cfb814964df1be74de76a.",
+ "note": "v1 lineage envelope rebuilt 2026-12-24 for pool 239e72e3: adapter/merged/bf16/q8/dataset/script bind the current v1 artifacts; models_ini, pool and battery_config are the CURRENT files (not run-time), so exact_run_config_match is false and lineage_status is HISTORICAL_RECONSTRUCTED. The v1 run was served under the pre-DFlash stanza (sha a2b1bd96...) and measured on the earlier 80-item test pool. The script block records the CURRENT scripts/train_qwen35_v1.py, which is now a disabled stub (sha b497d6bd...); the historical training script sha was a76fde8c... (preserved in git history).",
  "pool": {
   "kind": "file",
   "name": "pool",
   "path": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-  "sha256": "8699201f80cc798584c66db06a7cb8cba82beb10670cfb814964df1be74de76a"
+  "sha256": "239e72e37572e2ff94ff74e3da7dd74614ffc47a048e41c4972af4fae513368e"
  },
  "q8": {
   "kind": "file",
@@ -75,11 +75,12 @@
   "sha256": "bfd41ea5103b51c6cfbfd7682d363fdeca46df1855d82bb3d324d61a5050c0b8"
  },
  "quantizer_version": "llama.cpp b13656 llama-quantize Q8_0",
- "repo_head_at_build": "d78b0c6400b813cc84815f9ab92156cf5232b17d",
+ "repo_head_at_build": "9d10833b140e8e0c65818749834ae60f99aa9c22",
  "script": {
   "kind": "file",
   "name": "script",
-  "path": "C:\\Users\\User\\source\\repos\\sec-training\\scripts\\train_qwen35_v1.py",
-  "sha256": "a76fde8c4426cababea3d3eb02c17a62f860ed71f7d60e2434dd7122fadd48b8"
- }
+  "path": "scripts\\train_qwen35_v1.py",
+  "sha256": "b497d6bd115dbd6b4da641a6e0391e344219de3a2aa1dbbde9294383e5d310b9"
+ },
+ "script_note": "current file is the disabled stub; historical v1 training script sha a76fde8c..."
 }
