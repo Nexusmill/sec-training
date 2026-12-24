@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "eac0d36a8aa1e4bca791ffc14ae527410f9d141c",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-124123",
+ "files": {
+  "ops/signing.py": {
+   "sha": "f7db695dfb7f0545d36e32f725e543c74168bb75485de46a2adf6881d93b23f3",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-124107",
+   "artifact": ".adversary/reviews/gate_20261224-124107.md"
+  },
+  "tests/test_signing.py": {
+   "sha": "e3eb58478a88d96a98abc4140d69e8a26304d930773c51f50d5a740c7e35593c",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-124107",
+   "artifact": ".adversary/reviews/gate_20261224-124107.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261224-124107.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 9419, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/signing.py', 'tests/test_signing.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (langfuse) | caller: unknown\r\n\r\nI reviewed both staged files in this change set: `ops/signing.py` and `tests/test_signing.py`.\r\n\r\nIn `ops/signing.py`, I examined the trust-root verification enhancements for the pinned Ed25519 owner public key. Specifically, I checked `_git_head_public_key_hex` for subprocess safety (confirming arguments are passed as an argv list without shell expansion, timeouts are bounded, and exit codes and lengths are verified), `_check_out_of_band_fingerprint` for constant-time comparison via `hmac.compare_digest` and strict hex validation, and `load_public_key` to ensure path resolution correctly distinguishes the default repository key from test overrides while failing closed on any worktree mismatch or git access failure.\r\n\r\nIn `tests/test_signing.py`, I reviewed the test harness and test cases covering worktree substitution refusal, git failure handling, malformed or mismatched out-of-band SHA256 fingerprints, valid fingerprint acceptance, and verification against the real repository HEAD. All fixtures clean up modified module attributes and environment variables properly. No regressions, fail-open vulnerabilities, or broken contracts were identified.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261224-124107.md": {
+   "embedded": "f2cf3c007c9edc50e730598e8192da5ea643d5761235894d336cd75405bcf8e1",
+   "disk": "f2cf3c007c9edc50e730598e8192da5ea643d5761235894d336cd75405bcf8e1"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "cbca86fba50f45533f05113e4793ea1b71a44fe360a2ec286e1492d24b459897",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "c9qw9szwlMo52viGq2/SeWN/IWa3k/9xkBzcYbeky4lg3YGJkS1Wi3GkYw4aeVaSddPF3p4590q5WnMZKEKnCw==",
+ "mac": "d57dc7511f63421da7f740646d7051c4efb2fc6b09878d5f1f8c2f79882c08d8"
+}
