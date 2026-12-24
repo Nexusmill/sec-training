@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "23eb6a9108bd10800cdef9e7e5cb899b00eaebb9",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-122655",
+ "files": {
+  "tests/test_registry_gate.py": {
+   "sha": "1153bdfa71acf15b768cfc306237d59f85b47d6c61e6e03cbc2fdfe5135fda30",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-122653",
+   "artifact": ".adversary\\reviews\\gate_20261224-122653.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-122653.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 4673, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['tests/test_registry_gate.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed the staged test file `tests/test_registry_gate.py`. I checked the test updates that accommodate the removal of the `--registry` CLI option and the transition to module-level `REGISTRY_PATH` patching in `setUp` and `tearDown`. I verified that `REGISTRY_PATH` and `_pinned_registry_anchor` are cleanly saved and restored across test cases without leaking state. I also checked the newly added unit tests for CLI rejection of legacy registry flags, pinned anchor fail-closed logic under mocked git failure modes, hyperparameter boundary validation, and preset matching for server models. No regressions, logic errors, or broken assertions were introduced.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-122653.md": {
+   "embedded": "7e4aed908c0181725b4d3185e63e9d04b26b2f6610e83200feedacefc7274115",
+   "disk": "7e4aed908c0181725b4d3185e63e9d04b26b2f6610e83200feedacefc7274115"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "3f0193d17d43b88cbb5cbeb53fa6bcc6e9dc820de725028864bd43c0706d08e9",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "tk2x+X+nSv8Ax5i+OBJ0P25MxT90nEL16uiIIQqhMgmLv3hJst0tOlBxTTBgTF46iXlnWPc1EwNwK2fYQP3eCw==",
+ "mac": "cbca86fba50f45533f05113e4793ea1b71a44fe360a2ec286e1492d24b459897"
+}
