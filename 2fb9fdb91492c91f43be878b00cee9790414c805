@@ -1,0 +1,115 @@
+{
+ "type": "CLEAR",
+ "commit": "2fb9fdb91492c91f43be878b00cee9790414c805",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-055641",
+ "files": {
+  "artifacts/dataset_contract_report.json": {
+   "sha": "5287bf9bf04271a2dc3fdb8216e01b044c5cc1c6a334610d1b68f14cd715ba2f",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  },
+  "artifacts/export_fidelity_report.json": {
+   "sha": "5a64bdbef13da64eed0a45d92051ee7a77534adadf120ab5964617dc9cdd2f38",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  },
+  "artifacts/power_gate_test_pool.json": {
+   "sha": "dda8e74eaea9c28817d37dcff2ef7e56687de5af0b9817fe69421064832f1b32",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  },
+  "artifacts/pre_train_gate_v1_retry_report.json": {
+   "sha": "e4f4e3980fb2707ed4c57e2cfe258d62af1fffc5d0df4fa2e5dbaf1fc71f8fb4",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  },
+  "artifacts/provenance_v1_envelope.json": {
+   "sha": "3c73bf4dd5ae03cc835a8df05ce8fcc6974083a28263e06cd166cec53010ba78",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  },
+  "artifacts/serving_gate_v1.json": {
+   "sha": "5ff5c708650aeec0fc1719a31a14872ea0f678a25194f1e611cea44ed5a77934",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  },
+  "artifacts/serving_gate_v1_dflash.json": {
+   "sha": "d2e070c25f2ff5ebb323045e59ba290ede6a38c67efa895e48f7714d1192085b",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  },
+  "artifacts/serving_gate_v1_r1.json": {
+   "sha": "c21402a91c283d11100eb48b0e7a70feaa58fa1b4c3c98177b752bd67c2750b7",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  },
+  "artifacts/serving_gate_v1_r2.json": {
+   "sha": "922a677d0022a0e122c0ab7f26a2ace863d7ed17fc524dfb6c9be3495ba30c23",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  },
+  "artifacts/serving_gate_v1_r3.json": {
+   "sha": "44bdbcd78a99a0723372bb4900288e6de7d0aff8991049277faefe7ac8ab507d",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  },
+  "artifacts/serving_gate_v1_repeats.json": {
+   "sha": "792c8484b2b96d71a3820772e1d58ca27452d83ecab609c288258153fb00dc23",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  },
+  "artifacts/test_runs_2026-12-24.txt": {
+   "sha": "ac2523ce8c383217003b8eeefdc2ea62afe798b09909bde389023f78c17db0c4",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055634",
+   "artifact": ".adversary\\reviews\\gate_20261224-055634.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-055634.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 37903, 'completion_tokens': 2976, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['artifacts/dataset_contract_report.json', 'artifacts/export_fidelity_report.json', 'artifacts/power_gate_test_pool.json', 'artifacts/pre_train_gate_v1_retry_report.json', 'artifacts/provenance_v1_envelope.json', 'artifacts/serving_gate_v1.json', 'artifacts/serving_gate_v1_dflash.json', 'artifacts/serving_gate_v1_r1.json', 'artifacts/serving_gate_v1_r2.json', 'artifacts/serving_gate_v1_r3.json', 'artifacts/serving_gate_v1_repeats.json', 'artifacts/test_runs_2026-12-24.txt'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nReviewed every staged file: artifacts/dataset_contract_report.json, artifacts/export_fidelity_report.json, artifacts/power_gate_test_pool.json, artifacts/pre_train_gate_v1_retry_report.json, artifacts/provenance_v1_envelope.json, artifacts/serving_gate_v1.json, artifacts/serving_gate_v1_dflash.json, artifacts/serving_gate_v1_r1.json, artifacts/serving_gate_v1_r2.json, artifacts/serving_gate_v1_r3.json, artifacts/serving_gate_v1_repeats.json, and artifacts/test_runs_2026-12-24.txt. In the dataset contract report I checked the share arithmetic (958 primary total, 18/958 = 0.0188, holdout 114/1044 = 0.1092, format fractions 10/14 = 0.714) and the weight-band reasons, which match the bands: B falls outside 0.40, and A and E fall below the 0.05 lower bound. In the export fidelity report, ppl_delta of -0.00141 equals (7.0241 - 7.0340)/7.0340 as a relative delta, and the smoke texts match. In the power-gate pool, 5 primary strata \u00d7 68 = 340 and 8 \u00d7 68 = 544 are consistent, and the pool sha matches the one in the provenance envelope. The serving measurements recompute from their completion_tokens and elapsed_s values (1024/5.32 = 192.48, 1023/5.203 = 196.6, 976/5.209 = 187.4). The repeats median of 192.7 is correct, and the 0-of-4 pass count matches. In the provenance envelope, the stanza, pool, and models_ini hashes are cross-referenced consistently with the note and the retry report. I could not recompute sha256 values or envelope_hash from the provided bytes, so I did not treat them as defects. The relative text_file path in the export report depends on working directory, but it is a value change with a recorded sha, not a demonstrated failure, so I do not report it.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-055539.md",
+  "outcomes": {
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-055634.md": {
+   "embedded": "38492c55848d28ffd6293f02937dbe52c155f6c22ac8985711fe655b81d93da5",
+   "disk": "38492c55848d28ffd6293f02937dbe52c155f6c22ac8985711fe655b81d93da5"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "1c081ac1dceaec400b62c7a46cf567b9dc333021b7a346e50286fa7f9d85e77b",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "hzmU6om1XN8ueBKNBnoh84iCXgaFSSmLvW9RrJj7Jand3MvOzcjcFHawOWJwhC9o8SA7iOG//HyxKyKcUhJPBg==",
+ "mac": "431c0cccc15bb8770500030be322cddd04b0e643a61866e20d05bcad92defc61"
+}
