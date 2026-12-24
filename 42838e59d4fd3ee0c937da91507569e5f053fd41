@@ -1,0 +1,122 @@
+{
+ "type": "CLEAR",
+ "commit": "42838e59d4fd3ee0c937da91507569e5f053fd41",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-101320",
+ "files": {
+  "artifacts/dataset_contract_report.json": {
+   "sha": "905ec8058bf1e6c8bbe27435c1fdfb1aee429cf619581ebfa1624afe35a94191",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "artifacts/dataset_v4_build_report.json": {
+   "sha": "bee09309bffd3f71ff5854d1e2b83bc2dd6bb8350fa3a7f91a19d1941d78e7ed",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "artifacts/decontamination_report.json": {
+   "sha": "f88618b174d2a6686c4d1ad1136e42a60d71e5f2179a2791bdcfc7a2a19e0415",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "artifacts/decontamination_report_holdout.json": {
+   "sha": "f5e822745c52a47e71eee1fd8fb10b32bbd142e6beb3d38f46e283718d959981",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "artifacts/power_gate_test_pool.json": {
+   "sha": "42475ea119d81206611166576975b7a87418914d97c862352f9f9198b318dde0",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "artifacts/provenance_v1_envelope.json": {
+   "sha": "c9bc29c1b1d5c17d3813f350ccc97bcadd9b268a011dba7d72dd03df6f6b79ca",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "artifacts/render_parity_report.json": {
+   "sha": "2763e8fc3b7f21364c8201eb14e39693fac4b6210cf7d3b51978a112c756aa74",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "artifacts/serving_gate_v1.json": {
+   "sha": "ad4da406de57e1f2301351de3b00408d8e019e67598f044f2b6032fa1da654cc",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "artifacts/serving_gate_v1_pp05_r2.json": {
+   "sha": "d6d8054a5a3efbe86219ef43df4d6a5fae3bfe1b160ff0821bc02d47c4d33fd5",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "artifacts/serving_gate_v1_pp05_r3.json": {
+   "sha": "3e55a785e37fc20dc291346852a7e7460d9d4ab2afdcbf335a086c9bd959e380",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "artifacts/serving_gate_v1_repeats.json": {
+   "sha": "abcdf26b2ed38f5a753717241ff1591b98c02453c4ec3feadd290c12452db886",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "artifacts/template_mask_report.json": {
+   "sha": "df4acf3c179c797c75db89f972b5e1c0e54ef39555fee3b845ef5706f71f0522",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  },
+  "manifests/dataset_v4.json": {
+   "sha": "cd5eb544ab2d04f031d94c6d111778837d3589b31ff419ba2e86de4901bf4e92",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261224-101241",
+   "artifact": ".adversary\\reviews\\gate_20261224-101241.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-101241.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 154727, 'completion_tokens': 3217, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['.colibri_reviews/pre_train_gate.py__process__0972a9d1.md', 'RESPONSE_TO_REVIEW_ROUND4_2026-12-24.md', 'REVIEW_ROUND4_2026-12-24.md', 'artifacts/dataset_contract_report.json', 'artifacts/dataset_v4_build_report.json', 'artifacts/decontamination_report.json', 'artifacts/decontamination_report_holdout.json', 'artifacts/power_gate_test_pool.json', 'artifacts/provenance_v1_envelope.json', 'artifacts/render_parity_report.json', 'artifacts/serving_gate_v1.json', 'artifacts/serving_gate_v1_pp05_r2.json', 'artifacts/serving_gate_v1_pp05_r3.json', 'artifacts/serving_gate_v1_repeats.json', 'artifacts/template_mask_report.json', 'manifests/dataset_v4.json'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nI reviewed all 16 staged files. The change is documentation plus generated artifacts, with no executable code. For each one I checked internal arithmetic and cross-file consistency against the other visible bytes:\r\n\r\n- **`.colibri_reviews/pre_train_gate.py__process__0972a9d1.md`**: the Round 12 entry describes the power note and the envelope note. Both match the files they describe, except the power note noted below.\r\n- **`RESPONSE_TO_REVIEW_ROUND4_2026-12-24.md`**: H4 counts (train 200, holdout 22, drop breakdown 19+1+1=21, informational 890 and 98) match `dataset_v4_build_report.json` and the decontamination reports. Stratum shares (17/178 = 0.0955) and holdout strata (2+4+4+3+3+2+2+2 = 22) are arithmetically correct. The M6 \"STILL OPEN\" disclosure is accurate. Ed25519 fingerprints and test counts cannot be verified from the visible bytes, so I raised nothing on them.\r\n- **`REVIEW_ROUND4_2026-12-24.md`**: a transcript of an external review. It is not a claim about code, so I checked only that it is consistent with the response.\r\n- **`artifacts/dataset_contract_report.json`**: row_count 200, the stratum counts, and the source-count totals (39+10+62+21+68 = 200) are consistent. The holdout fraction 0.11 is 22/200.\r\n- **`artifacts/dataset_v4_build_report.json`**: dropped_blocked 21 equals the sum of dropped_by_kind. train_rows and holdout_rows match the manifest.\r\n- **`artifacts/decontamination_report.json`** and **`artifacts/decontamination_report_holdout.json`**: blocking counts are all zero, and the dataset_rows and sha values match the build report.\r\n- **`artifacts/power_gate_test_pool.json`**: the `achieved_power` field conflicts with its own note (see finding below).\r\n- **`artifacts/provenance_v1_envelope.json`**: the script block matches the stub note. I cannot recompute envelope_hash from the visible bytes, so I did not check it.\r\n- **`artifacts/render_parity_report.json`**, **`artifacts/template_mask_report.json`**: indices, strata, and dataset sha match the new train split.\r\n- **`artifacts/serving_gate_v1.json`**, **`serving_gate_v1_pp05_r2.json`**, **`serving_gate_v1_pp05_r3.json`**: `completion_tokens` 1024 meets `min_completion_tokens` 1024, and the `models_ini_sha256` and `model_sha256` values are consistent across files.\r\n- **`artifacts/serving_gate_v1_repeats.json`**: the runs and median 225.38 match the three per-run files.\r\n- **`manifests/dataset_v4.json`**: rows 200, holdout 22, and the strata and sources match the build report.\r\n\r\nOne real inconsistency survived. The power artifact's note contradicts its own field, which is a documentation defect and not a gate failure.\r\n\r\n**LOW: `artifacts/power_gate_test_pool.json`** - the note reads `\"note\": \"Cluster-aware simulated exact-McNemar power on the 624-item pool: ... achieved_power 0.885 at n_sim 600 (this report); tools/gen_test_pool.py check at n_sim 2000 reports 0.870; both >= 0.85.\"` but the same file records `\"achieved_power\": 0.87,`. The note claims \"this report\" is 0.885, while the field the gate reads says 0.87. Both values pass the 0.85 threshold, so no gate decision changes. The harm is that an auditor reading the note will find a number that does not match the artifact it sits in. The Round 12 fix was meant to resolve exactly this kind of drift. Correct the note to say which value this file records.\r\n\r\nVERDICT: WARN"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-101108.md",
+  "outcomes": {
+   "fixed": 4
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-101241.md": {
+   "embedded": "a6f0e3b1c1ad4bf8fc4c530587f8048201f2ca003db7ef519538571b13cd2fdb",
+   "disk": "a6f0e3b1c1ad4bf8fc4c530587f8048201f2ca003db7ef519538571b13cd2fdb"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "e68a8383668d651fa1d3356642169b0762cf136fae89dfbe257cd79ab7a61994",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "uNSIIdNDa47V+mR9dHvqmsekuDieTRj3E3TXl0SFcRgBRDBvKB6QtfRzlHbDJv7VZQCVD137UyymmpNdI0s+Cw==",
+ "mac": "a8b593c5e7ce457031ad212e2db206bf31223a87c42d2d90c8199971d7923fa4"
+}
