@@ -9,7 +9,11 @@ in the Nexusmill repo).
 
 - `spec/REGIMEN_SPEC.md` — State: hard constraints, dataset contract, training protocol, eval
   protocol, thresholds. `spec/amendments.md` — dated amendments (State changes; entries may be
-  PROPOSED pending explicit owner approval).
+  PROPOSED pending explicit owner approval). `spec/dataset_contract.json` — machine-readable
+  contract. `spec/fidelity_text.txt` — held-out mixed-domain corpus for the export-fidelity gate.
+- `configs/` — tracked copies of serving presets (e.g. `configs/models_dflash.ini`).
+- `artifacts/` — the committed evidence: contract, decontamination, power-gate, template-mask,
+  render-parity, export-fidelity, serving-gate, provenance and pre-train-gate reports.
 - `scripts/` — the training/mix/ingest/convert scripts (moved out of untracked `E:\sec-training`).
 - `manifests/` — dataset source manifests (ATT&CK, Nuclei, NVD, synthetic G/H) + generated
   dataset row manifests.
