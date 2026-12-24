@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "bec146b28bcc5515e38f0dc56b4e3f814ff61abd",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-004119",
+ "files": {
+  "artifacts/provenance_v1_envelope.json": {
+   "sha": "27b7aec6b51d16b86f83a9e252c7f6ade22889c36c3bca665f52e62db4139968",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-004116",
+   "artifact": ".adversary\\reviews\\gate_20261224-004116.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-004116.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 916, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['RESPONSE_TO_REVIEW_2026-12-23.md', 'artifacts/provenance_v1_envelope.json'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed both staged files in this changeset: `RESPONSE_TO_REVIEW_2026-12-23.md` and `artifacts/provenance_v1_envelope.json`. In `artifacts/provenance_v1_envelope.json`, I verified that the updated JSON artifact remains syntactically valid, that `git_head` was populated with a valid commit hash rather than null, that the `pool` reference and sha256 were properly updated to the test pool, and that the resulting `envelope_hash` was consistently recomputed. In `RESPONSE_TO_REVIEW_2026-12-23.md`, I confirmed that the prose reference to `envelope_hash` matches the updated prefix and suffix in the JSON envelope artifact (`e87132df\u20268577`), with no dangling references or broken formatting introduced.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-004116.md": {
+   "embedded": "baf74800e4e3461ce2546fc211241632b48662d66f1a368c965324fbcec744c7",
+   "disk": "baf74800e4e3461ce2546fc211241632b48662d66f1a368c965324fbcec744c7"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "f6557e6d77de705edd422e53e3cb652ccd369529b49bd720dc8ba0be027cc033",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "7+HfXelUOTANKs/yYOS1alruNXQncjR2nblDWez5UcsVoN3357JD4qhft3rg6SdVXGv8Ea6ZiMj+uwrchdJmCA==",
+ "mac": "aafed20021dd5503e854eb7474aa729ab899ebe94d338dfbf165fe7ffe95720a"
+}
