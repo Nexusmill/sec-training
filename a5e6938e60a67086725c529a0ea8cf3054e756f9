@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "a5e6938e60a67086725c529a0ea8cf3054e756f9",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-055818",
+ "files": {
+  "tests/test_export_fidelity.py": {
+   "sha": "8c4a3c2e4c870547fcdb1b7606d2a9cb03c1063e1ede4ecb889d410bca769ebd",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-055815",
+   "artifact": ".adversary\\reviews\\gate_20261224-055815.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-055815.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 957, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['tests/test_export_fidelity.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed `tests/test_export_fidelity.py`, focusing on the addition of stub engine binaries (`llama-perplexity.exe` and `llama-completion.exe`) in `test_evaluate_pass_and_fail_with_stubs`. I checked that the file creation logic uses the existing `Path` object correctly, that the stub creation properly writes bytes within the active temporary directory context, that no unhandled exceptions or resource leaks are introduced within the `try...finally` block, and that the stubs satisfy the stated requirement that engine binaries exist before `ef.evaluate` runs. No regressions or contract breaks were identified in the visible bytes.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-055815.md": {
+   "embedded": "890f6aee06c97603514117116600d9343c87a6b2c2146a53d5946fa6fdedecaf",
+   "disk": "890f6aee06c97603514117116600d9343c87a6b2c2146a53d5946fa6fdedecaf"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "431c0cccc15bb8770500030be322cddd04b0e643a61866e20d05bcad92defc61",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "js/gDvmC07x4buJQtvWuqrieCd6GmphTkd80bP6Ct9rctA6HLH06kpd22tkSzmeZq8n2EPhhC5P/EY/QpYz4Ag==",
+ "mac": "00facea8c34f285dbaa4768ae11408a955c9ca6c12b6a68568752feb2dbfc30d"
+}
