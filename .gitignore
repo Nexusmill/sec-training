@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+.venv/
+unsloth_compiled_cache/

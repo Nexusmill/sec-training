@@ -1,0 +1,18 @@
+{
+  "share_tolerance": 0.15,
+  "primary_strata": ["A", "B", "C", "D", "E"],
+  "eval_weights": {
+    "A": 0.2,
+    "B": 0.25,
+    "C": 0.2,
+    "D": 0.15,
+    "E": 0.2
+  },
+  "required_formats": {
+    "E": "trajectory_tool_calls",
+    "F": "report_sections",
+    "G": "non_synthetic_refusal"
+  },
+  "min_holdout_fraction": 0.1,
+  "holdout_file": "holdout.jsonl"
+}

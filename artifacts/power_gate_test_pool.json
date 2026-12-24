@@ -1,0 +1,27 @@
+{
+ "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+ "pool_sha256": "sha256:cd2ed34449b4ad3629b9654644427742e6ff480d46afddbc6567bc237119eb70",
+ "n_items": 80,
+ "strata": {
+  "A": 10,
+  "B": 10,
+  "C": 10,
+  "D": 10,
+  "E": 10,
+  "F": 10,
+  "G": 10,
+  "H": 10
+ },
+ "n_primary": 50,
+ "threshold_pp": 0.05,
+ "discordance": 0.1,
+ "alpha": 0.05,
+ "base_rate_assumed": 0.77,
+ "min_power": 0.8,
+ "achieved_power": 0.057,
+ "gate_passes": false,
+ "required_n_primary_for_min_power": 340,
+ "required_items_per_primary_stratum": 68,
+ "required_pool_size_estimate": 544,
+ "note": "Simulated exact-McNemar power via sec_battery.stats.power_mcnemar at the configured defaults. The current 80-item test pool is UNDERPOWERED (power 0.057 < 0.8): the verdict power gate returns INVALID/RERUN on it until the pool is expanded to >= required_n_primary primary items. Simulated power is noisy around the boundary (0.79-0.81 for n 330-345); 340 (power 0.807) is the conservative target."
+}
