@@ -1,0 +1,59 @@
+{
+ "type": "CLEAR",
+ "commit": "dc9c51984467086d5a5c993bc33b1c947ab22eb0",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-001552",
+ "files": {
+  "tests/test_bypasses.py": {
+   "sha": "348e9da64bd73b3b4df0a1acbe6e91f49e928138c485c92fdae38d56247ebe97",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001548",
+   "artifact": ".adversary\\reviews\\gate_20261224-001548.md"
+  },
+  "tests/test_decontaminate.py": {
+   "sha": "9dda5b27cf216b4424770d4b53d148ce915366e1f8a91409f43096f3ee734cea",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001548",
+   "artifact": ".adversary\\reviews\\gate_20261224-001548.md"
+  },
+  "tests/test_provenance.py": {
+   "sha": "2a84470026bf813f1486e39b002fc9e38880c3f119923adc1e4430c400ca1ea5",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001548",
+   "artifact": ".adversary\\reviews\\gate_20261224-001548.md"
+  },
+  "tests/test_registry_gate.py": {
+   "sha": "51799cd832d2cc449cf18212198aaffb4aad6e6d703c36dbc0556bfd8d01eed1",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001548",
+   "artifact": ".adversary\\reviews\\gate_20261224-001548.md"
+  },
+  "tests/test_validate_dataset.py": {
+   "sha": "b78f4f2abc7fb4b05cf6b308477127cb36811e11f139d0d0636259b681c129f4",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001548",
+   "artifact": ".adversary\\reviews\\gate_20261224-001548.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-001548.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 3390, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['tests/test_bypasses.py', 'tests/test_decontaminate.py', 'tests/test_provenance.py', 'tests/test_registry_gate.py', 'tests/test_validate_dataset.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed all five staged test files: `tests/test_bypasses.py`, `tests/test_decontaminate.py`, `tests/test_provenance.py`, `tests/test_registry_gate.py`, and `tests/test_validate_dataset.py`. In `tests/test_bypasses.py`, I verified the fixture setup, date boundary arithmetic in active and expiry checks, error handling on missing required tokens, and CLI return codes. In `tests/test_decontaminate.py`, I checked the synthetic test pools, dataset generation, exact and ngram duplicate checks, CVE/CWE identifier matching, and fail-closed behavior for missing datasets or pools. In `tests/test_provenance.py`, I checked envelope generation, INI stanza extraction, hashing, tampering detection, and CLI exit codes. In `tests/test_registry_gate.py`, I reviewed tuple hash computation, post-rejection change specification validation, decontamination report verification, and gate CLI options. In `tests/test_validate_dataset.py`, I checked stratum compliance fixtures, share skew detection, tool-call and report section formatting validations, and holdout file overlap and sizing checks. Across all files, temporary directories are properly allocated and torn down, and all assertions match the expected semantics of their underlying operational modules. No defects were found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-001548.md": {
+   "embedded": "0e4e6c82ffb04a55ce71b2abe70d0c9ee08ac807a58fe6874729135cc7d4834b",
+   "disk": "0e4e6c82ffb04a55ce71b2abe70d0c9ee08ac807a58fe6874729135cc7d4834b"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "38495a9cfea1bf5021e1fc3ebc06c2bca003167d134865dfb1d0ac446559f270",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "B+qV74JUUgkI3e2LFsM0pqKrBQXV5xSBbx3fnn3AJ6xNpzCC45+iVZcJzmJksYSKpwlB4YvLh/aYInqq9S+tCA==",
+ "mac": "14ff838ee50dd428327993a7ee054fda2637d4c3d27a3df2b61ecce5859df913"
+}
