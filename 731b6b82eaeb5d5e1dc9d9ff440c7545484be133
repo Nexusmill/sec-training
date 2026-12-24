@@ -1,0 +1,80 @@
+{
+ "type": "CLEAR",
+ "commit": "731b6b82eaeb5d5e1dc9d9ff440c7545484be133",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-100735",
+ "files": {
+  "ops/pre_train_gate.py": {
+   "sha": "c3476e8ea3964383f9666e9c01aadf7b02e4a3bfa0facb8b5ef34976db25da08",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100728",
+   "artifact": ".adversary\\reviews\\gate_20261224-100728.md"
+  },
+  "ops/registry.py": {
+   "sha": "f293b0f5be54e22bcdf2a33b7e4bc1b03e3629428412d58ac00c81b0a212ba7f",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100728",
+   "artifact": ".adversary\\reviews\\gate_20261224-100728.md"
+  },
+  "ops/validate_dataset.py": {
+   "sha": "b04e44a4805cf68dea6c62c4fdf5bd3162d5f82519645f813d3ffb5d61a5d4a6",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100728",
+   "artifact": ".adversary\\reviews\\gate_20261224-100728.md"
+  },
+  "scripts/train_qwen35_v2.py": {
+   "sha": "a8923bfa98d1d49800bb6814ca064a9729aed833548b59650ed8e72a623a68fc",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100728",
+   "artifact": ".adversary\\reviews\\gate_20261224-100728.md"
+  },
+  "spec/dataset_contract.json": {
+   "sha": "d7d45f2e4e758c3f6d675849887da33f9833584861392d63a1b7332aaaa0727a",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100728",
+   "artifact": ".adversary\\reviews\\gate_20261224-100728.md"
+  },
+  "tests/test_registry_gate.py": {
+   "sha": "c3f6b6767cfc0740cdd684bef3e66c28517e9dd023cec599e4bd2dd40fc5c85e",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100728",
+   "artifact": ".adversary\\reviews\\gate_20261224-100728.md"
+  },
+  "tests/test_validate_dataset.py": {
+   "sha": "fc10bfb258587162a3195bd5df031c63e957f21b5036c3659d6c03253a2088c3",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-100728",
+   "artifact": ".adversary\\reviews\\gate_20261224-100728.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-100728.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 69211, 'completion_tokens': 4894, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['.colibri_reviews/pre_train_gate.py__process__0972a9d1.md', 'ops/pre_train_gate.py', 'ops/registry.py', 'ops/validate_dataset.py', 'scripts/train_qwen35_v2.py', 'spec/amendments.md', 'spec/dataset_contract.json', 'tests/test_registry_gate.py', 'tests/test_validate_dataset.py'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nThe staged change adds the hash-chained registry with a pinned git-HEAD anchor, replaces the HMAC owner approval with Ed25519 signatures, tightens hyperparameter and render-parity validation, pins the refusal artifact by sha256, and makes merge a hyperparameter. I checked each staged file against the visible bytes.\r\n\r\n- `.colibri_reviews/pre_train_gate.py__process__0972a9d1.md`: review-log prose only. Round 10 and the process summary contain no executable logic.\r\n- `ops/pre_train_gate.py`: checked the anchor flow in `evaluate` (`if _pinned == _BOOTSTRAP: _pinned = None`), the approval regexes, the date and future-date checks, the signature call, `_mask_parity_violation`, and `_active_bypass`. The HEAD-derived legacy head matches `migrate_chain`. The `BYPASSES_PATH` global is set only by tests. `bypasses.check` is not visible, so I did not assume its signature.\r\n- `ops/registry.py`: the semantic delta at line 73 is `if not line.strip(): continue`, which correctly skips blank lines. I checked the chain verification, the `verify_anchor` heal boundary (`cnt == len(entries) - 1`), and the pinned-count comparison. Truncating the last entry does not satisfy the heal condition, and it is caught by the pinned check.\r\n- `ops/validate_dataset.py`: checked the artifact sha gate, the normalized row-key hashing that matches the artifact keys, and the G-format fail-closed path. Decode errors are caught by the caller's `try`.\r\n- `scripts/train_qwen35_v2.py`: `hp` is in scope for the merge flag, `max_steps` is now sourced from validated hyperparams, and the removed CLI flags have no remaining references in the visible bytes.\r\n- `spec/amendments.md`, `spec/dataset_contract.json`: documentation and JSON keys. The contract keys match what `validate_dataset` reads.\r\n- `tests/test_registry_gate.py`, `tests/test_validate_dataset.py`: the tests exercise the new paths and their assertions match the messages the code produces.\r\n\r\nI found no input or sequence in the reachable code that yields a wrong ALLOW, a crash, or a fail-open. The only observations are design-level (the heal path writes the anchor during a read-style verify, and a legacy-empty HEAD registry is accepted as bootstrap), and neither is triggered by a concrete reachable sequence that the change makes exploitable.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-100610.md",
+  "outcomes": {
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-100728.md": {
+   "embedded": "e4e0467085cc8478cb85f2ca4106747ea4f4790f0a4001491507b7850e56957f",
+   "disk": "e4e0467085cc8478cb85f2ca4106747ea4f4790f0a4001491507b7850e56957f"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "c72c0395450626b93f8e51e7fbabc6317e28999b0986617f816265c2ff0971c0",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "ogjqEPhLE30UtY01suixF7H/MRD8zNGnjHJJNEGCkcfyRLnrVxY8EGQI2eqchjlHQOkNtGXAuKFleTH896r7CA==",
+ "mac": "fa6e8048abe3065a9ed58cd09cd5b5d46c33f710778d37005c1259c01860e3eb"
+}
