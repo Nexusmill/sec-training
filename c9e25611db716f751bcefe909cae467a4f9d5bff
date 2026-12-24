@@ -1,0 +1,73 @@
+{
+ "type": "CLEAR",
+ "commit": "c9e25611db716f751bcefe909cae467a4f9d5bff",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-055150",
+ "files": {
+  "tests/test_bypasses.py": {
+   "sha": "d40d5a8eede636c750f461a7f24abeaeaaad624f25a3d821d01b0cdbb076a0b2",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055145",
+   "artifact": ".adversary\\reviews\\gate_20261224-055145.md"
+  },
+  "tests/test_decontaminate.py": {
+   "sha": "ffddd633da49c866907d102b3f5efc52748e1a5d5ea3e4231933380dedce34f9",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055145",
+   "artifact": ".adversary\\reviews\\gate_20261224-055145.md"
+  },
+  "tests/test_provenance.py": {
+   "sha": "544c62c1053519e651ce46458770f94b84ad09e52e7dcddfa614e10c29f9e4c8",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055145",
+   "artifact": ".adversary\\reviews\\gate_20261224-055145.md"
+  },
+  "tests/test_registry_gate.py": {
+   "sha": "8e15bcfb89fe863e228249ec46674b9885cef2861a5e3a0191b7f75b4d1b14c4",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055145",
+   "artifact": ".adversary\\reviews\\gate_20261224-055145.md"
+  },
+  "tests/test_render_parity.py": {
+   "sha": "e81b5be9eb5b3c4a69f234c9ea5ba47b98ec07cf8bb749acad06aef646b95e40",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055145",
+   "artifact": ".adversary\\reviews\\gate_20261224-055145.md"
+  },
+  "tests/test_train_helpers.py": {
+   "sha": "d8e582548ecdbac018f6b7737f38b2bd7abf8b5189cda3da638df3e97cf4513f",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055145",
+   "artifact": ".adversary\\reviews\\gate_20261224-055145.md"
+  },
+  "tests/test_validate_dataset.py": {
+   "sha": "7dfa9a15aad9800892b6d7a7edbc6165a80067caa8e42cceb8fb5614edf112b2",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-055145",
+   "artifact": ".adversary\\reviews\\gate_20261224-055145.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-055145.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 43607, 'completion_tokens': 3938, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['tests/test_bypasses.py', 'tests/test_decontaminate.py', 'tests/test_provenance.py', 'tests/test_registry_gate.py', 'tests/test_render_parity.py', 'tests/test_train_helpers.py', 'tests/test_validate_dataset.py'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nI reviewed all seven staged test files: tests/test_bypasses.py, tests/test_decontaminate.py, tests/test_provenance.py, tests/test_registry_gate.py, tests/test_render_parity.py, tests/test_train_helpers.py, and tests/test_validate_dataset.py. Each is test-only, so I checked whether each new or changed assertion is consistent with the call shapes and data visible in the same file. In test_bypasses.py, the `rec` helper, the signed-chain forgery cases, the non-ASCII signature case, and the 19-day TTL boundary all line up with the visible `bypasses.record` and `bypasses.check` signatures. In test_decontaminate.py, the scorer-needle, whole-word, capped-hits, and empty-pool cases match the pool shapes built in the same file. In test_provenance.py, the git setup helper and the uncommitted-script case are self-consistent, and the git_head length assertion is valid. In test_registry_gate.py, the `_seed_rejected` and `_write_mask_parity` helpers produce the keys the assertions read, and the single-use change-spec test uses the same positional `registry.record` form as the seed helper. In test_render_parity.py, the fake tokenizer and the `full_close_equal` expectations are consistent with the visible inputs. In test_train_helpers.py, the early-stop sequence (1.50, 1.40, 1.45, 1.50 with patience 2) produces the asserted best, stop, and restore flags, and the boundary `101 <= 100` cases are correct. In test_validate_dataset.py, the monkeypatch-and-restore in the missing battery config test and the near-duplicate and stratum-D fixtures are internally consistent. I did not find a quoted line that contradicts the author's assertions, a broken call site, or a boundary error. Some implementation behaviour (for example, the return value of `assert_labels_not_all_masked` and `full_close_equal`) is not visible in these windows, so I did not assert it either way.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-055145.md": {
+   "embedded": "41b89c95bdfa2df91de9cd9d0ef69db533f258a66fc6d30ef618f0ae0bde6b79",
+   "disk": "41b89c95bdfa2df91de9cd9d0ef69db533f258a66fc6d30ef618f0ae0bde6b79"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "5f9b8c8853e1307a979228947a8458c0591cc248c9e40c2a99261bc0e472e59f",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "Dy07/igIknJrtaV1XrK2Ftz5kj/nxvri6YJDqnkGrcIQuWhb0FnJC/34VkqMeJ8w8LCOGAXFBFTvHwfBnGLpBg==",
+ "mac": "7379ec11f26ac2630820e1e6d22ccab8739ade3b7bc956753882e593386cf7b6"
+}
