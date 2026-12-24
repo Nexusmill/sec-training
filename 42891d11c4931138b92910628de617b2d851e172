@@ -1,0 +1,115 @@
+{
+ "type": "CLEAR",
+ "commit": "42891d11c4931138b92910628de617b2d851e172",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-085151",
+ "files": {
+  "ops/bypasses.py": {
+   "sha": "04204ab43d98baf7a64c918868893e08d52c82fd389a9c9b76614f71a1f2b80b",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  },
+  "ops/pre_train_gate.py": {
+   "sha": "4ccc4c0fd924fd76c40078498afa71d46618bc04bee41fe8b6d8e7a9a8a3b503",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  },
+  "ops/promote_gate.py": {
+   "sha": "89e75053bc82ac806819890fbc964d0754a423396e5bb1a06fb66e8f22a626d8",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  },
+  "ops/registry.py": {
+   "sha": "46c4759f32f628536573e4f5eca7b498ba7f57fde8b32dce769c7206ca74d230",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  },
+  "ops/sign_change_spec.py": {
+   "sha": "6a9fa02ce2d55fae5ba289635e3db585e022aeb37b11d1a1a1c1b4c3605859cf",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  },
+  "ops/validate_dataset.py": {
+   "sha": "3c535bd9c19189119fe155460e4c8d5595a52fb1b0a37321928e884ab2566c92",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  },
+  "scripts/train_qwen35_v1.py": {
+   "sha": "b497d6bd115dbd6b4da641a6e0391e344219de3a2aa1dbbde9294383e5d310b9",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  },
+  "scripts/train_qwen35_v2.py": {
+   "sha": "37c9bb699254ea1365d9f7ed4c71c05487ccf7658ff54809cad9b66e9aff0d7e",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  },
+  "spec/dataset_contract.json": {
+   "sha": "5c71069c643a283df6060e8e93f500028fd9f0cfc1bf957a9f49572e0cba6a14",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  },
+  "tests/test_promote_gate.py": {
+   "sha": "bd58b58e35d9566d31bb163429adb5615dffccb399ea293251e4487e2bdb8daa",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  },
+  "tests/test_registry_gate.py": {
+   "sha": "ee7d0f31a4cc28a00562f20737dc44c6a17a00cc9dc89d5b394a460b815153f5",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  },
+  "tests/test_validate_dataset.py": {
+   "sha": "8ff3711ca32a3941e8bda3189395d3a4a6edde90979304a737308777bb09e675",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-085143",
+   "artifact": ".adversary\\reviews\\gate_20261224-085143.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-085143.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 88063, 'completion_tokens': 5971, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['.colibri_reviews/pre_train_gate.py__process__4ccc4c0f.md', 'ops/bypasses.py', 'ops/pre_train_gate.py', 'ops/promote_gate.py', 'ops/registry.py', 'ops/sign_change_spec.py', 'ops/validate_dataset.py', 'scripts/train_qwen35_v1.py', 'scripts/train_qwen35_v2.py', 'spec/dataset_contract.json', 'tests/test_promote_gate.py', 'tests/test_registry_gate.py', 'tests/test_validate_dataset.py'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nThe preamble below covers every staged file I reviewed and what I checked in each. I found no defect the change introduces or enables that I can ground in the visible bytes.\r\n\r\n- **`.colibri_reviews/pre_train_gate.py__process__4ccc4c0f.md`**: a markdown process artifact. I checked for instructions aimed at a reviewer (none found) and for manifest-shape problems (none; it is not a manifest row). Its claims about rounds and test counts are not verifiable from the staged bytes, so I did not treat them as defects.\r\n- **`ops/bypasses.py`**: I checked the new `start` / `date` guard in `check` and the `--tuple-hash` / `subject` plumbing. A bypass with no date is skipped, not granted, so it fails closed. Tuple-bound entries match only the same subject. I found nothing inverted.\r\n- **`ops/pre_train_gate.py`**: I traced the approval flow end to end. `approval_payload_sha` strips the approval line with the same regex on both the signer and gate side, so the digests agree. I checked the `_int_field` guard, the empty-registry check, the bypass error surfacing, and the wrapped `_mask_parity_violation` call. Every malformed-input path returns a denial rather than raising.\r\n- **`ops/promote_gate.py`**: I checked `_tuple_known`, the `tuple_lineage` handling in `evaluate` and `main`, and the portability bypass call. The GENESIS sentinel is excluded, and the append is skipped for unknown tuples.\r\n- **`ops/registry.py`**: I checked the `GENESIS` verdict addition and `write_genesis`. Its tuple hash is all zeros, and `record` accepts it.\r\n- **`ops/sign_change_spec.py`**: I checked the dummy-token swap and the post-sign digest re-check. `_safe_write` verifies bytes before the replace.\r\n- **`ops/validate_dataset.py`**: I checked `_has_report_sections`, `_prompt_section_names`, and the `refusal_source_allowlist` change. The allowlist is an exact match, not a prefix denylist.\r\n- **`scripts/train_qwen35_v1.py`**: the stub only prints and exits 1, so there is no reachable training path.\r\n- **`scripts/train_qwen35_v2.py`**: I checked the hyperparameter casts, which are all inside the `try` block; `clip_grad` and `lora_*` are defined before use; and `--script`, `--model`, and the old `--lr` flags are removed with their callers updated. Hyperparameters are hashed from the raw JSON, so int truncation cannot desync the tuple hash.\r\n- **`spec/dataset_contract.json`**: the added `refusal_source_allowlist` key matches what `validate_dataset` reads.\r\n- **`tests/test_promote_gate.py`, `tests/test_registry_gate.py`, `tests/test_validate_dataset.py`**: I checked that the new tests exercise the staged code paths and that their fixtures match the gate's expected shapes. None of them asserts a result the staged code contradicts.\r\n\r\nNo finding met the evidence bar, so there is nothing to report.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-083237.md",
+  "outcomes": {
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-085143.md": {
+   "embedded": "e65ceba3f262d7be8e2420615c1e77b2052e112a2baf2d93c7cf34194f68be4c",
+   "disk": "e65ceba3f262d7be8e2420615c1e77b2052e112a2baf2d93c7cf34194f68be4c"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "3cd7ee763c6aa7db34210f0e4b62cc3e69277a61be3d964a96cec1f1a872f214",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "8eFor20aoPhiH4Cg4WoVo8fPt1uqRwgW6WVCFbDWTWZW7rnPHPsk2prURIYHXLy1cmvbx8KsFly8EtEbiT68Bg==",
+ "mac": "5c0d25ab77cda906dda4cae2b13fe761b2ef090b9607441a5795a339d168c187"
+}
