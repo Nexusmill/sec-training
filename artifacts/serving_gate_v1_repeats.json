@@ -1,0 +1,139 @@
+{
+ "preset": "qwen35-4b-cyber-v1",
+ "min_tok_s": 200.0,
+ "sampler": "preset sampler settings (temp 1.0, top-k 20, top-p 0.95, min-p 0.0, presence-penalty 1.5, repeat-penalty 1.0)",
+ "runs": [
+  {
+   "artifact": "serving_gate_v1.json",
+   "preset": "qwen35-4b-cyber-v1",
+   "models_ini": "C:\\Users\\User\\AppData\\Local\\LlamaForge\\models.ini",
+   "tok_s": 192.48,
+   "completion_tokens": 1024,
+   "pass": false,
+   "reasons": [
+    "tok/s 192.48 < 200.0"
+   ]
+  },
+  {
+   "artifact": "serving_gate_v1_r1.json",
+   "preset": "qwen35-4b-cyber-v1",
+   "models_ini": "C:\\Users\\User\\AppData\\Local\\LlamaForge\\models.ini",
+   "tok_s": 196.6,
+   "completion_tokens": 1023,
+   "pass": false,
+   "reasons": [
+    "tok/s 196.6 < 200.0"
+   ]
+  },
+  {
+   "artifact": "serving_gate_v1_r2.json",
+   "preset": "qwen35-4b-cyber-v1",
+   "models_ini": "C:\\Users\\User\\AppData\\Local\\LlamaForge\\models.ini",
+   "tok_s": 192.92,
+   "completion_tokens": 257,
+   "pass": false,
+   "reasons": [
+    "tok/s 192.92 < 200.0"
+   ]
+  },
+  {
+   "artifact": "serving_gate_v1_r3.json",
+   "preset": "qwen35-4b-cyber-v1",
+   "models_ini": "C:\\Users\\User\\AppData\\Local\\LlamaForge\\models.ini",
+   "tok_s": 178.97,
+   "completion_tokens": 1024,
+   "pass": false,
+   "reasons": [
+    "tok/s 178.97 < 200.0"
+   ]
+  },
+  {
+   "artifact": "serving_gate_v1_dflash.json",
+   "preset": "qwen35-4b-cyber-v1-dflash",
+   "models_ini": "configs/models_dflash.ini",
+   "tok_s": 187.37,
+   "completion_tokens": 976,
+   "pass": false,
+   "reasons": [
+    "tok/s 187.37 < 200.0"
+   ]
+  }
+ ],
+ "shipped_preset_tok_s": [
+  192.48,
+  196.6,
+  192.92,
+  178.97
+ ],
+ "shipped_preset_median_tok_s": 192.7,
+ "shipped_preset_min_tok_s": 178.97,
+ "shipped_preset_max_tok_s": 196.6,
+ "probes": [
+  {
+   "probe": "p_t8_nospec",
+   "preset_config": {
+    "threads": "8"
+   },
+   "tok_s": null,
+   "completion_tokens": null,
+   "pass": false,
+   "reasons": [
+    "no spec-type configured (speculative decoding required for the >=200 tok/s constraint)"
+   ]
+  },
+  {
+   "probe": "p_t16_nospec",
+   "preset_config": {
+    "threads": "16"
+   },
+   "tok_s": null,
+   "completion_tokens": null,
+   "pass": false,
+   "reasons": [
+    "no spec-type configured (speculative decoding required for the >=200 tok/s constraint)"
+   ]
+  },
+  {
+   "probe": "p_t16_dflash7",
+   "preset_config": {
+    "threads": "16",
+    "spec-type": "draft-dflash",
+    "spec-draft-n-max": "7"
+   },
+   "tok_s": 195.98,
+   "completion_tokens": 947,
+   "pass": false,
+   "reasons": [
+    "tok/s 195.98 < 200.0"
+   ]
+  },
+  {
+   "probe": "p_t16_dflash4",
+   "preset_config": {
+    "threads": "16",
+    "spec-type": "draft-dflash",
+    "spec-draft-n-max": "4"
+   },
+   "tok_s": 200.82,
+   "completion_tokens": 610,
+   "pass": true,
+   "reasons": []
+  },
+  {
+   "probe": "p_t24_dflash7",
+   "preset_config": {
+    "threads": "24",
+    "spec-type": "draft-dflash",
+    "spec-draft-n-max": "7"
+   },
+   "tok_s": 190.68,
+   "completion_tokens": 1024,
+   "pass": false,
+   "reasons": [
+    "tok/s 190.68 < 200.0"
+   ]
+  }
+ ],
+ "verdict": "FAIL",
+ "note": "Repeated measurements of the shipped preset at its own sampler settings (temp 1.0): the preset sits at the 200 tok/s threshold and does not reliably clear it (median 192.7 tok/s across 4 runs; 0 of 4 runs pass). DFlash speculative decoding is enabled in the shipped preset; threads 16/24 and spec-draft-n-max 4/7 probes were also measured (see probes). Earlier 256-262 tok/s figures were measured at temp 0.2, not at the preset's temp 1.0, and are not comparable. The >=200 tok/s hard constraint is therefore NOT met at the shipped preset's settings: recorded honestly as FAIL pending an owner decision (accept the measured ~190-200 tok/s at temp 1.0, change the sampler/temp, or re-tune serving)."
+}

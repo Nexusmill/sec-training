@@ -1,5 +1,5 @@
 {
- "models_ini": "C:\\Users\\User\\source\\repos\\Nexusmill\\junk\\models_dflash_test.ini",
+ "models_ini": "configs/models_dflash.ini",
  "preset": "qwen35-4b-cyber-v1-dflash",
  "min_tok_s": 200.0,
  "checks": {
@@ -7,9 +7,11 @@
   "model_exists": true,
   "quant_q8_or_higher": true,
   "spec_configured": true,
-  "tok_s_ge_min": true
+  "tok_s_ge_min": false
  },
- "reasons": [],
+ "reasons": [
+  "tok/s 187.37 < 200.0"
+ ],
  "preset_config": {
   "model": "E:/sec-training/gguf/qwen35-4b-cyber-v1-q8_0.gguf",
   "threads": "8",
@@ -32,10 +34,53 @@
  },
  "quant": "MOSTLY_Q8_0",
  "spec_reason": "ok (draft-dflash)",
+ "server_command": [
+  "C:\\Users\\User\\AppData\\Local\\LlamaForge\\engines\\llama.cpp\\b13656-cuda-13.5\\llama-server.exe",
+  "-m",
+  "E:/sec-training/gguf/qwen35-4b-cyber-v1-q8_0.gguf",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "8099",
+  "-ngl",
+  "99",
+  "-t",
+  "8",
+  "-fa",
+  "on",
+  "-c",
+  "131072",
+  "-ctk",
+  "q8_0",
+  "-ctv",
+  "q8_0",
+  "--jinja",
+  "--spec-type",
+  "draft-dflash",
+  "-md",
+  "E:/sec-training/pilot/4b_dflash/qwen35-4b-dflash-Q8_0.gguf",
+  "--spec-draft-n-max",
+  "7",
+  "--parallel",
+  "1",
+  "--top-k",
+  "20",
+  "--top-p",
+  "0.95",
+  "--min-p",
+  "0.0",
+  "--presence-penalty",
+  "1.5",
+  "--repeat-penalty",
+  "1.0",
+  "--temp",
+  "1.0"
+ ],
+ "llama_cpp_version": "version: 1.2.0-dev (build 13656, commit 0b144e87c)\nbuilt with Clang 22.1.8 for Windows x86_64",
  "measurement": {
-  "completion_tokens": 1024,
-  "elapsed_s": 3.991,
-  "tok_s": 256.61
+  "completion_tokens": 976,
+  "elapsed_s": 5.209,
+  "tok_s": 187.37
  },
- "pass": true
+ "pass": false
 }

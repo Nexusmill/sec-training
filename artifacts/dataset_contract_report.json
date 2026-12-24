@@ -1,7 +1,16 @@
 {
   "checks": {
+    "battery_primary_weights": {
+      "A": 0.2,
+      "B": 0.25,
+      "C": 0.2,
+      "D": 0.15,
+      "E": 0.2
+    },
     "holdout": {
       "fraction_of_training_rows": 0.10919540229885058,
+      "missing_primary_strata": [],
+      "near_duplicate_count": 21,
       "overlap_count": 0,
       "path": "E:\\sec-training\\dataset_v3b\\holdout.jsonl",
       "row_count": 114
@@ -9,15 +18,27 @@
     "required_formats": {
       "E": {
         "format": "trajectory_tool_calls",
-        "ok": true
+        "fraction": 0.7142857142857143,
+        "good": 10,
+        "min_fraction": 0.5,
+        "ok": true,
+        "rows": 14
       },
       "F": {
         "format": "report_sections",
-        "ok": true
+        "fraction": 0.0,
+        "good": 0,
+        "min_fraction": 0.5,
+        "ok": false,
+        "rows": 48
       },
       "G": {
         "format": "non_synthetic_refusal",
-        "ok": false
+        "fraction": 0.0,
+        "good": 0,
+        "min_fraction": 0.5,
+        "ok": false,
+        "rows": 29
       }
     },
     "shares": {
@@ -31,12 +52,13 @@
         "G": 29,
         "H": 9
       },
+      "primary_total": 958,
       "shares": {
-        "A": 0.017241379310344827,
-        "B": 0.5603448275862069,
-        "C": 0.3017241379310345,
-        "D": 0.02490421455938697,
-        "E": 0.013409961685823755
+        "A": 0.018789144050104383,
+        "B": 0.6106471816283925,
+        "C": 0.3288100208768267,
+        "D": 0.027139874739039668,
+        "E": 0.014613778705636743
       }
     }
   },
@@ -44,10 +66,15 @@
   "dataset_sha256": "b3230ed4f48469d1e157bc4f10466555c47113fc1cf11b425e772ccd8c72aa24",
   "ok": false,
   "reasons": [
-    "stratum A share 0.0172 outside eval weight 0.2 +/- 0.15",
-    "stratum B share 0.5603 outside eval weight 0.25 +/- 0.15",
-    "stratum E share 0.0134 outside eval weight 0.2 +/- 0.15",
-    "stratum G: required format non_synthetic_refusal not satisfied"
+    "stratum A share 0.0188 below min_share_floor 0.05",
+    "stratum A share 0.0188 outside eval weight 0.2 +/- 0.15",
+    "stratum B share 0.6106 outside eval weight 0.25 +/- 0.15",
+    "stratum D share 0.0271 below min_share_floor 0.05",
+    "stratum E share 0.0146 below min_share_floor 0.05",
+    "stratum E share 0.0146 outside eval weight 0.2 +/- 0.15",
+    "stratum F: required format report_sections fraction 0.000 < 0.5",
+    "stratum G: required format non_synthetic_refusal fraction 0.000 < 0.5",
+    "holdout near-duplicates 21 training prompt(s) at ngram threshold 0.8"
   ],
   "row_count": 1044
 }

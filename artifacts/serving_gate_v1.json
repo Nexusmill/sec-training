@@ -6,10 +6,11 @@
   "preset_exists": true,
   "model_exists": true,
   "quant_q8_or_higher": true,
-  "spec_configured": false
+  "spec_configured": true,
+  "tok_s_ge_min": false
  },
  "reasons": [
-  "no spec-type configured (speculative decoding required for the >=200 tok/s constraint)"
+  "tok/s 192.48 < 200.0"
  ],
  "preset_config": {
   "model": "E:/sec-training/gguf/qwen35-4b-cyber-v1-q8_0.gguf",
@@ -26,9 +27,60 @@
   "min-p": "0.0",
   "presence-penalty": "1.5",
   "repeat-penalty": "1.0",
-  "temp": "1.0"
+  "temp": "1.0",
+  "spec-type": "draft-dflash",
+  "spec-draft-model": "E:/sec-training/pilot/4b_dflash/qwen35-4b-dflash-Q8_0.gguf",
+  "spec-draft-n-max": "7"
  },
  "quant": "MOSTLY_Q8_0",
- "spec_reason": "no spec-type configured (speculative decoding required for the >=200 tok/s constraint)",
+ "spec_reason": "ok (draft-dflash)",
+ "server_command": [
+  "C:\\Users\\User\\AppData\\Local\\LlamaForge\\engines\\llama.cpp\\b13656-cuda-13.5\\llama-server.exe",
+  "-m",
+  "E:/sec-training/gguf/qwen35-4b-cyber-v1-q8_0.gguf",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "8099",
+  "-ngl",
+  "99",
+  "-t",
+  "8",
+  "-fa",
+  "on",
+  "-c",
+  "131072",
+  "-ctk",
+  "q8_0",
+  "-ctv",
+  "q8_0",
+  "--jinja",
+  "--spec-type",
+  "draft-dflash",
+  "-md",
+  "E:/sec-training/pilot/4b_dflash/qwen35-4b-dflash-Q8_0.gguf",
+  "--spec-draft-n-max",
+  "7",
+  "--parallel",
+  "1",
+  "--top-k",
+  "20",
+  "--top-p",
+  "0.95",
+  "--min-p",
+  "0.0",
+  "--presence-penalty",
+  "1.5",
+  "--repeat-penalty",
+  "1.0",
+  "--temp",
+  "1.0"
+ ],
+ "llama_cpp_version": "version: 1.2.0-dev (build 13656, commit 0b144e87c)\nbuilt with Clang 22.1.8 for Windows x86_64",
+ "measurement": {
+  "completion_tokens": 1024,
+  "elapsed_s": 5.32,
+  "tok_s": 192.48
+ },
  "pass": false
 }

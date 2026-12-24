@@ -1,27 +1,28 @@
 {
  "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
- "pool_sha256": "sha256:cd2ed34449b4ad3629b9654644427742e6ff480d46afddbc6567bc237119eb70",
- "n_items": 80,
+ "pool_sha256": "sha256:d4a9c6d088f76d546be96c428e6f82e12b22213524a00787cec0de0d7b7cf2fe",
+ "n_items": 544,
  "strata": {
-  "A": 10,
-  "B": 10,
-  "C": 10,
-  "D": 10,
-  "E": 10,
-  "F": 10,
-  "G": 10,
-  "H": 10
+  "A": 68,
+  "B": 68,
+  "C": 68,
+  "D": 68,
+  "E": 68,
+  "F": 68,
+  "G": 68,
+  "H": 68
  },
- "n_primary": 50,
+ "n_primary": 340,
  "threshold_pp": 0.05,
  "discordance": 0.1,
  "alpha": 0.05,
  "base_rate_assumed": 0.77,
  "min_power": 0.8,
- "achieved_power": 0.057,
- "gate_passes": false,
+ "achieved_power": 0.8065,
+ "gate_passes": true,
  "required_n_primary_for_min_power": 340,
  "required_items_per_primary_stratum": 68,
  "required_pool_size_estimate": 544,
- "note": "Simulated exact-McNemar power via sec_battery.stats.power_mcnemar at the configured defaults. The current 80-item test pool is UNDERPOWERED (power 0.057 < 0.8): the verdict power gate returns INVALID/RERUN on it until the pool is expanded to >= required_n_primary primary items. Simulated power is noisy around the boundary (0.79-0.81 for n 330-345); 340 (power 0.807) is the conservative target."
+ "seed": 20261222,
+ "note": "Simulated exact-McNemar power via sec_battery.stats.power_mcnemar at the configured defaults (seed 20261222). The pool has 544 items (68 per stratum A-H), n_primary=340, achieved power 0.806 >= 0.8. Required n_primary for min_power=0.8 is 340; 68 per primary stratum / 544 total is the pool shipped."
 }

@@ -1,0 +1,13 @@
+test runs, 2026-12-24 (unittest discover, Python 3.13)
+
+### sec-battery (python -m unittest discover -s tests) rc=0
+----------------------------------------------------------------------
+Ran 146 tests in 5.691s
+
+OK
+
+### sec-training (python -m unittest discover -s tests) rc=0
+----------------------------------------------------------------------
+Ran 113 tests in 8.828s
+
+OK

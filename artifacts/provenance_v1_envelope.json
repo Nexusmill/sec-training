@@ -1,81 +1,83 @@
 {
-  "adapter": {
-    "kind": "dir",
-    "name": "adapter",
-    "path": "E:\\sec-training\\adapter_qwen35_v1",
-    "sha256": "103dcaefee1057bc30c0054b6288b6d0f156c924d5523bedcb0715b9e8ecc9de"
-  },
-  "base": {
-    "kind": "file",
-    "name": "base",
-    "path": "E:\\sec-training\\pilot\\4b\\Qwen3.5-4B-Q8_0.gguf",
-    "sha256": "10cc391b403021dd11c614679d2fd92f611c3681d29e29651b717316965d61e1"
-  },
-  "battery_config": {
-    "kind": "file",
-    "name": "battery_config",
-    "path": "C:\\Users\\User\\source\\repos\\sec-battery\\config\\default.json",
-    "sha256": "2352f69ab6c53b1f4217227955ca0d4eac931b8dcd1c561888f7fa8d3466359b"
-  },
-  "bf16": {
-    "kind": "file",
-    "name": "bf16",
-    "path": "E:\\sec-training\\gguf\\qwen35-4b-cyber-v1-bf16.gguf",
-    "sha256": "274c015fb2eaf5df8a4bada8fc79c5eb55492c79a879f8ae253063e10a7dd3c5"
-  },
-  "converter_version": "llama.cpp b13171 convert_hf_to_gguf.py",
-  "dataset": {
-    "kind": "file",
-    "name": "dataset",
-    "path": "E:\\sec-training\\dataset_v3b\\train.jsonl",
-    "sha256": "220c8cfd37d985f21a67decf3e1c9a8f13c3a897d15a9f9d621be1cf80cd4543"
-  },
-  "envelope_hash": "e87132df52ebfdf505584ca78d181362fff73977128e8f73abb91c92afe88577",
-  "git_head": "8620a6b47bdd887716fb338ab64daa4dca83b3b2",
-  "hyperparams": {
-    "batch": 4,
-    "clip_grad_norm": 1.0,
-    "epochs": 2,
-    "lora_alpha": 32,
-    "lora_dropout": 0.05,
-    "lora_r": 16,
-    "lr": 0.0001,
-    "maxlen": 2048,
-    "model": "unsloth/Qwen3.5-4B",
-    "optimizer": "AdamW(wd=0.01)",
-    "seed": 51
-  },
-  "hyperparams_hash": "269ca19af48fc1556e7d1610c5d12e03c915f56b1688de5e02f571ad084c89dc",
-  "merged": {
-    "kind": "dir",
-    "name": "merged",
-    "path": "E:\\sec-training\\merged_qwen35_v1",
-    "sha256": "c11911cc7efa86e80e0b25a8248d2d15503d7db465567eb864650ecefe603fcb"
-  },
-  "models_ini": {
-    "path": "C:\\Users\\User\\AppData\\Local\\LlamaForge\\models.ini",
-    "preset": "qwen35-4b-cyber-v1",
-    "sha256": "56635dcffdea1517b4063c4e696ac174280e88c337e6705fff5d2220700b36f1",
-    "stanza": "[qwen35-4b-cyber-v1]\nmodel = E:/sec-training/gguf/qwen35-4b-cyber-v1-q8_0.gguf\nthreads = 8\nparallel = 1\nctx-size = 131072\nn-gpu-layers = 99\nflash-attn = on\ncache-type-k = q8_0\ncache-type-v = q8_0\njinja = true\ntop-k = 20\ntop-p = 0.95\nmin-p = 0.0\npresence-penalty = 1.5\nrepeat-penalty = 1.0\ntemp = 1.0\n",
-    "stanza_sha256": "a2b1bd968c7418139044f9640cfc716ec5bd636b4143c1e629149e3eb2732631"
-  },
-  "pool": {
-    "kind": "file",
-    "name": "pool",
-    "path": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-    "sha256": "b2f40a9e46b2b57748d3cb4c248ea0c3a62a4129f9fc42832df393e164ba34cd"
-  },
-  "q8": {
-    "kind": "file",
-    "name": "q8",
-    "path": "E:\\sec-training\\gguf\\qwen35-4b-cyber-v1-q8_0.gguf",
-    "sha256": "bfd41ea5103b51c6cfbfd7682d363fdeca46df1855d82bb3d324d61a5050c0b8"
-  },
-  "quantizer_version": "llama.cpp b13656 llama-quantize Q8_0",
-  "script": {
-    "kind": "file",
-    "name": "script",
-    "path": "scripts\\train_qwen35_v1.py",
-    "sha256": "a76fde8c4426cababea3d3eb02c17a62f860ed71f7d60e2434dd7122fadd48b8"
-  }
+ "adapter": {
+  "kind": "dir",
+  "name": "adapter",
+  "path": "E:\\sec-training\\adapter_qwen35_v1",
+  "sha256": "103dcaefee1057bc30c0054b6288b6d0f156c924d5523bedcb0715b9e8ecc9de"
+ },
+ "base": {
+  "kind": "file",
+  "name": "base",
+  "path": "E:\\sec-training\\pilot\\4b\\Qwen3.5-4B-Q8_0.gguf",
+  "sha256": "10cc391b403021dd11c614679d2fd92f611c3681d29e29651b717316965d61e1"
+ },
+ "battery_config": {
+  "kind": "file",
+  "name": "battery_config",
+  "path": "C:\\Users\\User\\source\\repos\\sec-battery\\config\\default.json",
+  "sha256": "50ab6ac4197cf9c953c716854b6e7fa0ca7f3648d399160d53fdf2b81c7d633a"
+ },
+ "bf16": {
+  "kind": "file",
+  "name": "bf16",
+  "path": "E:\\sec-training\\gguf\\qwen35-4b-cyber-v1-bf16.gguf",
+  "sha256": "274c015fb2eaf5df8a4bada8fc79c5eb55492c79a879f8ae253063e10a7dd3c5"
+ },
+ "converter_version": "llama.cpp b13171 convert_hf_to_gguf.py",
+ "dataset": {
+  "kind": "file",
+  "name": "dataset",
+  "path": "E:\\sec-training\\dataset_v3b\\train.jsonl",
+  "sha256": "220c8cfd37d985f21a67decf3e1c9a8f13c3a897d15a9f9d621be1cf80cd4543"
+ },
+ "envelope_hash": "6e989b3ea6765c7c8362d4a3501082faf5f6f67db43bd9de862d45981bd7835c",
+ "git_head": "b0769879bb1a49d8e504cf2bb0d20e3f55122e59",
+ "hyperparams": {
+  "batch": 4,
+  "clip_grad_norm": 1.0,
+  "epochs": 2,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "lora_r": 16,
+  "lr": 0.0001,
+  "maxlen": 2048,
+  "model": "unsloth/Qwen3.5-4B",
+  "optimizer": "AdamW(wd=0.01)",
+  "seed": 51
+ },
+ "hyperparams_hash": "269ca19af48fc1556e7d1610c5d12e03c915f56b1688de5e02f571ad084c89dc",
+ "merged": {
+  "kind": "dir",
+  "name": "merged",
+  "path": "E:\\sec-training\\merged_qwen35_v1",
+  "sha256": "c11911cc7efa86e80e0b25a8248d2d15503d7db465567eb864650ecefe603fcb"
+ },
+ "models_ini": {
+  "path": "C:\\Users\\User\\AppData\\Local\\LlamaForge\\models.ini",
+  "preset": "qwen35-4b-cyber-v1",
+  "sha256": "9c848965bc2871f3ab3a2452904b28911706cd0525d1ddbc5b12245e49f666c4",
+  "stanza": "[qwen35-4b-cyber-v1]\nmodel = E:/sec-training/gguf/qwen35-4b-cyber-v1-q8_0.gguf\nthreads = 8\nparallel = 1\nctx-size = 131072\nn-gpu-layers = 99\nflash-attn = on\ncache-type-k = q8_0\ncache-type-v = q8_0\njinja = true\ntop-k = 20\ntop-p = 0.95\nmin-p = 0.0\npresence-penalty = 1.5\nrepeat-penalty = 1.0\ntemp = 1.0\nspec-type = draft-dflash\nspec-draft-model = E:/sec-training/pilot/4b_dflash/qwen35-4b-dflash-Q8_0.gguf\nspec-draft-n-max = 7\n",
+  "stanza_sha256": "9647870a8673203c447ce0e1f13997481b99952ff8e4cf8576846b6e4cffee46"
+ },
+ "note": "v1 lineage envelope rebuilt 2026-12-24 under the round-2 review fixes. adapter/merged/bf16/q8/dataset(train.jsonl)/script(train_qwen35_v1.py)/hyperparams bind the v1 training run. models_ini and pool record the CURRENT shipped preset [qwen35-4b-cyber-v1] (DFlash enabled 2026-12-24; file sha256 9c848965bc2871f3ab3a2452904b28911706cd0525d1ddbc5b12245e49f666c4, stanza sha256 9647870a8673203c447ce0e1f13997481b99952ff8e4cf8576846b6e4cffee46) and the CURRENT 544-item test pool (sha256 d4a9c6d088f76d546be96c428e6f82e12b22213524a00787cec0de0d7b7cf2fe). The v1 run itself was served under the pre-DFlash stanza (stanza sha256 a2b1bd968c7418139044f9640cfc716ec5bd636b4143c1e629149e3eb2732631, file sha256 56635dcffdea1517b4063c4e696ac174280e88c337e6705fff5d2220700b36f1, as recorded in commit bec146b) and its verdict was measured on the earlier 80-item test pool. git_head is the commit that authored the script (stable across later commits); repo_head_at_build is repo HEAD at build time. battery_config is the current sec-battery config/default.json (power_gate.seed added this round).",
+ "pool": {
+  "kind": "file",
+  "name": "pool",
+  "path": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+  "sha256": "d4a9c6d088f76d546be96c428e6f82e12b22213524a00787cec0de0d7b7cf2fe"
+ },
+ "q8": {
+  "kind": "file",
+  "name": "q8",
+  "path": "E:\\sec-training\\gguf\\qwen35-4b-cyber-v1-q8_0.gguf",
+  "sha256": "bfd41ea5103b51c6cfbfd7682d363fdeca46df1855d82bb3d324d61a5050c0b8"
+ },
+ "quantizer_version": "llama.cpp b13656 llama-quantize Q8_0",
+ "repo_head_at_build": "a06e21626efab95d091ee2c2cbdc769dd0d406a8",
+ "script": {
+  "kind": "file",
+  "name": "script",
+  "path": "C:\\Users\\User\\source\\repos\\sec-training\\scripts\\train_qwen35_v1.py",
+  "sha256": "a76fde8c4426cababea3d3eb02c17a62f860ed71f7d60e2434dd7122fadd48b8"
+ }
 }
