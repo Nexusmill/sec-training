@@ -1,0 +1,66 @@
+{
+ "type": "CLEAR",
+ "commit": "d78b0c6400b813cc84815f9ab92156cf5232b17d",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-074749",
+ "files": {
+  "artifacts/serving_gate_v1.json": {
+   "sha": "d01f5bb7192e12aecfb30cc184533517da2fc694bcecb4b7e629a48ea1b0d4f4",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-074738",
+   "artifact": ".adversary\\reviews\\gate_20261224-074738.md"
+  },
+  "artifacts/serving_gate_v1_dflash.json": {
+   "sha": "2585343b4d7331020749220aa7205789b27117366d4a106cde6a47ea1892210e",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-074738",
+   "artifact": ".adversary\\reviews\\gate_20261224-074738.md"
+  },
+  "artifacts/serving_gate_v1_r1.json": {
+   "sha": "d01f5bb7192e12aecfb30cc184533517da2fc694bcecb4b7e629a48ea1b0d4f4",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-074738",
+   "artifact": ".adversary\\reviews\\gate_20261224-074738.md"
+  },
+  "artifacts/serving_gate_v1_r2.json": {
+   "sha": "ef0a1dbfa46a6a37ccf8a74ff05ca2db16e0667054e76ade80b4af45fef4a0f4",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-074738",
+   "artifact": ".adversary\\reviews\\gate_20261224-074738.md"
+  },
+  "artifacts/serving_gate_v1_r3.json": {
+   "sha": "706f5b6c0d942ea6f8857979594b3f56b2e371f876657183f8457ae8043bc347",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-074738",
+   "artifact": ".adversary\\reviews\\gate_20261224-074738.md"
+  },
+  "artifacts/serving_gate_v1_repeats.json": {
+   "sha": "519767ed1527aadb4bd2db7fcba70d9b9d144b8805874b930fda008bad6e2cd5",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-074738",
+   "artifact": ".adversary\\reviews\\gate_20261224-074738.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-074738.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 4334, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['artifacts/serving_gate_v1.json', 'artifacts/serving_gate_v1_dflash.json', 'artifacts/serving_gate_v1_r1.json', 'artifacts/serving_gate_v1_r2.json', 'artifacts/serving_gate_v1_r3.json', 'artifacts/serving_gate_v1_repeats.json'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed all six staged artifact files: `artifacts/serving_gate_v1.json`, `artifacts/serving_gate_v1_dflash.json`, `artifacts/serving_gate_v1_r1.json`, `artifacts/serving_gate_v1_r2.json`, `artifacts/serving_gate_v1_r3.json`, and `artifacts/serving_gate_v1_repeats.json`. Across all files, I verified JSON syntax validity, formatting, schema consistency, and benchmark arithmetic (tokens, elapsed seconds, tokens/second ratios). For `artifacts/serving_gate_v1.json` and `artifacts/serving_gate_v1_r1.json`, I confirmed that the reported 206.05 tok/s satisfies the >= 200.0 min_tok_s gate threshold, yielding empty failure reasons and `pass: true`. For `artifacts/serving_gate_v1_dflash.json`, `artifacts/serving_gate_v1_r2.json`, and `artifacts/serving_gate_v1_r3.json`, I checked that the sub-200 tok/s measurements consistently populate `reasons` with the appropriate inequality string and set `tok_s_ge_min: false` and `pass: false`. In `artifacts/serving_gate_v1_repeats.json`, I checked the run entries against their respective individual artifact files, verified that `shipped_preset_median_tok_s` accurately computes the median of the three shipped runs (199.33), and verified that server commands match the draft-dflash2 configuration. No logic errors, broken contracts, or malformed payloads were found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-074738.md": {
+   "embedded": "b21681dac13d704b6491519964e911754cfdc511255ba5d31749213ede09dac6",
+   "disk": "b21681dac13d704b6491519964e911754cfdc511255ba5d31749213ede09dac6"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "00facea8c34f285dbaa4768ae11408a955c9ca6c12b6a68568752feb2dbfc30d",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "wJqrofeb1ZSM3weMrI4CL7F1F2JbJkDzrWDMjbG4H4jo9PC2Va2zfRLrMNcucQbq8Hkgeh2oMNM/CR8rKv8aDQ==",
+ "mac": "ce57e5be3017255a6841b4f8fc47c392b8a275e85ab223cb80c33a82a5c83049"
+}
