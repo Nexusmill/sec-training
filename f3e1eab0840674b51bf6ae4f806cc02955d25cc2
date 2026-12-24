@@ -1,0 +1,59 @@
+{
+ "type": "CLEAR",
+ "commit": "f3e1eab0840674b51bf6ae4f806cc02955d25cc2",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-001644",
+ "files": {
+  "tests/test_dataset_manifest.py": {
+   "sha": "c81f0106b8af7ac99530a5e3fdbdcbf1791796d13c4aa4f915bc935d63b67467",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001639",
+   "artifact": ".adversary\\reviews\\gate_20261224-001639.md"
+  },
+  "tests/test_export_fidelity.py": {
+   "sha": "c3c37ab40bca7243d5761d49752be31e7aabda28c1618ab608f9c638b440e49d",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001639",
+   "artifact": ".adversary\\reviews\\gate_20261224-001639.md"
+  },
+  "tests/test_render_parity.py": {
+   "sha": "ed04fd82f14802f26db45f016a1773331efb79a3a2c5f77eee0bf72da13c4d5d",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001639",
+   "artifact": ".adversary\\reviews\\gate_20261224-001639.md"
+  },
+  "tests/test_serving_bench_gate.py": {
+   "sha": "112be65e5f6bf25852dac1f0911c7d26a6feda3524e4c9559906ba93667217db",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001639",
+   "artifact": ".adversary\\reviews\\gate_20261224-001639.md"
+  },
+  "tests/test_template_masks.py": {
+   "sha": "a98a1c61df035941e1027ee94d705fe742676d30587e5cfa5786f1f955867b61",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001639",
+   "artifact": ".adversary\\reviews\\gate_20261224-001639.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-001639.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 2720, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['tests/test_dataset_manifest.py', 'tests/test_export_fidelity.py', 'tests/test_render_parity.py', 'tests/test_serving_bench_gate.py', 'tests/test_template_masks.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI have reviewed the staged test suites across all five modified files:\r\n\r\nIn `tests/test_dataset_manifest.py`, I verified the JSONL serialization test helpers, stratum and source counting logic, character summary arithmetic (verifying min, median, max, and total for edge cases), SHA-256 generation, row manifest sidecar serialization, holdout block extraction, and deterministic train/holdout splitting boundaries.\r\n\r\nIn `tests/test_export_fidelity.py`, I checked the mock patching and confirmed proper teardown in the `finally` block, perplexity parsing assertions on empty and malformed inputs, string similarity boundary checks, and fail-closed handling on missing artifacts.\r\n\r\nIn `tests/test_render_parity.py`, I validated Unicode BOM stripping, CRLF line normalization, prefix and character diff index tracking, dictionary prompt extraction fallbacks, and deterministic row downsampling matching Python's half-to-even rounding behavior.\r\n\r\nIn `tests/test_serving_bench_gate.py`, I checked the binary struct packing for synthetic GGUF v3 mock headers, INI preset section parsing, quantization filtering assertions distinguishing Q8/BF16 from lower quantizations, speculative decoding prerequisite checks, and CLI argument formatting.\r\n\r\nIn `tests/test_template_masks.py`, I verified mock tokenization with `FakeTokenizer` and `BrokenSuffixTokenizer`, boundary conditions in longest common prefix and suffix matching, unwrapping of processor wrapper classes, and single-turn prompt rejection.\r\n\r\nNo logic errors, leaked state, broken imports, or regressions were introduced.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-001639.md": {
+   "embedded": "1f5559c31d859ac59137db965b6739afd39846a50b5b145b655dcada835e4188",
+   "disk": "1f5559c31d859ac59137db965b6739afd39846a50b5b145b655dcada835e4188"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "14ff838ee50dd428327993a7ee054fda2637d4c3d27a3df2b61ecce5859df913",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "V79iRLXYi/XuKxSV69GH5QNcFbBDdfbD3JGlpuqUBwSm+xVdozvi+v0EhDr6/fRHV6ot85XkwJVX5XvF8MjXBw==",
+ "mac": "c0b88bc81814d89ddece64f199a4bc1af89d2591e69045cd71402c34cf1d397c"
+}
