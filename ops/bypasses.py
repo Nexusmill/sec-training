@@ -1,18 +1,22 @@
-# ops/bypasses.py - bypass / override ledger (append-only, signed, hash-chained).
+# ops/bypasses.py - bypass / override ledger (append-only, Ed25519-signed, hash-chained).
 #
-# Round-2 hardening (gate_20261224): no wildcard scope, expiry REQUIRED and
-# capped at max_ttl_days, entries are HMAC-signed with an owner-held secret
-# (out-of-band; the secret file is never committed), and the ledger is a hash
-# chain: any edit, reordering or removal before the tail breaks the chain and
-# fails closed. Truncating the tail leaves a valid prefix and is only possible
-# by deleting entries, which can only DROP bypasses (fail-closed for grants).
+# Round-4 Helium CRITICAL: signatures are asymmetric. The owner holds the
+# Ed25519 private key outside the repo (ops/signing.py DEFAULT_OWNER_KEY) and
+# signs on record; every check verifies with the PINNED public key
+# spec/owner_ed25519_public.key - there is no caller-supplied secret on the
+# verification path. Entries stay hash-chained: any edit/reorder/removal breaks
+# the chain and fails closed; truncating the tail can only DROP grants.
 import argparse
 import hashlib
-import hmac
 import json
 import uuid
 from datetime import date
 from pathlib import Path
+
+try:
+    from ops import signing as _signing
+except ImportError:
+    import signing as _signing
 
 DEFAULT_MAX_TTL_DAYS = 14
 GENESIS = "GENESIS"
@@ -43,19 +47,9 @@ def _parse_date(value, field="date"):
         raise ValueError(f"{field} must be an ISO date (YYYY-MM-DD): {value!r}") from exc
 
 
-def load_secret(secret_path):
-    p = Path(secret_path)
-    if not p.is_file():
-        raise ValueError(f"owner secret file missing: {secret_path}")
-    data = p.read_bytes().strip()
-    if not data:
-        raise ValueError("owner secret file is empty")
-    return data
-
-
-def _sign(entry, secret_bytes):
-    payload = canonical_json({k: v for k, v in entry.items() if k not in ("owner_sig", "entry_hash")})
-    return hmac.new(secret_bytes, payload.encode("utf-8"), hashlib.sha256).hexdigest()
+def _sign_payload(entry):
+    return canonical_json({k: v for k, v in entry.items()
+                           if k not in ("owner_sig", "entry_hash")}).encode("utf-8")
 
 
 def _entry_hash(entry):
@@ -88,10 +82,10 @@ def load_bypasses(path=None, verify_chain=True):
     return entries
 
 
-def record(entry, path=None, secret_path=None, max_ttl_days=DEFAULT_MAX_TTL_DAYS):
-    if not secret_path:
-        raise ValueError("bypass record requires --owner-secret (the owner-held signing key)")
-    secret = load_secret(secret_path)
+def record(entry, path=None, private_key_path=None, max_ttl_days=DEFAULT_MAX_TTL_DAYS):
+    """Owner-side: sign and append a bypass grant with the owner private key."""
+    if not private_key_path:
+        raise ValueError("bypass record requires --owner-key (the owner Ed25519 private key)")
     entry = dict(entry)
     if not isinstance(entry.get("owner_token"), str) or not entry["owner_token"].strip():
         raise ValueError("bypass requires a non-empty owner_token")
@@ -112,8 +106,11 @@ def record(entry, path=None, secret_path=None, max_ttl_days=DEFAULT_MAX_TTL_DAYS
         entry["id"] = uuid.uuid4().hex[:12]
     existing = load_bypasses(path)
     entry["prev_hash"] = existing[-1]["entry_hash"] if existing else GENESIS
-    entry["owner_sig"] = _sign(entry, secret)          # signs prev_hash + fields (excludes sig/hash)
-    entry["entry_hash"] = _entry_hash(entry)           # hashes everything incl. owner_sig
+    entry["owner_sig"] = _signing.sign(private_key_path, _sign_payload(entry))
+    if not _signing.verify(_sign_payload(entry), entry["owner_sig"]):
+        raise ValueError("owner key does not match the pinned owner public key: refusing to record "
+                         "an unverifiable bypass entry")
+    entry["entry_hash"] = _entry_hash(entry)
     p = _resolve(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     with open(p, "a", encoding="utf-8") as fh:
@@ -121,32 +118,26 @@ def record(entry, path=None, secret_path=None, max_ttl_days=DEFAULT_MAX_TTL_DAYS
     return entry
 
 
-def verify_signatures(entries, secret_path):
-    secret = load_secret(secret_path)
+def verify_signatures(entries):
+    """Every entry must carry a valid Ed25519 owner_sig under the PINNED owner
+    public key; any failure raises (fail closed)."""
     for i, entry in enumerate(entries, 1):
         sig = entry.get("owner_sig")
-        expected = _sign(entry, secret)
-        ok = (isinstance(sig, str)
-              and hmac.compare_digest(sig.encode("utf-8", "surrogatepass"), expected.encode("ascii")))
-        if not ok:
+        if not _signing.verify(_sign_payload(entry), sig):
             raise ValueError(f"bypass ledger entry {i} has an invalid or missing owner_sig")
 
 
-def check(scope, now_date, path=None, secret_path=None, subject=None):
-    """Return the active bypasses for ``scope``. Fails closed: the owner secret
-    is required on EVERY path that honours a bypass (gate_20261224 finding: a
-    forged hash-chained entry with no owner_sig was accepted when the caller
-    omitted --bypass-secret). An entry that carries a ``tuple_hash`` field only
-    matches when the caller passes that same ``subject`` (narrower owner
-    grants); entries without the field keep the scope-wide meaning."""
+def check(scope, now_date, path=None, subject=None):
+    """Return the active bypasses for ``scope``. Fails closed: every entry is
+    verified against the pinned owner public key on EVERY path that honours a
+    bypass. An entry carrying a ``tuple_hash`` field only matches when the
+    caller passes that same ``subject``; entries without it keep the scope-wide
+    meaning."""
     if not scope or str(scope).strip() == "*":
         raise ValueError("scope must be a concrete scope name, not '*'")
-    if not secret_path:
-        raise ValueError("bypass check requires the owner secret (--owner-secret): "
-                         "an unverified ledger cannot authorise an exception")
     now = _parse_date(now_date, "now_date")
     entries = load_bypasses(path)
-    verify_signatures(entries, secret_path)
+    verify_signatures(entries)
     active = []
     for entry in entries:
         if entry.get("scope") != scope:
@@ -166,7 +157,7 @@ def check(scope, now_date, path=None, secret_path=None, subject=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Bypass / override ledger (signed, hash-chained).")
+    parser = argparse.ArgumentParser(description="Bypass / override ledger (Ed25519-signed, hash-chained).")
     sub = parser.add_subparsers(dest="command", required=True)
     rec = sub.add_parser("record")
     rec.add_argument("--id", default=None)
@@ -177,16 +168,15 @@ def main(argv=None):
     rec.add_argument("--reason", required=True)
     rec.add_argument("--scope", required=True)
     rec.add_argument("--expiry", required=True)
-    rec.add_argument("--owner-secret", required=True)
+    rec.add_argument("--owner-key", required=True,
+                     help="owner Ed25519 private key (outside the repository)")
     rec.add_argument("--max-ttl-days", type=int, default=DEFAULT_MAX_TTL_DAYS)
     rec.add_argument("--path", default=None)
     lst = sub.add_parser("list")
     lst.add_argument("--path", default=None)
-    lst.add_argument("--owner-secret", default=None)
     chk = sub.add_parser("check")
     chk.add_argument("--scope", required=True)
     chk.add_argument("--now-date", required=True)
-    chk.add_argument("--owner-secret", default=None)
     chk.add_argument("--subject", default=None, help="tuple hash for tuple-bound grants")
     chk.add_argument("--path", default=None)
     args = parser.parse_args(argv)
@@ -198,19 +188,16 @@ def main(argv=None):
             }
             if args.tuple_hash:
                 payload["tuple_hash"] = args.tuple_hash
-            entry = record(payload, path=args.path, secret_path=args.owner_secret,
+            entry = record(payload, path=args.path, private_key_path=args.owner_key,
                            max_ttl_days=args.max_ttl_days)
             print(json.dumps(entry, sort_keys=True))
         elif args.command == "list":
-            if not args.owner_secret:
-                raise ValueError("bypass list requires --owner-secret (the ledger is verified before it is shown)")
             entries = load_bypasses(args.path)
-            verify_signatures(entries, args.owner_secret)
+            verify_signatures(entries)
             for entry in entries:
                 print(json.dumps(entry, sort_keys=True))
         elif args.command == "check":
-            for entry in check(args.scope, args.now_date, path=args.path,
-                               secret_path=args.owner_secret, subject=args.subject):
+            for entry in check(args.scope, args.now_date, path=args.path, subject=args.subject):
                 print(json.dumps(entry, sort_keys=True))
     except ValueError as exc:
         print(f"ERROR: {exc}")
