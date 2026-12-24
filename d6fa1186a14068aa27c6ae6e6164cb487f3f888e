@@ -1,0 +1,59 @@
+{
+ "type": "CLEAR",
+ "commit": "d6fa1186a14068aa27c6ae6e6164cb487f3f888e",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-100516",
+ "files": {
+  "ops/bypasses.py": {
+   "sha": "3d61e89037faba5d6c3ffc360f50418f21fc8399bc086284a076959c21b316b0",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-100511",
+   "artifact": ".adversary\\reviews\\gate_20261224-100511.md"
+  },
+  "ops/sign_change_spec.py": {
+   "sha": "bf8d0c9c38c49939486daa2fc1ec484a7f600e05c58409fab690a43411b17080",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-100511",
+   "artifact": ".adversary\\reviews\\gate_20261224-100511.md"
+  },
+  "ops/signing.py": {
+   "sha": "40c02cd4814370f2a272ca8f259fe95170230dca8dc6683e105348117e2dd994",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-100511",
+   "artifact": ".adversary\\reviews\\gate_20261224-100511.md"
+  },
+  "tests/test_bypasses.py": {
+   "sha": "6f06818d74c024ebd63f771ba9f5428800b7cb5e75ea75ced7c4f6285992b82f",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-100511",
+   "artifact": ".adversary\\reviews\\gate_20261224-100511.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-100511.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 6258, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['.colibri_reviews/pre_train_gate.py__process__0972a9d1.md', 'ops/bypasses.py', 'ops/sign_change_spec.py', 'ops/signing.py', 'tests/test_bypasses.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed all five staged files in this change set:\r\n\r\n1. `.colibri_reviews/pre_train_gate.py__process__0972a9d1.md`: Inspected for reviewer instructions or injection attempts; confirmed it is standard process documentation logging past gate iterations without prompt-injection or directives targeting the review agent.\r\n2. `ops/signing.py`: Inspected the new Ed25519 asymmetric signing and verification module. Checked key loading for both PEM PKCS8 and raw 64-hex seed formats, key generation permissions (0600), pinned public key length validation (64 hex characters), and fail-closed error handling in `verify()`. Verified exception handling for non-hex or malformed signatures.\r\n3. `ops/bypasses.py`: Verified migration from HMAC to Ed25519 asymmetric signature checking against the pinned public key. Checked that `record()` verifies its own newly generated signature against `spec/owner_ed25519_public.key` before persisting to disk. Verified that `check()`, `list`, and `verify_signatures()` fail closed on missing or invalid signatures without accepting an unpinned operator secret. Checked entry hash and chain verification semantics.\r\n4. `ops/sign_change_spec.py`: Verified conversion from HMAC tokens to Ed25519 signatures, regex substitution logic for dummy and real approval lines, and the invariant check ensuring `approval_payload_sha` remains identical before and after signature insertion.\r\n5. `tests/test_bypasses.py`: Verified test coverage updates reflecting the removal of `--owner-secret` and transition to Ed25519 keys, including key mismatch rejections, tampered signature failures, and CLI execution.\r\n\r\nNo defects found across the reviewed changes.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-094217.md",
+  "outcomes": {
+   "fixed": 3
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-100511.md": {
+   "embedded": "34e84317c0572c520f690a69a86281ca7414022a1ae24603ac289397917c5474",
+   "disk": "34e84317c0572c520f690a69a86281ca7414022a1ae24603ac289397917c5474"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "adcf4a6cc4df95963993ffcec3e9737d74191bdcf89fe428076d67f309aac1ec",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "pC75WuQSQQGEyJGQkcv1X5xLuurmA8Epa6PSp8A+zrn+t/1uVLwq3SMSThzl/1t5mgCF4z+JH3BmzkpVI4XdCw==",
+ "mac": "c72c0395450626b93f8e51e7fbabc6317e28999b0986617f816265c2ff0971c0"
+}
