@@ -23,7 +23,7 @@
   "top-k": "20",
   "top-p": "0.95",
   "min-p": "0.0",
-  "presence-penalty": "1.5",
+  "presence-penalty": "0.5",
   "repeat-penalty": "1.0",
   "temp": "1.0",
   "spec-type": "draft-dflash2",
@@ -69,7 +69,7 @@
   "--min-p",
   "0.0",
   "--presence-penalty",
-  "1.5",
+  "0.5",
   "--repeat-penalty",
   "1.0",
   "--temp",
@@ -80,8 +80,8 @@
  "llama_cpp_version": "version: 1.2.0-dev (build 13656, commit 0b144e87c)\nbuilt with Clang 22.1.8 for Windows x86_64",
  "measurement": {
   "completion_tokens": 1024,
-  "elapsed_s": 4.97,
-  "tok_s": 206.05
+  "elapsed_s": 4.617,
+  "tok_s": 221.78
  },
  "pass": true
 }

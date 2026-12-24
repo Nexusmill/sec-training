@@ -7,21 +7,80 @@
   "n_max": 7,
   "p_min": 0
  },
- "sampler": "preset sampler settings (temp 1.0, top-k 20, top-p 0.95, min-p 0.0, presence-penalty 1.5, repeat-penalty 1.0)",
+ "configs": {
+  "presence_penalty_0.5 (current shipped)": {
+   "runs": [
+    221.78,
+    217.89,
+    226.73
+   ],
+   "median": 221.78,
+   "pass": true
+  },
+  "presence_penalty_1.5 (previous shipped)": {
+   "runs": [
+    206.05,
+    199.33,
+    199.07
+   ],
+   "median": 199.33,
+   "pass": false
+  }
+ },
  "runs": [
   {
-   "artifact": "serving_gate_v1_r1.json",
+   "artifact": "serving_gate_v1.json",
+   "label": "shipped record = first presence-0.5 run",
    "preset": "qwen35-4b-cyber-v1",
-   "models_ini": "C:\\Users\\User\\AppData\\Local\\LlamaForge\\models.ini",
+   "tok_s": 221.78,
+   "presence_penalty": "0.5",
+   "pass": true,
+   "reasons": []
+  },
+  {
+   "artifact": "serving_gate_v1_pp05_r2.json",
+   "label": null,
+   "preset": "qwen35-4b-cyber-v1",
+   "tok_s": 217.89,
+   "presence_penalty": "0.5",
+   "pass": true,
+   "reasons": []
+  },
+  {
+   "artifact": "serving_gate_v1_pp05_r3.json",
+   "label": null,
+   "preset": "qwen35-4b-cyber-v1",
+   "tok_s": 226.73,
+   "presence_penalty": "0.5",
+   "pass": true,
+   "reasons": []
+  },
+  {
+   "artifact": "serving_gate_v1_dflash_pp05.json",
+   "label": null,
+   "preset": "qwen35-4b-cyber-v1-dflash",
+   "tok_s": 196.27,
+   "presence_penalty": "0.5",
+   "pass": false,
+   "reasons": [
+    "tok/s 196.27 < 200.0"
+   ]
+  },
+  {
+   "artifact": "serving_gate_v1_r1.json",
+   "label": null,
+   "preset": "qwen35-4b-cyber-v1",
    "tok_s": 206.05,
+   "presence_penalty": "1.5",
    "pass": true,
    "reasons": []
   },
   {
    "artifact": "serving_gate_v1_r2.json",
+   "label": null,
    "preset": "qwen35-4b-cyber-v1",
-   "models_ini": "C:\\Users\\User\\AppData\\Local\\LlamaForge\\models.ini",
    "tok_s": 199.33,
+   "presence_penalty": "1.5",
    "pass": false,
    "reasons": [
     "tok/s 199.33 < 200.0"
@@ -29,9 +88,10 @@
   },
   {
    "artifact": "serving_gate_v1_r3.json",
+   "label": null,
    "preset": "qwen35-4b-cyber-v1",
-   "models_ini": "C:\\Users\\User\\AppData\\Local\\LlamaForge\\models.ini",
    "tok_s": 199.07,
+   "presence_penalty": "1.5",
    "pass": false,
    "reasons": [
     "tok/s 199.07 < 200.0"
@@ -39,21 +99,16 @@
   },
   {
    "artifact": "serving_gate_v1_dflash.json",
+   "label": null,
    "preset": "qwen35-4b-cyber-v1-dflash",
-   "models_ini": "configs/models_dflash.ini",
    "tok_s": 195.54,
+   "presence_penalty": "1.5",
    "pass": false,
    "reasons": [
     "tok/s 195.54 < 200.0"
    ]
   }
  ],
- "shipped_preset_tok_s": [
-  206.05,
-  199.33,
-  199.07
- ],
- "shipped_preset_median_tok_s": 199.33,
  "verdict": "PASS",
- "note": "Switched the shipped preset from DFlash1 (draft-dflash, qwen35-4b-dflash-Q8_0) to DFlash2 (draft-dflash2, oneiron-dev Qwen3.5-4B-DFlash2-GGUF Q4_K_M-d2t98k-Q4_0, n_max 7, p_min 0) after the owner's order to get a better draft first. Measured at the preset's own sampler settings: ~199-206 tok/s (median 199.3; 1 of 3 runs >= 200), vs DFlash1 ~153-192 in the same window. Sweep evidence (temp 1.0, cyber target): DFlash2 + full shipped sampler 182.8 (acceptance 17%); DFlash2 + greedy 274.9 (26%); DFlash2 + temp 1.0 without presence-penalty 244.7 (19%); DFlash1 same window 153.1 (14%). Presence-penalty 1.5 is the remaining limiter on both acceptance and tok/s."
+ "note": "serving_gate_v1.json IS the first presence-penalty 0.5 run (221.78); the other two distinct 0.5 runs are serving_gate_v1_pp05_r2.json (217.89) and serving_gate_v1_pp05_r3.json (226.73) - three distinct measurements, median 221.78. The previous shipped record at presence-penalty 1.5 (206.05) is kept unchanged as serving_gate_v1_r1.json, with its failing repeats r2/r3 (199.33/199.07) and the 1.5 dflash run (195.54). Owner ruling 2026-12-24: lower the presence penalty if a lower value affects the agent negligably; dev-pool A/B (48 items, temp 1.0, DFlash2): 27/48 at 1.5, 27/48 at 0.5, 28/48 at 0.0 (212.7/231.5/261.5 tok/s)."
 }
