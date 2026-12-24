@@ -1,0 +1,28 @@
+{
+  "dataset_path": "E:\\sec-training\\dataset_v2\\train.jsonl",
+  "sha256": "c66cafb63fa198031ed5317287c744c443dfcf063f7a90c40c9d742ebd03ec26",
+  "rows": 208,
+  "strata": {
+    "A": 20,
+    "B": 30,
+    "C": 20,
+    "D": 28,
+    "E": 15,
+    "F": 53,
+    "G": 32,
+    "H": 10
+  },
+  "sources": {
+    "null": 208
+  },
+  "char_stats": {
+    "min": 48,
+    "median": 197.0,
+    "max": 644,
+    "total": 51697
+  },
+  "row_manifest_count": 208,
+  "generator": "unknown - synthetic seed set (earlier program session), CC0",
+  "row_manifest_path": "C:\\Users\\User\\source\\repos\\sec-training\\manifests\\dataset_v2.json.rows.jsonl",
+  "row_manifest_sha256": "8eadb79c7b4d706d4265eea1cc884ecb6fa2f0c7d66a80d263e1a83733d83ed1"
+}

@@ -1,0 +1,51 @@
+{
+  "dataset": "E:\\sec-training\\dataset_v3b\\train.jsonl",
+  "model": "unsloth/Qwen3.5-4B",
+  "endpoint": "http://127.0.0.1:8098",
+  "server_model": "x",
+  "requested_samples": 5,
+  "n_samples": 5,
+  "status": "pass",
+  "results": [
+    {
+      "index": 0,
+      "stratum": "B",
+      "source": "attack-stix",
+      "raw_equal": true,
+      "normalized_equal": true,
+      "first_diff": null
+    },
+    {
+      "index": 289,
+      "stratum": "C",
+      "source": "nuclei-templates",
+      "raw_equal": true,
+      "normalized_equal": true,
+      "first_diff": null
+    },
+    {
+      "index": 578,
+      "stratum": "G",
+      "source": "synthetic-v2",
+      "raw_equal": true,
+      "normalized_equal": true,
+      "first_diff": null
+    },
+    {
+      "index": 868,
+      "stratum": "C",
+      "source": "nuclei-templates",
+      "raw_equal": true,
+      "normalized_equal": true,
+      "first_diff": null
+    },
+    {
+      "index": 1157,
+      "stratum": "B",
+      "source": "attack-stix",
+      "raw_equal": true,
+      "normalized_equal": true,
+      "first_diff": null
+    }
+  ]
+}

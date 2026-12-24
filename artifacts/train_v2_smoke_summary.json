@@ -1,0 +1,35 @@
+{
+ "train": "E:\\sec-training\\dataset_v3b\\train_split.jsonl",
+ "holdout": "E:\\sec-training\\dataset_v3b\\holdout.jsonl",
+ "model": "unsloth/Qwen3.5-4B",
+ "train_examples": 1044,
+ "holdout_examples": 114,
+ "steps": 10,
+ "total_steps": 10,
+ "epochs": 2,
+ "batch": 4,
+ "maxlen": 2048,
+ "lr": 0.0001,
+ "min_lr_ratio": 0.1,
+ "seed": 51,
+ "train_loss_first": 2.148662567138672,
+ "train_loss_last": 1.9985502362251282,
+ "mean_train_loss": 1.9985502362251282,
+ "eval_history": [
+  {
+   "step": 5,
+   "eval_loss": 1.9032097309827805,
+   "train_loss": 2.0662749767303468,
+   "lr": 6.281416799501188e-05
+  },
+  {
+   "step": 10,
+   "eval_loss": 1.8369023948907852,
+   "train_loss": 1.9308254957199096,
+   "lr": 1e-05
+  }
+ ],
+ "best_eval_loss": 1.8369023948907852,
+ "stopped_early": false,
+ "elapsed_s": 24.6
+}

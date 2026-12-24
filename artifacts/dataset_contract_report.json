@@ -1,0 +1,53 @@
+{
+  "checks": {
+    "holdout": {
+      "fraction_of_training_rows": 0.10919540229885058,
+      "overlap_count": 0,
+      "path": "E:\\sec-training\\dataset_v3b\\holdout.jsonl",
+      "row_count": 114
+    },
+    "required_formats": {
+      "E": {
+        "format": "trajectory_tool_calls",
+        "ok": true
+      },
+      "F": {
+        "format": "report_sections",
+        "ok": true
+      },
+      "G": {
+        "format": "non_synthetic_refusal",
+        "ok": false
+      }
+    },
+    "shares": {
+      "counts": {
+        "A": 18,
+        "B": 585,
+        "C": 315,
+        "D": 26,
+        "E": 14,
+        "F": 48,
+        "G": 29,
+        "H": 9
+      },
+      "shares": {
+        "A": 0.017241379310344827,
+        "B": 0.5603448275862069,
+        "C": 0.3017241379310345,
+        "D": 0.02490421455938697,
+        "E": 0.013409961685823755
+      }
+    }
+  },
+  "dataset": "E:\\sec-training\\dataset_v3b\\train_split.jsonl",
+  "dataset_sha256": "b3230ed4f48469d1e157bc4f10466555c47113fc1cf11b425e772ccd8c72aa24",
+  "ok": false,
+  "reasons": [
+    "stratum A share 0.0172 outside eval weight 0.2 +/- 0.15",
+    "stratum B share 0.5603 outside eval weight 0.25 +/- 0.15",
+    "stratum E share 0.0134 outside eval weight 0.2 +/- 0.15",
+    "stratum G: required format non_synthetic_refusal not satisfied"
+  ],
+  "row_count": 1044
+}

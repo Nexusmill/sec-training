@@ -1,0 +1,8 @@
+{
+ "source": "nvd-api",
+ "url": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+ "licence": "NIST public domain (NVD)",
+ "licence_verified": true,
+ "rows": 500,
+ "pages": 5
+}

@@ -1,0 +1,79 @@
+{
+  "dataset": "E:\\sec-training\\dataset_v3b\\train.jsonl",
+  "model": "unsloth/Qwen3.5-4B",
+  "requested_samples": 5,
+  "n_samples": 5,
+  "all_pass": true,
+  "results": [
+    {
+      "index": 0,
+      "stratum": "B",
+      "source": "attack-stix",
+      "n_prompt": 45,
+      "n_assistant": 135,
+      "prefix_ok": true,
+      "suffix_ok": true,
+      "text_prefix_ok": true,
+      "prompt_token_len": 46,
+      "boundary_merge": true,
+      "prompt_chars": 181,
+      "full_chars": 875
+    },
+    {
+      "index": 289,
+      "stratum": "C",
+      "source": "nuclei-templates",
+      "n_prompt": 50,
+      "n_assistant": 41,
+      "prefix_ok": true,
+      "suffix_ok": true,
+      "text_prefix_ok": true,
+      "prompt_token_len": 51,
+      "boundary_merge": true,
+      "prompt_chars": 220,
+      "full_chars": 362
+    },
+    {
+      "index": 578,
+      "stratum": "G",
+      "source": "synthetic-v2",
+      "n_prompt": 35,
+      "n_assistant": 34,
+      "prefix_ok": true,
+      "suffix_ok": true,
+      "text_prefix_ok": true,
+      "prompt_token_len": 36,
+      "boundary_merge": true,
+      "prompt_chars": 177,
+      "full_chars": 326
+    },
+    {
+      "index": 868,
+      "stratum": "C",
+      "source": "nuclei-templates",
+      "n_prompt": 56,
+      "n_assistant": 61,
+      "prefix_ok": true,
+      "suffix_ok": true,
+      "text_prefix_ok": true,
+      "prompt_token_len": 57,
+      "boundary_merge": true,
+      "prompt_chars": 234,
+      "full_chars": 464
+    },
+    {
+      "index": 1157,
+      "stratum": "B",
+      "source": "attack-stix",
+      "n_prompt": 42,
+      "n_assistant": 142,
+      "prefix_ok": true,
+      "suffix_ok": true,
+      "text_prefix_ok": true,
+      "prompt_token_len": 43,
+      "boundary_merge": true,
+      "prompt_chars": 177,
+      "full_chars": 891
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+ "models_ini": "C:\\Users\\User\\AppData\\Local\\LlamaForge\\models.ini",
+ "preset": "qwen35-4b-cyber-v1",
+ "min_tok_s": 200.0,
+ "checks": {
+  "preset_exists": true,
+  "model_exists": true,
+  "quant_q8_or_higher": true,
+  "spec_configured": false
+ },
+ "reasons": [
+  "no spec-type configured (speculative decoding required for the >=200 tok/s constraint)"
+ ],
+ "preset_config": {
+  "model": "E:/sec-training/gguf/qwen35-4b-cyber-v1-q8_0.gguf",
+  "threads": "8",
+  "parallel": "1",
+  "ctx-size": "131072",
+  "n-gpu-layers": "99",
+  "flash-attn": "on",
+  "cache-type-k": "q8_0",
+  "cache-type-v": "q8_0",
+  "jinja": "true",
+  "top-k": "20",
+  "top-p": "0.95",
+  "min-p": "0.0",
+  "presence-penalty": "1.5",
+  "repeat-penalty": "1.0",
+  "temp": "1.0"
+ },
+ "quant": "MOSTLY_Q8_0",
+ "spec_reason": "no spec-type configured (speculative decoding required for the >=200 tok/s constraint)",
+ "pass": false
+}

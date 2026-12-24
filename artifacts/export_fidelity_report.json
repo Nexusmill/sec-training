@@ -1,0 +1,41 @@
+{
+ "bf16": {
+  "path": "E:\\sec-training\\gguf\\qwen35-4b-cyber-v1-bf16.gguf",
+  "sha256": "274c015fb2eaf5df8a4bada8fc79c5eb55492c79a879f8ae253063e10a7dd3c5"
+ },
+ "q8": {
+  "path": "E:\\sec-training\\gguf\\qwen35-4b-cyber-v1-q8_0.gguf",
+  "sha256": "bfd41ea5103b51c6cfbfd7682d363fdeca46df1855d82bb3d324d61a5050c0b8"
+ },
+ "text_file": "C:\\Users\\User\\source\\repos\\sec-training\\spec\\fidelity_text.txt",
+ "engine_dir": "C:\\Users\\User\\AppData\\Local\\LlamaForge\\engines\\llama.cpp\\b13656-cuda-13.5",
+ "checks": {
+  "files_exist": true,
+  "perplexity": true,
+  "smoke": true
+ },
+ "reasons": [],
+ "ppl_bf16": {
+  "rc": 0,
+  "ppl": 5.2971,
+  "tail": "1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.03.884.969 I perplexity: tokenizing the input ..\n0.03.887.432 I perplexity: tokenization took 2.458 ms\n0.03.887.448 I perplexity: calculating perplexity over 2 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.05.710.557 I perplexity: 1.82 seconds per pass - ETA 0.05.728.837 I Final estimate: PPL = 5.2971 +/- 0.54067\n"
+ },
+ "ppl_q8": {
+  "rc": 0,
+  "ppl": 5.3312,
+  "tail": "1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | \n0.02.121.394 I perplexity: tokenizing the input ..\n0.02.123.804 I perplexity: tokenization took 2.406 ms\n0.02.123.812 I perplexity: calculating perplexity over 2 chunks, n_ctx=512, batch_size=2048, n_seq=4\n0.02.355.154 I perplexity: 0.23 seconds per pass - ETA 0.02.377.465 I Final estimate: PPL = 5.3312 +/- 0.54397\n"
+ },
+ "ppl_delta": 0.006437484661418432,
+ "smoke_bf16": {
+  "rc": 0,
+  "text": "<think>\n\n</think>\n\nA buffer overflow occurs when a program writes more data into a buffer than it can hold, overwriting adjacent memory and potentially executing arbitrary code",
+  "tail": "2.088 I common_perf_print: unaccounted time =       0.42 ms /   0.1 %      (total - sampling - prompt eval - eval) / (total)\n0.03.912.089 I common_perf_print:    graphs reused =         30\n0.03.912.089 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)\n"
+ },
+ "smoke_q8": {
+  "rc": 0,
+  "text": "<think>\n\n</think>\n\nA buffer overflow occurs when a program writes more data into a buffer than it can hold, overwriting adjacent memory and potentially executing arbitrary code",
+  "tail": "0.513 I common_perf_print: unaccounted time =       0.38 ms /   0.2 %      (total - sampling - prompt eval - eval) / (total)\n0.02.370.513 I common_perf_print:    graphs reused =         30\n0.02.370.514 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)\n"
+ },
+ "smoke_similarity": 1.0,
+ "pass": true
+}

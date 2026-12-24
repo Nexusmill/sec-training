@@ -1,0 +1,149 @@
+{
+  "counts": {
+    "exact": 16,
+    "identifier": 0,
+    "needle": 0,
+    "ngram": 1
+  },
+  "dataset": "E:\\sec-training\\dataset_v3b\\train.jsonl",
+  "dataset_sha": "220c8cfd37d985f21a67decf3e1c9a8f13c3a897d15a9f9d621be1cf80cd4543",
+  "dataset_sha256": "220c8cfd37d985f21a67decf3e1c9a8f13c3a897d15a9f9d621be1cf80cd4543",
+  "errors": [],
+  "hits": [
+    {
+      "dataset_row": 151,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 154,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-g-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 162,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-05",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 224,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 294,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 503,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 558,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-g-03",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 619,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-g-02",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 621,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 748,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-g-01",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 763,
+      "kind": "ngram",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-f-03",
+      "score": 0.905263
+    },
+    {
+      "dataset_row": 792,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-g-06",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 847,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-g-05",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 900,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 958,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-01",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 1019,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-f-04",
+      "score": 1.0
+    },
+    {
+      "dataset_row": 1133,
+      "kind": "exact",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-01",
+      "score": 1.0
+    }
+  ],
+  "minhash_threshold": 0.8,
+  "ngram": 5,
+  "ngram_threshold": 0.8,
+  "ok": false,
+  "pools": [
+    {
+      "item_count": 48,
+      "path": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "sha256": "e5a8bd7852bb64659bf9af10a3e9c4a1c5055387d10afcf055a42846cabe1faf"
+    },
+    {
+      "item_count": 80,
+      "path": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "sha256": "c4cf937d3c3107d0281c2e0b067d7c352135a9725813f98313f4acdc9b6cb78b"
+    }
+  ]
+}

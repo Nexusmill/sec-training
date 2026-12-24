@@ -1,0 +1,8 @@
+{
+ "source": "nuclei-templates",
+ "url": "https://codeload.github.com/projectdiscovery/nuclei-templates/tar.gz/refs/heads/main",
+ "licence": "MIT",
+ "licence_verified": true,
+ "rows": 900,
+ "artifact_sha256": "ff4c88e24108bfa84799cd02689e8b78cb0c902366213db5c147fe43c3950f2a"
+}
