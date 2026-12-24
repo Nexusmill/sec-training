@@ -1,37 +1,51 @@
 #!/usr/bin/env python3
 """train_qwen35_v2 - Qwen3.5-4B LoRA training with holdout eval loss, early-stop
-(forgetting abort) and a cosine LR schedule.
+(forgetting abort), cosine LR schedule, and the pre-train gate wired IN-PROCESS.
 
-Differences from train_qwen35_v1.py (the rejected run):
-  * trains on the TRAIN split only and evaluates on the disjoint HOLDOUT split
-    (split_holdout.py output) every --eval-every steps;
-  * eval loss is the forgetting detector: if eval loss rises for --patience
-    consecutive evaluations the run stops early and reports stopped_early=true;
-  * cosine LR schedule (--lr -> --lr * --min-lr-ratio) instead of a constant LR;
-  * writes a JSON summary (losses, eval history, steps, stopped_early) next to
-    the log, so the run leaves a checkable artifact.
+Round-2 hardening (gate_20261224):
+  * the pre-train gate runs BEFORE the model loads; DENY exits non-zero;
+  * --train / --holdout / --base-model are REQUIRED (no default dataset_v3b);
+  * a PENDING registry entry is recorded on ALLOW;
+  * the best-eval adapter is what gets saved/merged (restore on early stop);
+  * a merge failure returns non-zero (unless --no-merge);
+  * examples with no trainable label are rejected;
+  * the summary records dataset/holdout/script/mask-report sha256 + tuple_hash.
 
 Run under the Unsloth interpreter:
   E:\\Unsloth\\studio\\unsloth_studio\\Scripts\\python.exe scripts/train_qwen35_v2.py ...
 """
 import argparse
+import hashlib
 import json
-import math
 import pathlib
 import random
+import sys
 import time
+from datetime import date
 
-import torch
-from unsloth import FastLanguageModel
+HERE = pathlib.Path(__file__).resolve().parent
+REPO_ROOT = HERE.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+sys.path.insert(0, str(HERE))
 
-DEFAULT_TRAIN = r"E:\sec-training\dataset_v3b\train_split.jsonl"
-DEFAULT_HOLDOUT = r"E:\sec-training\dataset_v3b\holdout.jsonl"
+import train_helpers  # noqa: E402
+from ops import pre_train_gate, registry  # noqa: E402
+
 MODEL = "unsloth/Qwen3.5-4B"
+
+
+def file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def build_examples(tok, rows, maxlen):
     examples = []
-    for r in rows:
+    for idx, r in enumerate(rows):
         msgs = r["messages"]
         full = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False)
         prompt = tok.apply_chat_template(msgs[:1], tokenize=False, add_generation_prompt=True)
@@ -46,11 +60,14 @@ def build_examples(tok, rows, maxlen):
         labels = list(full_ids)
         for i in range(min(n_prompt, len(labels))):
             labels[i] = -100
-        examples.append({"input_ids": full_ids[:maxlen], "labels": labels[:maxlen]})
+        labels = labels[:maxlen]
+        train_helpers.assert_labels_not_all_masked(labels, index=idx)
+        examples.append({"input_ids": full_ids[:maxlen], "labels": labels})
     return examples
 
 
 def collate(batch, pad_id):
+    import torch
     L = max(len(x["input_ids"]) for x in batch)
     ids = torch.full((len(batch), L), pad_id, dtype=torch.long)
     lab = torch.full((len(batch), L), -100, dtype=torch.long)
@@ -64,6 +81,7 @@ def collate(batch, pad_id):
 
 
 def eval_loss(model, examples, pad_id, batch_size):
+    import torch
     model.eval()
     total, n = 0.0, 0
     with torch.no_grad():
@@ -76,18 +94,42 @@ def eval_loss(model, examples, pad_id, batch_size):
     return total / max(1, n)
 
 
-def lr_for_step(base_lr, step, total_steps, min_ratio):
-    if total_steps <= 1:
-        return base_lr
-    frac = min(1.0, step / (total_steps - 1))
-    cos = 0.5 * (1.0 + math.cos(math.pi * frac))
-    return base_lr * (min_ratio + (1.0 - min_ratio) * cos)
+def _gate_args(args):
+    return argparse.Namespace(
+        base_model=args.base_model, base_sha=args.base_sha, dataset=args.train,
+        holdout=args.holdout, script=args.script, hyperparams=args.hyperparams,
+        serving=args.serving, preset=args.preset, registry=args.registry,
+        change_spec=args.change_spec, decontamination_report=args.decontamination_report,
+        dev_pool=args.dev_pool, test_pool=args.test_pool,
+        contract_config=args.contract_config, battery_config=args.battery_config,
+        bypasses=args.bypasses, bypass_secret=args.bypass_secret,
+        template_mask_report=args.template_mask_report,
+        render_parity_report=args.render_parity_report)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--train", default=DEFAULT_TRAIN)
-    ap.add_argument("--holdout", default=DEFAULT_HOLDOUT)
+    ap.add_argument("--base-model", required=True, help="base model file/dir (hash verified by the gate)")
+    ap.add_argument("--base-sha", default=None)
+    ap.add_argument("--train", required=True, help="training split jsonl (NO default)")
+    ap.add_argument("--holdout", required=True, help="holdout split jsonl (eval loss)")
+    ap.add_argument("--script", default=str(pathlib.Path(__file__).resolve()))
+    ap.add_argument("--hyperparams", required=True, help="JSON string or path of the hyperparameters")
+    ap.add_argument("--serving", required=True, help="models.ini (with --preset) or serving JSON")
+    ap.add_argument("--preset", default=None)
+    ap.add_argument("--registry", default=str(REPO_ROOT / "experiments" / "registry.jsonl"))
+    ap.add_argument("--change-spec", default=None)
+    ap.add_argument("--decontamination-report", required=True)
+    ap.add_argument("--dev-pool", required=True)
+    ap.add_argument("--test-pool", required=True)
+    ap.add_argument("--contract-config", default=None)
+    ap.add_argument("--battery-config", default=None)
+    ap.add_argument("--bypasses", default=None)
+    ap.add_argument("--bypass-secret", default=None)
+    ap.add_argument("--template-mask-report", required=True,
+                    help="template-mask report bound to --train (checked by the gate)")
+    ap.add_argument("--render-parity-report", required=True,
+                    help="render-parity report bound to --train (checked by the gate)")
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--out-dir", default=r"E:\sec-training\adapter_qwen35_v2")
     ap.add_argument("--merged", default=r"E:\sec-training\merged_qwen35_v2")
@@ -105,6 +147,14 @@ def main(argv=None):
     ap.add_argument("--no-merge", action="store_true")
     args = ap.parse_args(argv)
 
+    # ---- pre-train gate (in-process, BEFORE any model load) ----
+    allowed, gate_report = pre_train_gate.evaluate(_gate_args(args))
+    if not allowed:
+        print("PRETRAIN GATE DENY: " + str(gate_report.get("reason")), flush=True)
+        return 1
+    tuple_hash = gate_report["tuple_hash"]
+    change_spec_sha = (gate_report.get("checks") or {}).get("change_spec_sha256") or ""
+
     out_dir = pathlib.Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     log_path = pathlib.Path(args.log)
@@ -115,12 +165,36 @@ def main(argv=None):
             f.write(line + "\n")
         print(line, flush=True)
 
+    log("PRETRAIN GATE ALLOW tuple=%s" % tuple_hash)
+    # record a PENDING registry entry on start
+    try:
+        registry.record({
+            "date": date.today().isoformat(), "tuple_hash": tuple_hash,
+            "base_sha": gate_report["checks"]["base_sha"],
+            "dataset_sha": gate_report["checks"]["dataset_sha"],
+            "script_sha": gate_report["checks"]["script_sha"],
+            "hyperparams": gate_report["checks"]["hyperparams"],
+            "hyperparams_hash": gate_report["checks"]["hyperparams_hash"],
+            "serving_hash": gate_report["checks"]["serving_hash"],
+            "verdict": "PENDING", "verdict_path": "",
+            "change_spec": args.change_spec or "", "change_spec_sha256": change_spec_sha,
+            "note": "training started",
+        }, args.registry)
+        log("registry PENDING entry recorded")
+    except Exception as exc:  # fail closed: no registry record, no training
+        log("REGISTRY RECORD ERR %r" % (exc,))
+        return 1
+
+    import torch
+    from unsloth import FastLanguageModel
+
     torch.manual_seed(args.seed)
     random.seed(args.seed)
     train_rows = [json.loads(l) for l in open(args.train, encoding="utf-8") if l.strip()]
     hold_rows = [json.loads(l) for l in open(args.holdout, encoding="utf-8") if l.strip()]
     if not train_rows or not hold_rows:
-        raise SystemExit("train and holdout splits must both be non-empty")
+        log("train and holdout splits must both be non-empty")
+        return 1
 
     model, tok = FastLanguageModel.from_pretrained(
         model_name=args.model, max_seq_length=args.maxlen, dtype=torch.bfloat16,
@@ -138,6 +212,7 @@ def main(argv=None):
 
     examples = build_examples(tok, train_rows, args.maxlen)
     eval_examples = build_examples(tok, hold_rows, args.maxlen)
+    import math
     steps_per_epoch = math.ceil(len(examples) / args.batch)
     total_steps = steps_per_epoch * args.epochs
     if args.max_steps:
@@ -154,7 +229,9 @@ def main(argv=None):
     losses = []
     eval_history = []
     best_eval = None
-    worse = 0
+    best_saved = False
+    best_step = None
+    tracker = train_helpers.EarlyStopTracker(args.patience)
     stopped_early = False
     cur_lr = args.lr
     for ep in range(args.epochs):
@@ -163,7 +240,7 @@ def main(argv=None):
         for i in range(0, len(order), args.batch):
             if step >= total_steps:
                 break
-            cur_lr = lr_for_step(args.lr, step, total_steps, args.min_lr_ratio)
+            cur_lr = train_helpers.lr_for_step(args.lr, step, total_steps, args.min_lr_ratio)
             for g in opt.param_groups:
                 g["lr"] = cur_lr
             batch = [examples[j] for j in order[i:i + args.batch]]
@@ -177,19 +254,40 @@ def main(argv=None):
             step += 1
             if args.eval_every and step % args.eval_every == 0:
                 ev = eval_loss(model, eval_examples, tok.pad_token_id, args.eval_batch)
-                eval_history.append({"step": step, "eval_loss": ev, "train_loss": sum(losses[-args.eval_every:]) / len(losses[-args.eval_every:]), "lr": cur_lr})
-                log("step %d train %.4f eval %.4f lr %.3g elapsed %.0fs" % (step, eval_history[-1]["train_loss"], ev, cur_lr, time.time() - t0))
-                if best_eval is not None and ev > best_eval:
-                    worse += 1
-                    if worse >= args.patience:
-                        stopped_early = True
-                        log("EARLY STOP (forgetting abort): eval loss rose %d consecutive evals (best %.4f, now %.4f)" % (worse, best_eval, ev))
-                        break
-                else:
-                    best_eval = ev if best_eval is None else min(best_eval, ev)
-                    worse = 0
+                improved, stop_now = tracker.update(ev)
+                best_eval = tracker.best
+                eval_history.append({"step": step, "eval_loss": ev,
+                                     "train_loss": sum(losses[-args.eval_every:]) / len(losses[-args.eval_every:]),
+                                     "lr": cur_lr, "best": improved})
+                log("step %d train %.4f eval %.4f lr %.3g elapsed %.0fs%s"
+                    % (step, eval_history[-1]["train_loss"], ev, cur_lr, time.time() - t0,
+                       " (best)" if improved else ""))
+                if improved:
+                    model.save_pretrained(str(out_dir))   # out_dir always holds the best adapter
+                    best_saved = True
+                    best_step = step
+                    log("best adapter saved at step %d (eval %.4f)" % (step, ev))
+                if stop_now:
+                    stopped_early = True
+                    log("EARLY STOP (forgetting abort): eval loss rose %d consecutive evals (best %.4f, now %.4f)"
+                        % (tracker.worse, best_eval, ev))
+                    break
         if stopped_early or step >= total_steps:
             break
+
+    # restore the best adapter weights whenever training advanced past the last
+    # saved best eval (not only when the last eval was non-improving): steps
+    # after the final eval would otherwise be merged as an unevaluated checkpoint
+    if tracker.needs_restore(step <= (best_step or 0), best_saved):
+        try:
+            from peft import set_peft_model_state_dict
+            from safetensors.torch import load_file
+            state = load_file(str(out_dir / "adapter_model.safetensors"))
+            set_peft_model_state_dict(model, state)
+            log("restored best adapter weights from %s before merge" % out_dir)
+        except Exception as exc:
+            log("BEST ADAPTER RESTORE ERR %r" % (exc,))
+            return 1
 
     summary = {
         "train": args.train, "holdout": args.holdout, "model": args.model,
@@ -201,9 +299,18 @@ def main(argv=None):
         "mean_train_loss": sum(losses) / len(losses) if losses else None,
         "eval_history": eval_history, "best_eval_loss": best_eval,
         "stopped_early": stopped_early, "elapsed_s": round(time.time() - t0, 1),
+        "tuple_hash": tuple_hash,
+        "dataset_sha256": file_sha256(args.train),
+        "holdout_sha256": file_sha256(args.holdout),
+        "script_sha256": file_sha256(pathlib.Path(__file__).resolve()),
+        "template_mask_report_sha256": (file_sha256(args.template_mask_report)
+                                        if args.template_mask_report and pathlib.Path(args.template_mask_report).is_file()
+                                        else None),
     }
     log("summary " + json.dumps(summary))
-    model.save_pretrained(str(out_dir))
+    (out_dir / "train_summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
+    if not best_saved:
+        model.save_pretrained(str(out_dir))
     log("adapter saved " + str(out_dir))
     if not args.no_merge:
         try:
@@ -211,7 +318,8 @@ def main(argv=None):
             log("merged saved " + args.merged)
         except Exception as e:
             log("MERGE SAVE ERR %r" % (e,))
-    (out_dir / "train_summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
+            log("TRAIN FAILED (merge error)")
+            return 1
     log("TRAIN DONE")
     return 0
 
