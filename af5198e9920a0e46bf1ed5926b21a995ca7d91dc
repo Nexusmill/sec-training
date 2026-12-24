@@ -1,0 +1,59 @@
+{
+ "type": "CLEAR",
+ "commit": "af5198e9920a0e46bf1ed5926b21a995ca7d91dc",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-080554",
+ "files": {
+  "ops/decontaminate.py": {
+   "sha": "0a5c6b05de2ad6bfb6e767a4728dd9dc557810b138d24fc6acdd9360a840b0e1",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-080549",
+   "artifact": ".adversary\\reviews\\gate_20261224-080549.md"
+  },
+  "ops/pre_train_gate.py": {
+   "sha": "a6ab7cf387de8bcfd2c942a2c4b17b1fbf01555220d383a0d33b91b7638af9b0",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-080549",
+   "artifact": ".adversary\\reviews\\gate_20261224-080549.md"
+  },
+  "tests/test_decontaminate.py": {
+   "sha": "f6ab3e5a2f4903f558146222efbe3dc0f1214eed849d81016c6a5126ea007ecf",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-080549",
+   "artifact": ".adversary\\reviews\\gate_20261224-080549.md"
+  },
+  "tests/test_registry_gate.py": {
+   "sha": "1dcc92e902ea679029ee866c8f9dea3e72ffc4c91a966e23bcd2073126f12d79",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-080549",
+   "artifact": ".adversary\\reviews\\gate_20261224-080549.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-080549.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 34427, 'completion_tokens': 5239, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['.colibri_reviews/decontaminate.py__process__4f96e1dc.md', 'ops/decontaminate.py', 'ops/pre_train_gate.py', 'tests/test_decontaminate.py', 'tests/test_registry_gate.py'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nPreamble. I reviewed every staged file in the change.\r\n\r\n- `.colibri_reviews/decontaminate.py__process__4f96e1dc.md`: a process narrative. Its sha256 claims and the \"110 tests OK\" line cannot be checked from the bytes shown, so I did not rely on them. I checked its described fixes against the code: `_pool_id` returns a string, `_pool_name` uses the file stem and then the parent directory, and pool_id blocking requires length >= 4. All three match the diff.\r\n- `ops/decontaminate.py`: I checked blocking versus informational classification, the `_pool_id` string coercion, the `len(pool_id) >= 4` guard, the `answer_min_chars` and `ngram_threshold` comparisons, the `ok` computation (it is recomputed identically at the end), and the `blocking_counts` increments. I found no inverted condition or crash path in the visible code.\r\n- `ops/pre_train_gate.py`: I checked `_decontam_violation` for fail-closed ordering and for threshold direction. A lower ngram threshold, a lower answer_min_chars, and a lower needle_min_chars are all stricter or equal, so the `<=` bounds are correct. The name-keyed pool lookup can only pass when the content hash of the gate's pool file matches a report record, so it does not fail open. A malformed `params` value would raise an exception, which stops the gate rather than letting it pass, so I did not report it.\r\n- `tests/test_decontaminate.py`: I traced the new expectations (exact_answer thresholds, pool_id in row, informational-only identifiers and needles, sample bounds, and missing or empty pools) against the emitted keys. They match.\r\n- `tests/test_registry_gate.py`: I checked the reason substrings (\"not CLEAN\", \"dev pool sha256 is stale\", \"does not include the test pool\", \"template-mask report missing\") against the messages in `_decontam_violation`. They match.\r\n\r\nI found no defect that the change introduces or enables.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-080227.md",
+  "outcomes": {
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-080549.md": {
+   "embedded": "df5bd34fb139aa2a7924d45371f3db1c162e55c9d7fbbb6686ffb0cfc9a8f04a",
+   "disk": "df5bd34fb139aa2a7924d45371f3db1c162e55c9d7fbbb6686ffb0cfc9a8f04a"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "ce57e5be3017255a6841b4f8fc47c392b8a275e85ab223cb80c33a82a5c83049",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "5zD1tIaVGl8opi96uKu1WJ0ah5bL2S4UDRUPiQyZ95Ri1UYnD4mvtDdIv58ju6ZdrhRg9tJQWIBbmcFZJbtgDA==",
+ "mac": "302558476746d9dab24540b8fc3e1512b96faa2c21229602019e25d42b6570e7"
+}
