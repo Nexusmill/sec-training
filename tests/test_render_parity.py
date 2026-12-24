@@ -55,5 +55,37 @@ class TestRenderParity(unittest.TestCase):
         self.assertEqual(rp.sample_rows(rows, 20), list(enumerate(rows)))
 
 
+class _FakeTokenizer:
+    """Minimal Qwen-style chat template for suffix derivation."""
+
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False):
+        out = ""
+        for m in messages:
+            out += "<|im_start|>" + m["role"] + "\n" + m["content"] + "<|im_end|>\n"
+        if add_generation_prompt:
+            out += "<|im_start|>assistant\n"
+        return out
+
+
+class TestAssistantTurnSuffix(unittest.TestCase):
+    def test_suffix_derived_from_template(self):
+        self.assertEqual(rp.assistant_turn_suffix(_FakeTokenizer()), "<|im_end|>\n")
+
+    def test_suffix_none_when_template_breaks_probe(self):
+        class Broken:
+            def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False):
+                return "no probe here"
+        self.assertIsNone(rp.assistant_turn_suffix(Broken()))
+
+    def test_full_close_equal(self):
+        suffix = "<|im_end|>\n"
+        server = "<|im_start|>user\nx<|im_end|>\n<|im_start|>assistant\ny"
+        transformers = server + suffix
+        self.assertTrue(rp.full_close_equal(transformers, server, suffix))
+        self.assertFalse(rp.full_close_equal(transformers, server, "<|eot|>\n"))
+        self.assertFalse(rp.full_close_equal(transformers, server, None))
+        self.assertFalse(rp.full_close_equal(transformers, server + "z", suffix))
+
+
 if __name__ == "__main__":
     unittest.main()

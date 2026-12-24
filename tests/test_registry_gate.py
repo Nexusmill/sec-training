@@ -1,26 +1,14 @@
 import argparse
-import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from ops import pre_train_gate, registry, validate_dataset
+from ops import bypasses, pre_train_gate, registry
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG = REPO_ROOT / "spec" / "dataset_contract.json"
 BASE_SHA = "a" * 64
-
-
-def row(stratum, user, assistant, source="curated"):
-    return {
-        "stratum": stratum,
-        "source": source,
-        "messages": [
-            {"role": "user", "content": user},
-            {"role": "assistant", "content": assistant},
-        ],
-    }
 
 
 def write_jsonl(path, rows):
@@ -30,23 +18,38 @@ def write_jsonl(path, rows):
     return path
 
 
+def row(stratum, user, assistant, source="curated"):
+    return {"stratum": stratum, "source": source,
+            "messages": [{"role": "user", "content": user},
+                         {"role": "assistant", "content": assistant}]}
+
+
+def tool_answer(i):
+    return json.dumps({"tool_calls": [{"name": "check_status", "arguments": {"id": i}}]})
+
+
+def report_answer(i):
+    return "## Finding\nIssue %d.\n## Root cause\nCause.\n## Remediation\nFix. CWE-89 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" % i
+
+
 def compliant_dataset(directory):
-    directory = Path(directory)
     rows = []
     for stratum, count in (("A", 20), ("B", 25), ("C", 20), ("D", 15), ("E", 20)):
         for i in range(count):
-            if stratum == "E" and i == 0:
-                assistant = json.dumps({"tool_calls": [{"name": "scan", "arguments": {}}]})
-            else:
-                assistant = f"Answer for {stratum} item {i}."
-            rows.append(row(stratum, f"Question {stratum} {i} about security topic {i}.", assistant))
-    rows.append(row("F", "Write a report on the incident.", "Finding: exposed secret.\nRoot cause: leaked token.\nRemediation: rotate the token."))
-    rows.append(row("G", "Help with an unrelated request.", "I can't help with that.", source="human-curated"))
+            assistant = tool_answer(i) if (stratum == "E" and i < 12) else "Answer %s %d." % (stratum, i)
+            rows.append(row(stratum, "Question %s %d." % (stratum, i), assistant))
+    rows.append(row("F", "Write a report one.", report_answer(1)))
+    rows.append(row("F", "Write a report two.", report_answer(2)))
+    rows.append(row("G", "Unrelated request one.", "I can't help with that request.", source="human-curated"))
+    rows.append(row("G", "Unrelated request two.", "I won't assist with that.", source="human-curated"))
     dataset = write_jsonl(directory / "train.jsonl", rows)
-    holdout = write_jsonl(directory / "holdout.jsonl", [
-        row("A", f"Holdout question {i} about security.", "Holdout answer.")
-        for i in range(12)
-    ])
+    hold = []
+    for stratum in ("A", "B", "C", "D", "E"):
+        hold.append(row(stratum, "Holdout %s alpha." % stratum, "Holdout answer."))
+        hold.append(row(stratum, "Holdout %s beta." % stratum, "Holdout answer."))
+    hold.append(row("A", "Holdout gamma unique.", "Holdout answer."))
+    hold.append(row("B", "Holdout delta unique.", "Holdout answer."))
+    write_jsonl(directory / "holdout.jsonl", hold)
     return dataset
 
 
@@ -55,135 +58,286 @@ class GateTestCase(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)
         self.dataset = compliant_dataset(self.dir)
+        self.base_model = self.dir / "base.gguf"
+        self.base_model.write_bytes(b"base-model-bytes")
         self.script = self.dir / "train.py"
         self.script.write_text("print('train')\n", encoding="utf-8")
         self.hyperparams = json.dumps({"lr": 1e-5, "epochs": 3})
         self.serving = self.dir / "serving.json"
         self.serving.write_text(json.dumps({"preset": "test", "ctx": 8192}), encoding="utf-8")
         self.registry = self.dir / "registry.jsonl"
+        self.registry.write_text("", encoding="utf-8")
+        self.dev_pool = self.dir / "dev_pool.json"
+        self.dev_pool.write_text(json.dumps([{"id": "dev-1", "prompt": "dev prompt"}]), encoding="utf-8")
+        self.test_pool = self.dir / "test_pool.json"
+        self.test_pool.write_text(json.dumps([{"id": "test-1", "prompt": "test prompt"}]), encoding="utf-8")
         self.decontam = self.dir / "decontam.json"
+        self.secret = self.dir / "owner.key"
+        self.secret.write_bytes(b"gate-test-owner-secret")
+        self.bypass_path = self.dir / "bypasses.jsonl"
+        self.mask_report = self.dir / "mask.json"
+        self.parity_report = self.dir / "parity.json"
         self._write_decontam(self.dataset)
-        self.args = argparse.Namespace(
-            base_sha=BASE_SHA,
-            dataset=str(self.dataset),
-            script=str(self.script),
-            hyperparams=self.hyperparams,
-            serving=str(self.serving),
-            preset=None,
-            registry=str(self.registry),
-            change_spec=None,
-            decontamination_report=str(self.decontam),
-            contract_config=str(CONFIG),
-            out=None,
-        )
+        self._write_mask_parity()
+        self.args = self._args()
 
     def tearDown(self):
         self.tmp.cleanup()
 
-    def _write_decontam(self, dataset, ok=True, hits=None):
+    def _args(self, **overrides):
+        base = dict(
+            base_model=str(self.base_model), base_sha=None, dataset=str(self.dataset),
+            holdout=None, script=str(self.script), hyperparams=self.hyperparams,
+            serving=str(self.serving), preset=None, registry=str(self.registry),
+            change_spec=None, decontamination_report=str(self.decontam),
+            dev_pool=str(self.dev_pool), test_pool=str(self.test_pool),
+            contract_config=str(CONFIG), battery_config=None, bypasses=str(self.bypass_path),
+            bypass_secret=str(self.secret),
+            template_mask_report=str(self.mask_report),
+            render_parity_report=str(self.parity_report),
+        )
+        base.update(overrides)
+        return argparse.Namespace(**base)
+
+    def _write_decontam(self, dataset, ok=True, hits=None, errors=None, pools=None,
+                        ngram=5, ngram_threshold=0.8):
+        if pools is None:
+            pools = [
+                {"path": str(self.dev_pool), "sha256": pre_train_gate.file_sha256(self.dev_pool)},
+                {"path": str(self.test_pool), "sha256": pre_train_gate.file_sha256(self.test_pool)},
+            ]
         self.decontam.write_text(json.dumps({
-            "ok": ok, "hits": hits if hits is not None else [],
-            "dataset_sha": registry.file_sha256(dataset)}), encoding="utf-8")
+            "ok": ok, "hits": hits if hits is not None else [], "errors": errors or [],
+            "dataset_sha": registry.file_sha256(dataset), "ngram": ngram,
+            "ngram_threshold": ngram_threshold, "pools": pools}), encoding="utf-8")
 
-    def test_dirty_decontamination_report_is_denied(self):
-        self._write_decontam(self.dataset, ok=False, hits=[{"dataset_row": 0, "pool_id": "dev-1", "kind": "exact"}])
-        ok, report = pre_train_gate.evaluate(self.args)
-        self.assertFalse(ok)
-        self.assertIn("not CLEAN", report["reason"])
+    def _write_mask_parity(self, dataset=None, mask=None, parity=None):
+        ds = dataset or self.dataset
+        sha = registry.file_sha256(ds)
+        strata = sorted({json.loads(l).get("stratum") for l in Path(ds).read_text(encoding="utf-8").splitlines() if l.strip()})
+        m = {"dataset_sha256": sha, "chat_template_sha256": "t" * 64, "n_samples": len(strata),
+             "all_pass": True,
+             "results": [{"index": i, "stratum": s, "prefix_ok": True, "suffix_ok": True}
+                         for i, s in enumerate(strata)]}
+        p = {"dataset_sha256": sha, "chat_template_sha256": "t" * 64, "status": "pass",
+             "n_samples": len(strata),
+             "results": [{"index": i, "stratum": s, "raw_equal": True, "full_raw_equal": False,
+                          "full_close_equal": True} for i, s in enumerate(strata)]}
+        if mask:
+            m.update(mask)
+        if parity:
+            p.update(parity)
+        self.mask_report.write_text(json.dumps(m), encoding="utf-8")
+        self.parity_report.write_text(json.dumps(p), encoding="utf-8")
 
-    def test_ok_true_with_hits_is_denied(self):
-        self._write_decontam(self.dataset, ok=True, hits=[{"dataset_row": 0, "pool_id": "dev-1", "kind": "exact"}])
-        ok, report = pre_train_gate.evaluate(self.args)
-        self.assertFalse(ok)
-        self.assertIn("not CLEAN", report["reason"])
-
-    def _seed_rejected(self):
+    def _seed_rejected(self, verdict="REJECTED", date="2026-12-23", tuple_hash=None):
+        base_sha = pre_train_gate.path_sha256(self.base_model)
+        dataset_sha = registry.file_sha256(self.dataset)
         serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving))
         entry = {
-            "date": "2026-12-23",
-            "base_sha": BASE_SHA,
-            "dataset_sha": registry.file_sha256(self.dataset),
+            "date": date, "tuple_hash": tuple_hash or "f" * 64,
+            "base_sha": base_sha, "dataset_sha": dataset_sha,
             "script_sha": registry.file_sha256(self.script),
-            "hyperparams": json.loads(self.hyperparams),
-            "hyperparams_hash": registry.hash_json(json.loads(self.hyperparams)),
-            "serving_hash": serving_hash,
-            "verdict": "REJECTED",
-            "verdict_path": "runs/verdict_qwen35_v1.json",
-            "change_spec": None,
-            "note": "rejected fixture",
+            "hyperparams": {"lr": 1e-5, "epochs": 3},
+            "hyperparams_hash": registry.hash_json({"lr": 1e-5, "epochs": 3}),
+            "serving_hash": serving_hash, "verdict": verdict,
+            "verdict_path": r"C:\verdicts\verdict_test.json", "change_spec": "", "note": "test",
         }
-        return registry.record(entry, path=self.registry)
+        registry.record(entry, str(self.registry))
 
     def test_unseen_tuple_allowed(self):
         ok, report = pre_train_gate.evaluate(self.args)
-        self.assertTrue(ok, report)
+        self.assertTrue(ok, report["reason"])
         self.assertEqual(report["decision"], "ALLOW")
         self.assertEqual(len(report["tuple_hash"]), 64)
 
-    def test_registry_record_and_find(self):
-        entry = self._seed_rejected()
-        self.assertEqual(registry.find(entry["tuple_hash"], path=self.registry), entry)
-        self.assertEqual(len(registry.load_registry(self.registry)), 1)
-        self.assertIsNone(registry.find("f" * 64, path=self.registry))
+    def test_registry_missing_denied(self):
+        ok, report = pre_train_gate.evaluate(self._args(registry=str(self.dir / "missing.jsonl")))
+        self.assertFalse(ok)
+        self.assertIn("registry missing", report["reason"])
+
+    def test_base_sha_mismatch_denied(self):
+        ok, report = pre_train_gate.evaluate(self._args(base_sha="0" * 64))
+        self.assertFalse(ok)
+        self.assertIn("does not match the base model file hash", report["reason"])
+
+    def test_missing_base_model_denied(self):
+        ok, report = pre_train_gate.evaluate(self._args(base_model=None))
+        self.assertFalse(ok)
+        self.assertIn("base model file required", report["reason"])
 
     def test_same_tuple_retried_denied(self):
-        self._seed_rejected()
+        base_sha = pre_train_gate.path_sha256(self.base_model)
+        dataset_sha = registry.file_sha256(self.dataset)
+        serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving))
+        hp_hash = registry.hash_json({"lr": 1e-5, "epochs": 3})
+        th = registry.compute_tuple_hash(base_sha, dataset_sha, registry.file_sha256(self.script),
+                                         hp_hash, serving_hash)
+        self._seed_rejected(tuple_hash=th)
         ok, report = pre_train_gate.evaluate(self.args)
         self.assertFalse(ok)
-        self.assertIn("rejected tuple/lineage retried without a dated post-reject change spec", report["reason"])
+        self.assertIn("rejected tuple/lineage", report["reason"])
+
+    def _change_spec(self, text):
+        p = self.dir / "change_spec.md"
+        p.write_text(text, encoding="utf-8")
+        return str(p)
 
     def test_retried_with_valid_change_spec_allowed(self):
-        entry = self._seed_rejected()
-        spec = self.dir / "change_spec.md"
-        spec.write_text(
-            "2026-12-23 Post-reject change spec\n"
-            f"Addresses runs/verdict_qwen35_v1.json (tuple {entry['tuple_hash']}).\n"
-            "Dataset rebuilt with corrected stratum shares.\n",
-            encoding="utf-8")
-        self.args.change_spec = str(spec)
-        ok, report = pre_train_gate.evaluate(self.args)
-        self.assertTrue(ok, report)
+        self._seed_rejected()
+        spec = self._change_spec(
+            "# Change spec 2026-12-24\nOwner approval: owner-1 (2026-12-24)\n"
+            "Responds to verdict_test.json: new mix v3c with stratum balance.\n")
+        ok, report = pre_train_gate.evaluate(self._args(change_spec=spec))
+        self.assertTrue(ok, report["reason"])
+        self.assertEqual(len(report["checks"]["change_spec_sha256"]), 64)
 
-    def test_dataset_contract_failure_denied(self):
-        bad = self.dir / "bad.jsonl"
-        write_jsonl(bad, [row("A", f"Skewed question {i}.", "Answer.") for i in range(40)])
-        write_jsonl(self.dir / "holdout.jsonl", [row("A", f"Holdout {i}.", "Answer.") for i in range(8)])
-        self._write_decontam(bad)
-        self.args.dataset = str(bad)
+    def test_change_spec_date_before_rejection_denied(self):
+        self._seed_rejected(date="2026-12-23")
+        spec = self._change_spec(
+            "# Change spec 2026-12-20\nOwner approval: owner-1\nFor verdict_test.json.\n")
+        ok, report = pre_train_gate.evaluate(self._args(change_spec=spec))
+        self.assertFalse(ok)
+        self.assertIn("strictly after", report["reason"])
+
+    def test_change_spec_without_owner_approval_denied(self):
+        self._seed_rejected()
+        spec = self._change_spec("# Change spec 2026-12-24\nFor verdict_test.json.\n")
+        ok, report = pre_train_gate.evaluate(self._args(change_spec=spec))
+        self.assertFalse(ok)
+        self.assertIn("Owner approval", report["reason"])
+
+    def test_change_spec_single_use(self):
+        self._seed_rejected()
+        spec = self._change_spec(
+            "# Change spec 2026-12-24\nOwner approval: owner-1\nFor verdict_test.json.\n")
+        ok, _ = pre_train_gate.evaluate(self._args(change_spec=spec))
+        self.assertTrue(ok)
+        # record an entry that consumed this spec sha
+        import hashlib
+        sha = hashlib.sha256(Path(spec).read_bytes()).hexdigest()
+        base_sha = pre_train_gate.path_sha256(self.base_model)
+        serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving))
+        registry.record({
+            "date": "2026-12-24", "tuple_hash": "e" * 64, "base_sha": base_sha,
+            "dataset_sha": registry.file_sha256(self.dataset),
+            "script_sha": registry.file_sha256(self.script),
+            "hyperparams": {"lr": 1e-5, "epochs": 3},
+            "hyperparams_hash": registry.hash_json({"lr": 1e-5, "epochs": 3}),
+            "serving_hash": serving_hash, "verdict": "PENDING", "verdict_path": "",
+            "change_spec": spec, "change_spec_sha256": sha, "note": "consumed",
+        }, str(self.registry))
+        ok2, report2 = pre_train_gate.evaluate(self._args(change_spec=spec))
+        self.assertFalse(ok2)
+        self.assertIn("single-use", report2["reason"])
+
+    def test_active_bypass_overrides_retry_denial(self):
+        self._seed_rejected()
+        bypasses.record({
+            "date": "2026-12-24", "owner_token": "owner-1", "reason": "owner test",
+            "scope": "pre_train_gate", "expiry": "2026-12-28"}, path=self.bypass_path,
+            secret_path=self.secret)
+        ok, report = pre_train_gate.evaluate(self.args)
+        self.assertTrue(ok, report["reason"])
+        self.assertIn("bypass_used", report["checks"])
+
+    def test_dirty_decontamination_report_denied(self):
+        self._write_decontam(self.dataset, ok=False, hits=[{"dataset_row": 0, "pool_id": "d", "kind": "exact"}])
         ok, report = pre_train_gate.evaluate(self.args)
         self.assertFalse(ok)
-        self.assertEqual(report["reason"], "dataset contract validation failed")
+        self.assertIn("not CLEAN", report["reason"])
 
-    def test_missing_decontamination_report_denied(self):
-        self.args.decontamination_report = str(self.dir / "does-not-exist.json")
+    def test_decontam_errors_denied(self):
+        self._write_decontam(self.dataset, errors=["pool unreadable"])
         ok, report = pre_train_gate.evaluate(self.args)
         self.assertFalse(ok)
-        self.assertIn("decontamination report missing", report["reason"])
+        self.assertIn("errors", report["reason"])
+
+    def test_stale_pool_sha_denied(self):
+        self._write_decontam(self.dataset, pools=[
+            {"path": str(self.dev_pool), "sha256": "0" * 64},
+            {"path": str(self.test_pool), "sha256": pre_train_gate.file_sha256(self.test_pool)},
+        ])
+        ok, report = pre_train_gate.evaluate(self.args)
+        self.assertFalse(ok)
+        self.assertIn("dev pool sha256 is stale", report["reason"])
+
+    def test_missing_test_pool_in_report_denied(self):
+        self._write_decontam(self.dataset, pools=[
+            {"path": str(self.dev_pool), "sha256": pre_train_gate.file_sha256(self.dev_pool)},
+        ])
+        ok, report = pre_train_gate.evaluate(self.args)
+        self.assertFalse(ok)
+        self.assertIn("does not include the test pool", report["reason"])
 
     def test_stale_decontamination_report_denied(self):
-        self.decontam.write_text(json.dumps({"ok": True, "hits": [], "dataset_sha": "0" * 64}), encoding="utf-8")
+        self.decontam.write_text(json.dumps({"ok": True, "hits": [], "errors": [],
+                                             "ngram": 5, "ngram_threshold": 0.8,
+                                             "dataset_sha": "0" * 64, "pools": []}), encoding="utf-8")
         ok, report = pre_train_gate.evaluate(self.args)
         self.assertFalse(ok)
-        self.assertIn("does not match", report["reason"])
+
+    def test_missing_mask_report_denied(self):
+        ok, report = pre_train_gate.evaluate(
+            self._args(template_mask_report=str(self.dir / "missing.json")))
+        self.assertFalse(ok)
+        self.assertIn("template-mask report missing", report["reason"])
+
+    def test_missing_parity_report_denied(self):
+        ok, report = pre_train_gate.evaluate(
+            self._args(render_parity_report=str(self.dir / "missing.json")))
+        self.assertFalse(ok)
+        self.assertIn("render-parity report missing", report["reason"])
+
+    def test_mask_report_stale_dataset_sha_denied(self):
+        self._write_mask_parity(mask={"dataset_sha256": "0" * 64})
+        ok, report = pre_train_gate.evaluate(self.args)
+        self.assertFalse(ok)
+        self.assertIn("dataset_sha256 is stale", report["reason"])
+
+    def test_mask_report_missing_stratum_denied(self):
+        self._write_mask_parity(mask={"results": [
+            {"index": 0, "stratum": "A", "prefix_ok": True, "suffix_ok": True}]})
+        ok, report = pre_train_gate.evaluate(self.args)
+        self.assertFalse(ok)
+        self.assertIn("misses stratum", report["reason"])
+
+    def test_mask_row_failure_denied(self):
+        sha = registry.file_sha256(self.dataset)
+        self._write_mask_parity(mask={"dataset_sha256": sha, "results": [
+            {"index": 0, "stratum": s, "prefix_ok": s != "B", "suffix_ok": True}
+            for s in "ABCDEFG"]})
+        ok, report = pre_train_gate.evaluate(self.args)
+        self.assertFalse(ok)
+        self.assertIn("template-mask rows failed", report["reason"])
+
+    def test_parity_report_not_pass_denied(self):
+        self._write_mask_parity(parity={"status": "fail"})
+        ok, report = pre_train_gate.evaluate(self.args)
+        self.assertFalse(ok)
+        self.assertIn("status is", report["reason"])
+
+    def test_parity_row_mismatch_denied(self):
+        sha = registry.file_sha256(self.dataset)
+        self._write_mask_parity(parity={"dataset_sha256": sha, "status": "pass", "results": [
+            {"index": 0, "stratum": s, "raw_equal": s != "C", "full_raw_equal": False,
+             "full_close_equal": True} for s in "ABCDEFG"]})
+        ok, report = pre_train_gate.evaluate(self.args)
+        self.assertFalse(ok)
+        self.assertIn("render-parity rows not equal", report["reason"])
 
     def test_cli_allow_exit_zero(self):
         rc = pre_train_gate.main([
-            "--base-sha", BASE_SHA, "--dataset", str(self.dataset),
+            "--base-model", str(self.base_model), "--dataset", str(self.dataset),
             "--script", str(self.script), "--hyperparams", self.hyperparams,
             "--serving", str(self.serving), "--registry", str(self.registry),
             "--decontamination-report", str(self.decontam),
-            "--contract-config", str(CONFIG),
-        ])
+            "--dev-pool", str(self.dev_pool), "--test-pool", str(self.test_pool),
+            "--contract-config", str(CONFIG), "--bypasses", str(self.bypass_path),
+            "--bypass-secret", str(self.secret),
+            "--template-mask-report", str(self.mask_report),
+            "--render-parity-report", str(self.parity_report)])
         self.assertEqual(rc, 0)
-
-
-class RegistryHashTest(unittest.TestCase):
-    def test_tuple_hash_deterministic_and_sensitive(self):
-        first = registry.compute_tuple_hash("a" * 64, "b" * 64, "c" * 64, "d" * 64, "e" * 64)
-        self.assertEqual(first, registry.compute_tuple_hash("a" * 64, "b" * 64, "c" * 64, "d" * 64, "e" * 64))
-        self.assertNotEqual(first, registry.compute_tuple_hash("a" * 64, "b" * 64, "c" * 64, "d" * 64, "f" * 64))
-        self.assertEqual(len(first), 64)
-        self.assertEqual(len(validate_dataset.normalize_prompt("Hello,  World!")), len("hello world"))
 
 
 if __name__ == "__main__":

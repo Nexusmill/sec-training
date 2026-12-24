@@ -1,9 +1,20 @@
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 from ops import provenance
+
+GIT = r"C:\Program Files\Git\cmd\git.exe" if Path(r"C:\Program Files\Git\cmd\git.exe").exists() else "git"
+
+
+def init_git_with_script(directory, script_path):
+    subprocess.run([GIT, "-C", str(directory), "init", "-q"], check=True, capture_output=True)
+    subprocess.run([GIT, "-C", str(directory), "config", "user.email", "t@example.com"], check=True, capture_output=True)
+    subprocess.run([GIT, "-C", str(directory), "config", "user.name", "t"], check=True, capture_output=True)
+    subprocess.run([GIT, "-C", str(directory), "add", script_path.name], check=True, capture_output=True)
+    subprocess.run([GIT, "-C", str(directory), "commit", "-q", "-m", "script"], check=True, capture_output=True)
 
 
 class ProvenanceTest(unittest.TestCase):
@@ -36,6 +47,7 @@ class ProvenanceTest(unittest.TestCase):
         self.battery.write_text(json.dumps({"items": 48}), encoding="utf-8")
         self.pool = self.dir / "test-pool.json"
         self.pool.write_text(json.dumps([{"id": "t1", "prompt": "p"}]), encoding="utf-8")
+        init_git_with_script(self.dir, self.script)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -56,7 +68,8 @@ class ProvenanceTest(unittest.TestCase):
         self.assertEqual(len(envelope["models_ini"]["stanza_sha256"]), 64)
         self.assertIn("[cyber-v1]", envelope["models_ini"]["stanza"])
         self.assertNotIn("[later]", envelope["models_ini"]["stanza"])
-        self.assertIsNone(envelope["git_head"])  # temp dir is not a git repo
+        self.assertIsNotNone(envelope["git_head"])
+        self.assertIn(len(envelope["git_head"]), (40, 64))
         ok, reasons = provenance.verify_envelope(envelope)
         self.assertTrue(ok, reasons)
 
@@ -66,6 +79,27 @@ class ProvenanceTest(unittest.TestCase):
         ok, reasons = provenance.verify_envelope(envelope)
         self.assertFalse(ok)
         self.assertTrue(any("bf16" in r for r in reasons), reasons)
+
+    def test_missing_mandatory_key_fails_verify(self):
+        envelope = self.build()
+        del envelope["q8"]
+        ok, reasons = provenance.verify_envelope(envelope)
+        self.assertFalse(ok)
+        self.assertTrue(any("mandatory" in r for r in reasons), reasons)
+
+    def test_uncommitted_script_has_no_git_head_and_verify_fails(self):
+        other = self.dir / "untracked.py"
+        other.write_text("print(1)\n", encoding="utf-8")
+        env = provenance.build_envelope(
+            base=str(self.base), dataset=str(self.dataset), script=str(other),
+            hyperparams=str(self.hyperparams), adapter=str(self.adapter),
+            merged=str(self.merged), bf16=str(self.bf16), q8=str(self.q8),
+            models_ini=str(self.models_ini), preset="cyber-v1",
+            battery_config=str(self.battery), pool=str(self.pool))
+        self.assertIsNone(env["git_head"])
+        ok, reasons = provenance.verify_envelope(env)
+        self.assertFalse(ok)
+        self.assertTrue(any("git_head" in r for r in reasons), reasons)
 
     def test_tamper_envelope_contents_fails_verify(self):
         envelope = self.build()
