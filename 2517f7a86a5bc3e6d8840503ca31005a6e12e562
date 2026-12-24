@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "2517f7a86a5bc3e6d8840503ca31005a6e12e562",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-053739",
+ "files": {
+  "ops/bypasses.py": {
+   "sha": "7c2dbfe70dcfca89e2b9c0b866d76f4e76126edd508bf24b9f874ca1bc376c4a",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-053735",
+   "artifact": ".adversary\\reviews\\gate_20261224-053735.md"
+  },
+  "ops/pre_train_gate.py": {
+   "sha": "d39c260fdfd6fcfe68886a5927fce0e271556b733974483ad1bd8825aed03177",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-053735",
+   "artifact": ".adversary\\reviews\\gate_20261224-053735.md"
+  },
+  "ops/registry.py": {
+   "sha": "24aa4d4e7ada75e03f514ccd61b93443b7e9b88f19a6c152e6903baad667d589",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-053735",
+   "artifact": ".adversary\\reviews\\gate_20261224-053735.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-053735.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 34369, 'completion_tokens': 3196, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['.colibri_reviews/pre_train_gate.py__process__c6c72097.md', 'ops/bypasses.py', 'ops/pre_train_gate.py', 'ops/registry.py'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nI reviewed the four staged files in the diff: `.colibri_reviews/pre_train_gate.py__process__c6c72097.md`, `ops/bypasses.py`, `ops/pre_train_gate.py`, and `ops/registry.py`. In `ops/bypasses.py` I traced the new `load_bypasses` loop, `record`, `verify_signatures`, `check`, and the CLI paths. The semantic delta at line 73 (`if line.strip():` to `if not line.strip():`) is the intended blank-line skip, since the new code reads `if not line.strip(): continue`. Signing covers `prev_hash` because it is set before `_sign`, and `entry_hash` is computed after `owner_sig`, so the chain and signature are consistent. `check` fails closed without a secret, rejects wildcard scope, skips tuple-bound entries unless the subject matches, and `_active_bypass` swallows exceptions to no bypass. In `ops/pre_train_gate.py` I traced `evaluate`'s DENY-before-ALLOW ordering, the change-spec validity checks, the decontamination and mask/parity checks, and the `_active_bypass` path. Every bypass path returns no grant on error. In `ops/registry.py` I checked `change_spec_used`, which is called with the registry path the gate already validated. The review markdown's sha256 values, test counts, and claims about files not in the window (`serving_bench_gate.py`, `render_parity.py`, the trainer) cannot be checked from these bytes, so I did not treat them as findings. One possible gap is that the CLI `record` does not pass `tuple_hash`, so owners cannot create tuple-bound grants from the command line. That is fail-closed, not a bypass, so I did not report it. I found no defect at MEDIUM or above in the visible bytes.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-052357.md",
+  "outcomes": {
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-053735.md": {
+   "embedded": "df9930d0bfa1554bcbe64872f2ad7e1e2a45f2b24a72638bb396b49e8a1db7ac",
+   "disk": "df9930d0bfa1554bcbe64872f2ad7e1e2a45f2b24a72638bb396b49e8a1db7ac"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "aafed20021dd5503e854eb7474aa729ab899ebe94d338dfbf165fe7ffe95720a",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "1g0RJ3IG9ndm4puYGejyy6yLZJQ5rB+iPc+1AcpZj36RPQqqr6J7giDGZMVQvjw+ajyxnLftJkzXr6+fBxypDg==",
+ "mac": "2f79f5753891b06ea4b7610a446251f00f5e3242c76cf5338ac627c7f8526a69"
+}
