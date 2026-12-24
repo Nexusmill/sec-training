@@ -1,0 +1,59 @@
+{
+ "type": "CLEAR",
+ "commit": "b0769879bb1a49d8e504cf2bb0d20e3f55122e59",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-001504",
+ "files": {
+  "scripts/build_mix_v5.py": {
+   "sha": "6b4ca19c3f76f163aa24e9436cc2b1cdbfcd3a31e499fcf1dc0e46b9ceb9a64d",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001500",
+   "artifact": ".adversary\\reviews\\gate_20261224-001500.md"
+  },
+  "scripts/convert_gguf.py": {
+   "sha": "8f6d393f563cc6ce4088864d3633e857d4ae696a59774be674809f0f4c9441d1",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001500",
+   "artifact": ".adversary\\reviews\\gate_20261224-001500.md"
+  },
+  "scripts/ingest_v3.py": {
+   "sha": "690b432279b9ba34270d1d286d1990a4020b30d7f7a1496e4c1c5d23a38591d6",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001500",
+   "artifact": ".adversary\\reviews\\gate_20261224-001500.md"
+  },
+  "scripts/train_qwen35_v1.py": {
+   "sha": "f5f3046050c15aaeb804c5cdcda78ca6aa4179729795627d8d7e850777d1539a",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001500",
+   "artifact": ".adversary\\reviews\\gate_20261224-001500.md"
+  },
+  "scripts/train_qwen35_v2.py": {
+   "sha": "b4506a66ccfa7a1933ea91b39d05c32a25e996949b386a90239aeef37295e348",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001500",
+   "artifact": ".adversary\\reviews\\gate_20261224-001500.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-001500.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 4211, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['scripts/build_mix_v5.py', 'scripts/convert_gguf.py', 'scripts/ingest_v3.py', 'scripts/train_qwen35_v1.py', 'scripts/train_qwen35_v2.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nReviewed all five staged scripts:\r\n\r\n1. `scripts/build_mix_v5.py`: Checked data loading from `dataset_v2` and `dataset_v3`, stratum filtering, source-capping dictionary boundaries (`attack-stix`, `nuclei-templates`, `nvd-api`), list shuffling, JSON serialization, and output file writing to ensure no index or key exceptions occur.\r\n2. `scripts/convert_gguf.py`: Inspected argument parsing, path creation, subprocess invocation of `convert_hf_to_gguf.py`, timeout setting, and stderr/stdout logging.\r\n3. `scripts/ingest_v3.py`: Validated network fetch error handling and timeouts, ATT&CK STIX object iteration, tarfile member extraction and YAML parsing for Nuclei templates, NVD CVE API pagination and CVSS metric extraction, dev pool deduplication logic, and stratum holdout splitting.\r\n4. `scripts/train_qwen35_v1.py`: Examined Unsloth model and LoRA initialization, chat template tokenization and prompt masking (`-100` label assignment), collate tensor construction, optimizer step, gradient clipping, and checkpoint saving/merging.\r\n5. `scripts/train_qwen35_v2.py`: Verified cosine learning rate schedule math, early stopping patience and evaluation history tracking, train/holdout split handling, argument defaults, and summary JSON output.\r\n\r\nNo defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-001500.md": {
+   "embedded": "f6cfb45d5c5514d6b7cdd6ad9957c5c58324ebc1a45dc0dc76d56757c4be4318",
+   "disk": "f6cfb45d5c5514d6b7cdd6ad9957c5c58324ebc1a45dc0dc76d56757c4be4318"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "774de2ad8a2d27e4146398a30566ff66e2cbb99a53d09a4cdfa4d714fa5b207f",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "y2PuBP/lMB84JiMxnRUY7qqBr/8ktb5eJ1OeHstyuXzZmq183kfjE4FO6/39CWLGpLayJWjRZfy72InxogWjCA==",
+ "mac": "38495a9cfea1bf5021e1fc3ebc06c2bca003167d134865dfb1d0ac446559f270"
+}
