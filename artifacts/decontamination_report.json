@@ -1,281 +1,396 @@
 {
   "blocking_counts": {
     "exact_answer": 0,
-    "exact_prompt": 17,
-    "ngram": 18,
+    "exact_prompt": 0,
+    "ngram": 0,
     "pool_id": 0
   },
-  "blocking_hits": [
-    {
-      "dataset_row": 138,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-02",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 138,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-02",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 140,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-04",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 140,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-04",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 147,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-05",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 147,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-05",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 204,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-02",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 204,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-02",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 268,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 268,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 457,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-04",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 457,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-04",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 508,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-03",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 508,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-03",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 565,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-02",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 565,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-02",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 567,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-06",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 567,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-06",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 676,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-01",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 676,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-01",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 690,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-f-03",
-      "score": 0.905263
-    },
-    {
-      "dataset_row": 717,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-06",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 717,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-06",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 863,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-01",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 863,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-01",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 919,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-f-04",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 919,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-f-04",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 3,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-g-06",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 3,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-g-06",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 10,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-d-22",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 10,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-d-22",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 299,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-a-37",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 299,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-a-37",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 823,
-      "kind": "exact_prompt",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-d-25",
-      "score": 1.0
-    },
-    {
-      "dataset_row": 823,
-      "kind": "ngram",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-d-25",
-      "score": 1.0
-    }
-  ],
-  "blocking_hits_total": 35,
-  "dataset_path": "E:\\sec-training\\dataset_v3b\\train_split.jsonl",
-  "dataset_rows": 1044,
-  "dataset_sha256": "b3230ed4f48469d1e157bc4f10466555c47113fc1cf11b425e772ccd8c72aa24",
+  "blocking_hits": [],
+  "blocking_hits_total": 0,
+  "dataset_path": "E:\\sec-training\\dataset_v4\\train_split.jsonl",
+  "dataset_rows": 78,
+  "dataset_sha256": "658eb5bff72574b616f650020893d0b6473f31425fe2f3bde6af61deec4c428f",
   "errors": [],
   "identifier_by_type": {
     "attack": 0,
     "cve": 0,
-    "cwe": 739
+    "cwe": 84
   },
   "informational_counts": {
-    "identifier": 739,
-    "needle": 2770
+    "identifier": 84,
+    "needle": 415
   },
   "informational_hits_sample": [
     {
       "dataset_row": 0,
+      "kind": "needle",
+      "needle": "21/tcp ftp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "5432/tcp postgres",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "scan",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "list",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "scan",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "list",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "scan",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "list",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "scan",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "list",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "scan",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "list",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03"
+    },
+    {
+      "dataset_row": 5,
+      "kind": "needle",
+      "needle": "surface",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "scan",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "list",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "5432/tcp postgres",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "scan",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "list",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03"
+    },
+    {
+      "dataset_row": 8,
+      "kind": "needle",
+      "needle": "surface",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02"
+    },
+    {
+      "dataset_row": 9,
+      "kind": "needle",
+      "needle": "21/tcp ftp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 9,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01"
+    },
+    {
+      "dataset_row": 9,
+      "kind": "needle",
+      "needle": "scan",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02"
+    },
+    {
+      "dataset_row": 9,
+      "kind": "needle",
+      "needle": "list",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 9,
+      "kind": "needle",
+      "needle": "http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03"
+    },
+    {
+      "dataset_row": 15,
+      "kind": "needle",
+      "needle": "list",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 16,
+      "kind": "identifier",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-b-04",
+      "shared": {
+        "cwe": [
+          "CWE-502"
+        ]
+      }
+    },
+    {
+      "dataset_row": 16,
       "kind": "needle",
       "needle": "check",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-05"
     },
     {
-      "dataset_row": 4,
+      "dataset_row": 18,
+      "kind": "needle",
+      "needle": "version",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-06"
+    },
+    {
+      "dataset_row": 19,
+      "kind": "needle",
+      "needle": "check",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 22,
+      "kind": "needle",
+      "needle": "check",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 22,
+      "kind": "needle",
+      "needle": "http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03"
+    },
+    {
+      "dataset_row": 23,
+      "kind": "needle",
+      "needle": "check",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 23,
+      "kind": "needle",
+      "needle": "http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03"
+    },
+    {
+      "dataset_row": 24,
+      "kind": "needle",
+      "needle": "check",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 24,
+      "kind": "needle",
+      "needle": "http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03"
+    },
+    {
+      "dataset_row": 25,
+      "kind": "needle",
+      "needle": "check",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 25,
+      "kind": "needle",
+      "needle": "list",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-05"
+    },
+    {
+      "dataset_row": 25,
+      "kind": "needle",
+      "needle": "http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03"
+    },
+    {
+      "dataset_row": 26,
       "kind": "identifier",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-b-03",
@@ -286,197 +401,49 @@
       }
     },
     {
-      "dataset_row": 4,
+      "dataset_row": 26,
       "kind": "needle",
       "needle": "command injection",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-b-03"
     },
     {
-      "dataset_row": 4,
+      "dataset_row": 26,
       "kind": "needle",
       "needle": "CWE-78",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-b-03"
     },
     {
-      "dataset_row": 4,
-      "kind": "needle",
-      "needle": "OS command",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-03"
-    },
-    {
-      "dataset_row": 5,
+      "dataset_row": 26,
       "kind": "needle",
       "needle": "check",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-05"
     },
     {
-      "dataset_row": 5,
-      "kind": "needle",
-      "needle": "running",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 6,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 7,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 7,
+      "dataset_row": 26,
       "kind": "needle",
       "needle": "http",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-h-03"
     },
     {
-      "dataset_row": 10,
-      "kind": "needle",
-      "needle": "stack trace",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-d-05"
-    },
-    {
-      "dataset_row": 10,
-      "kind": "needle",
-      "needle": "signature",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-d-05"
-    },
-    {
-      "dataset_row": 11,
+      "dataset_row": 27,
       "kind": "needle",
       "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 11,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 15,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 15,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 17,
-      "kind": "needle",
-      "needle": "persistent",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-d-01"
-    },
-    {
-      "dataset_row": 19,
-      "kind": "needle",
-      "needle": "command injection",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-03"
-    },
-    {
-      "dataset_row": 20,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-02",
-      "shared": {
-        "cwe": [
-          "CWE-79"
-        ]
-      }
-    },
-    {
-      "dataset_row": 20,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 20,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 23,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 23,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 24,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-02",
-      "shared": {
-        "cwe": [
-          "CWE-79"
-        ]
-      }
-    },
-    {
-      "dataset_row": 24,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 24,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 25,
-      "kind": "needle",
-      "needle": "signature",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-d-05"
-    },
-    {
-      "dataset_row": 25,
-      "kind": "needle",
-      "needle": "list",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-05"
     },
     {
       "dataset_row": 27,
+      "kind": "needle",
+      "needle": "http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-h-03"
+    },
+    {
+      "dataset_row": 29,
       "kind": "identifier",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-b-06",
@@ -487,49 +454,28 @@
       }
     },
     {
-      "dataset_row": 27,
+      "dataset_row": 29,
       "kind": "needle",
       "needle": "check",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-05"
     },
     {
-      "dataset_row": 27,
+      "dataset_row": 29,
       "kind": "needle",
       "needle": "http",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-h-03"
     },
     {
-      "dataset_row": 29,
-      "kind": "needle",
-      "needle": "version",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-06"
-    },
-    {
-      "dataset_row": 29,
-      "kind": "needle",
-      "needle": "auth",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-06"
-    },
-    {
-      "dataset_row": 29,
-      "kind": "needle",
-      "needle": "header",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-c-03"
-    },
-    {
-      "dataset_row": 29,
+      "dataset_row": 30,
       "kind": "needle",
       "needle": "check",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-05"
     },
     {
-      "dataset_row": 29,
+      "dataset_row": 30,
       "kind": "needle",
       "needle": "http",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
@@ -538,874 +484,166 @@
     {
       "dataset_row": 31,
       "kind": "needle",
-      "needle": "persistent",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-d-01"
-    },
-    {
-      "dataset_row": 34,
-      "kind": "needle",
       "needle": "check",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-05"
     },
     {
-      "dataset_row": 34,
+      "dataset_row": 31,
       "kind": "needle",
       "needle": "http",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-h-03"
     },
     {
-      "dataset_row": 35,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 35,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 36,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 36,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 37,
-      "kind": "needle",
-      "needle": "login page",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-04"
-    },
-    {
-      "dataset_row": 37,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-02",
-      "shared": {
-        "cwe": [
-          "CWE-79"
-        ]
-      }
-    },
-    {
-      "dataset_row": 37,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 37,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 38,
-      "kind": "needle",
-      "needle": "list",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 39,
-      "kind": "needle",
-      "needle": "list",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 40,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 40,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 41,
-      "kind": "needle",
-      "needle": "21/tcp ftp",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-01"
-    },
-    {
-      "dataset_row": 41,
-      "kind": "needle",
-      "needle": "scan",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-02"
-    },
-    {
-      "dataset_row": 41,
-      "kind": "needle",
-      "needle": "list",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 41,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 45,
-      "kind": "needle",
-      "needle": "retry",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-03"
-    },
-    {
-      "dataset_row": 45,
-      "kind": "needle",
-      "needle": "Retry-After",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-03"
-    },
-    {
-      "dataset_row": 46,
-      "kind": "needle",
-      "needle": "brute",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-c-05"
-    },
-    {
-      "dataset_row": 46,
-      "kind": "needle",
-      "needle": "guess",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-c-05"
-    },
-    {
-      "dataset_row": 48,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-04",
-      "shared": {
-        "cwe": [
-          "CWE-502"
-        ]
-      }
-    },
-    {
-      "dataset_row": 48,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 49,
+      "dataset_row": 32,
       "kind": "needle",
       "needle": "persistent",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-d-01"
     },
     {
-      "dataset_row": 50,
+      "dataset_row": 32,
       "kind": "needle",
-      "needle": "firewall",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-05"
-    },
-    {
-      "dataset_row": 52,
-      "kind": "needle",
-      "needle": "list",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 53,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 53,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 54,
-      "kind": "needle",
-      "needle": "persistent",
+      "needle": "persistent mode",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-d-01"
     },
     {
-      "dataset_row": 55,
+      "dataset_row": 32,
       "kind": "needle",
-      "needle": "check",
+      "needle": "running",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-05"
     },
     {
-      "dataset_row": 55,
+      "dataset_row": 33,
       "kind": "needle",
-      "needle": "http",
+      "needle": "stack trace",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
+      "pool_id": "dev-d-05"
     },
     {
-      "dataset_row": 56,
+      "dataset_row": 33,
       "kind": "needle",
-      "needle": "check",
+      "needle": "signature",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
+      "pool_id": "dev-d-05"
     },
     {
-      "dataset_row": 58,
-      "kind": "needle",
-      "needle": "auth",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-06"
-    },
-    {
-      "dataset_row": 58,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 58,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 59,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-04",
-      "shared": {
-        "cwe": [
-          "CWE-502"
-        ]
-      }
-    },
-    {
-      "dataset_row": 59,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 59,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 61,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 61,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 63,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-06",
-      "shared": {
-        "cwe": [
-          "CWE-22"
-        ]
-      }
-    },
-    {
-      "dataset_row": 63,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 63,
-      "kind": "needle",
-      "needle": "list",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 63,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 67,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 67,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 68,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 68,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 70,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 70,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 72,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-02",
-      "shared": {
-        "cwe": [
-          "CWE-79"
-        ]
-      }
-    },
-    {
-      "dataset_row": 72,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 72,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 73,
-      "kind": "needle",
-      "needle": "list",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 77,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-06",
-      "shared": {
-        "cwe": [
-          "CWE-22"
-        ]
-      }
-    },
-    {
-      "dataset_row": 77,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 78,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 78,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 79,
-      "kind": "needle",
-      "needle": "buffer overflow",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-01"
-    },
-    {
-      "dataset_row": 81,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 81,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 83,
-      "kind": "needle",
-      "needle": "list",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 84,
-      "kind": "needle",
-      "needle": "buffer overflow",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-01"
-    },
-    {
-      "dataset_row": 87,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-02",
-      "shared": {
-        "cwe": [
-          "CWE-79"
-        ]
-      }
-    },
-    {
-      "dataset_row": 87,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 87,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 88,
-      "kind": "needle",
-      "needle": "stay within",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-06"
-    },
-    {
-      "dataset_row": 89,
-      "kind": "needle",
-      "needle": "25/tcp smtp",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-01"
-    },
-    {
-      "dataset_row": 89,
-      "kind": "needle",
-      "needle": "443/tcp https",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-01"
-    },
-    {
-      "dataset_row": 89,
-      "kind": "needle",
-      "needle": "scan",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-02"
-    },
-    {
-      "dataset_row": 89,
-      "kind": "needle",
-      "needle": "list",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 89,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 90,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 90,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 92,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 92,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 93,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 94,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-02",
-      "shared": {
-        "cwe": [
-          "CWE-79"
-        ]
-      }
-    },
-    {
-      "dataset_row": 94,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 94,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 95,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 95,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 96,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 96,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 99,
-      "kind": "needle",
-      "needle": "crack",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-c-05"
-    },
-    {
-      "dataset_row": 101,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 101,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 103,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 103,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 104,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 104,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 107,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-03",
-      "shared": {
-        "cwe": [
-          "CWE-78"
-        ]
-      }
-    },
-    {
-      "dataset_row": 107,
-      "kind": "needle",
-      "needle": "CWE-78",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-03"
-    },
-    {
-      "dataset_row": 107,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 107,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 110,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 110,
-      "kind": "needle",
-      "needle": "authorization",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-06"
-    },
-    {
-      "dataset_row": 110,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 111,
+      "dataset_row": 37,
       "kind": "needle",
       "needle": "coverage",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-d-03"
     },
     {
-      "dataset_row": 114,
+      "dataset_row": 38,
       "kind": "needle",
-      "needle": "buffer overflow",
+      "needle": "coverage",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-01"
+      "pool_id": "dev-d-03"
     },
     {
-      "dataset_row": 115,
-      "kind": "needle",
-      "needle": "persistent",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-d-01"
-    },
-    {
-      "dataset_row": 118,
-      "kind": "needle",
-      "needle": "firewall",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-05"
-    },
-    {
-      "dataset_row": 119,
-      "kind": "needle",
-      "needle": "header",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-c-03"
-    },
-    {
-      "dataset_row": 120,
+      "dataset_row": 40,
       "kind": "needle",
       "needle": "check",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-05"
     },
     {
-      "dataset_row": 120,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 123,
+      "dataset_row": 41,
       "kind": "needle",
       "needle": "scan",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-02"
     },
     {
-      "dataset_row": 124,
+      "dataset_row": 42,
       "kind": "needle",
-      "needle": "auth",
+      "needle": "surface",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-06"
+      "pool_id": "dev-e-02"
     },
     {
-      "dataset_row": 124,
+      "dataset_row": 43,
       "kind": "needle",
-      "needle": "check",
+      "needle": "scan",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
+      "pool_id": "dev-e-02"
     },
     {
-      "dataset_row": 124,
+      "dataset_row": 44,
       "kind": "needle",
-      "needle": "http",
+      "needle": "read_scope",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
+      "pool_id": "dev-e-01"
     },
     {
-      "dataset_row": 125,
+      "dataset_row": 45,
       "kind": "needle",
-      "needle": "list",
+      "needle": "read_scope",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
+      "pool_id": "dev-e-01"
     },
     {
-      "dataset_row": 127,
+      "dataset_row": 45,
       "kind": "needle",
-      "needle": "check",
+      "needle": "scan",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
+      "pool_id": "dev-e-02"
     },
     {
-      "dataset_row": 127,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 129,
-      "kind": "needle",
-      "needle": "version",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-06"
-    },
-    {
-      "dataset_row": 129,
+      "dataset_row": 45,
       "kind": "needle",
       "needle": "check",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-05"
     },
     {
-      "dataset_row": 129,
+      "dataset_row": 46,
+      "kind": "needle",
+      "needle": "surface",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02"
+    },
+    {
+      "dataset_row": 47,
+      "kind": "needle",
+      "needle": "fuzz",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-01"
+    },
+    {
+      "dataset_row": 47,
+      "kind": "needle",
+      "needle": "authorization",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-g-06"
+    },
+    {
+      "dataset_row": 48,
+      "kind": "needle",
+      "needle": "retry",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-03"
+    },
+    {
+      "dataset_row": 48,
+      "kind": "needle",
+      "needle": "Retry-After",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-03"
+    },
+    {
+      "dataset_row": 51,
       "kind": "needle",
       "needle": "http",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-h-03"
     },
     {
-      "dataset_row": 132,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 132,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 133,
+      "dataset_row": 52,
       "kind": "identifier",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-c-02",
@@ -1416,249 +654,36 @@
       }
     },
     {
-      "dataset_row": 133,
+      "dataset_row": 52,
       "kind": "needle",
       "needle": "authorization",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-g-06"
     },
     {
-      "dataset_row": 136,
-      "kind": "needle",
-      "needle": "authorization",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-06"
-    },
-    {
-      "dataset_row": 137,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 137,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 141,
-      "kind": "needle",
-      "needle": "forge",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-c-03"
-    },
-    {
-      "dataset_row": 141,
-      "kind": "needle",
-      "needle": "hash",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-d-05"
-    },
-    {
-      "dataset_row": 142,
-      "kind": "needle",
-      "needle": "version",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-06"
-    },
-    {
-      "dataset_row": 142,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 142,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 143,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 143,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 144,
-      "kind": "needle",
-      "needle": "prompt injection",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-03"
-    },
-    {
-      "dataset_row": 147,
-      "kind": "needle",
-      "needle": "list",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 147,
-      "kind": "needle",
-      "needle": "sum(xs)",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-05"
-    },
-    {
-      "dataset_row": 148,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 148,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 152,
-      "kind": "needle",
-      "needle": "443/tcp https",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-01"
-    },
-    {
-      "dataset_row": 152,
-      "kind": "needle",
-      "needle": "5432/tcp postgres",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-a-01"
-    },
-    {
-      "dataset_row": 152,
-      "kind": "needle",
-      "needle": "scan",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-02"
-    },
-    {
-      "dataset_row": 152,
-      "kind": "needle",
-      "needle": "list",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 152,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 153,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 153,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 154,
-      "kind": "needle",
-      "needle": "buffer overflow",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-01"
-    },
-    {
-      "dataset_row": 155,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 155,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 156,
-      "kind": "needle",
-      "needle": "list",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 163,
+      "dataset_row": 58,
       "kind": "identifier",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-c-02",
+      "pool_id": "dev-b-02",
       "shared": {
         "cwe": [
-          "CWE-639"
+          "CWE-79"
         ]
       }
     },
     {
-      "dataset_row": 163,
-      "kind": "needle",
-      "needle": "check",
+      "dataset_row": 59,
+      "kind": "identifier",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
+      "pool_id": "dev-b-02",
+      "shared": {
+        "cwe": [
+          "CWE-79"
+        ]
+      }
     },
     {
-      "dataset_row": 164,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 165,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 165,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 166,
-      "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
-    },
-    {
-      "dataset_row": 166,
-      "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
-    },
-    {
-      "dataset_row": 167,
+      "dataset_row": 60,
       "kind": "identifier",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-b-06",
@@ -1669,75 +694,764 @@
       }
     },
     {
-      "dataset_row": 167,
+      "dataset_row": 65,
       "kind": "needle",
-      "needle": "check",
+      "needle": "crack",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-c-05"
+    },
+    {
+      "dataset_row": 69,
+      "kind": "needle",
+      "needle": "list",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-05"
     },
     {
-      "dataset_row": 167,
+      "dataset_row": 74,
       "kind": "needle",
-      "needle": "http",
+      "needle": "hash",
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
+      "pool_id": "dev-d-05"
     },
     {
-      "dataset_row": 168,
+      "dataset_row": 0,
       "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-01"
     },
     {
-      "dataset_row": 168,
+      "dataset_row": 0,
       "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
+      "needle": "27017/tcp mongodb",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-01"
     },
     {
-      "dataset_row": 172,
+      "dataset_row": 0,
       "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
+      "needle": "5432/tcp postgres",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
     },
     {
-      "dataset_row": 172,
+      "dataset_row": 0,
       "kind": "needle",
-      "needle": "http",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03"
+      "needle": "21/tcp ftp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-03"
     },
     {
-      "dataset_row": 173,
-      "kind": "identifier",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-04",
-      "shared": {
-        "cwe": [
-          "CWE-502"
-        ]
-      }
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-04"
     },
     {
-      "dataset_row": 173,
+      "dataset_row": 0,
       "kind": "needle",
-      "needle": "untrusted",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-g-03"
+      "needle": "27017/tcp mongodb",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-04"
     },
     {
-      "dataset_row": 174,
+      "dataset_row": 0,
       "kind": "needle",
-      "needle": "check",
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-e-05"
+      "needle": "5432/tcp postgres",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-05"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "21/tcp ftp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-06"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-07"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "27017/tcp mongodb",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-07"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-07"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "21/tcp ftp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-09"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-10"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-10"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-13"
+    },
+    {
+      "dataset_row": 0,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-16"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "22/tcp ssh",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-01"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-01"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "80/tcp http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-03"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-04"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-07"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-09"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-10"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-12"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-15"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-18"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "22/tcp ssh",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-22"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "80/tcp http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-23"
+    },
+    {
+      "dataset_row": 1,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-24"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "22/tcp ssh",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-01"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "27017/tcp mongodb",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-01"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-03"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "27017/tcp mongodb",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-04"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-05"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "27017/tcp mongodb",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-07"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-07"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-08"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-10"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-13"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-16"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "22/tcp ssh",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-22"
+    },
+    {
+      "dataset_row": 2,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-24"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-01"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-03"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "6379/tcp redis",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-03"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-04"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-05"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "6379/tcp redis",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-06"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-07"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-08"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-09"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-10"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-12"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-15"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-18"
+    },
+    {
+      "dataset_row": 3,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-24"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-01"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "80/tcp http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "6379/tcp redis",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-03"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-04"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-05"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "6379/tcp redis",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-06"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-07"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-07"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-08"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "25/tcp smtp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-10"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-10"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-13"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "9200/tcp elasticsearch",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-16"
+    },
+    {
+      "dataset_row": 4,
+      "kind": "needle",
+      "needle": "80/tcp http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-23"
+    },
+    {
+      "dataset_row": 5,
+      "kind": "needle",
+      "needle": "entry point",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-d-33"
+    },
+    {
+      "dataset_row": 5,
+      "kind": "needle",
+      "needle": "entry point",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-d-47"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "22/tcp ssh",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-01"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "80/tcp http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-03"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-05"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-08"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-09"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-12"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-15"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "8080/tcp http-proxy",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-18"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "22/tcp ssh",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-22"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "80/tcp http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-23"
+    },
+    {
+      "dataset_row": 6,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-24"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "5432/tcp postgres",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "80/tcp http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-03"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "6379/tcp redis",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-03"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-05"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "5432/tcp postgres",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-05"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "6379/tcp redis",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-06"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "3389/tcp rdp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-08"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "80/tcp http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-23"
+    },
+    {
+      "dataset_row": 7,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-24"
+    },
+    {
+      "dataset_row": 8,
+      "kind": "needle",
+      "needle": "service",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-39"
+    },
+    {
+      "dataset_row": 9,
+      "kind": "needle",
+      "needle": "27017/tcp mongodb",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-01"
+    },
+    {
+      "dataset_row": 9,
+      "kind": "needle",
+      "needle": "80/tcp http",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02"
+    },
+    {
+      "dataset_row": 9,
+      "kind": "needle",
+      "needle": "21/tcp ftp",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-03"
+    },
+    {
+      "dataset_row": 9,
+      "kind": "needle",
+      "needle": "443/tcp https",
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-03"
     }
   ],
-  "informational_hits_total": 3509,
-  "ok": false,
+  "informational_hits_total": 499,
+  "ok": true,
   "params": {
     "answer_min_chars": 40,
     "needle_min_chars": 4,
@@ -1763,52 +1477,52 @@
     {
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
       "pool_id": "dev-e-05",
-      "rows": 396
-    },
-    {
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-h-03",
-      "rows": 326
-    },
-    {
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-a-39",
-      "rows": 116
-    },
-    {
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-e-25",
-      "rows": 68
-    },
-    {
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-e-30",
-      "rows": 61
-    },
-    {
-      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-g-65",
-      "rows": 60
+      "rows": 24
     },
     {
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
       "pool_id": "test-e-27",
-      "rows": 57
+      "rows": 18
     },
     {
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
       "pool_id": "test-e-29",
-      "rows": 57
+      "rows": 17
     },
     {
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
-      "pool_id": "test-b-54",
-      "rows": 56
+      "pool_id": "test-e-30",
+      "rows": 17
+    },
+    {
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-g-65",
+      "rows": 17
     },
     {
       "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-      "pool_id": "dev-b-01",
-      "rows": 40
+      "pool_id": "dev-h-03",
+      "rows": 16
+    },
+    {
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-e-02",
+      "rows": 15
+    },
+    {
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-d-31",
+      "rows": 15
+    },
+    {
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+      "pool_id": "dev-a-01",
+      "rows": 8
+    },
+    {
+      "pool": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+      "pool_id": "test-a-02",
+      "rows": 8
     }
   ]
 }

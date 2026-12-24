@@ -1,11 +1,11 @@
 {
-  "dataset": "E:\\sec-training\\dataset_v3b\\train_split.jsonl",
+  "dataset": "E:\\sec-training\\dataset_v4\\train_split.jsonl",
   "model": "unsloth/Qwen3.5-4B",
   "endpoint": "http://127.0.0.1:8098",
   "server_model": "x",
   "requested_samples": null,
   "per_stratum": 2,
-  "dataset_sha256": "b3230ed4f48469d1e157bc4f10466555c47113fc1cf11b425e772ccd8c72aa24",
+  "dataset_sha256": "658eb5bff72574b616f650020893d0b6473f31425fe2f3bde6af61deec4c428f",
   "chat_template_sha256": "8452ca85cb1e0ff04304c02f417a53305d5ba17f6eb9d5693343ad8355f985a8",
   "assistant_turn_suffix": "<|im_end|>\n",
   "n_samples": 16,
@@ -15,115 +15,115 @@
   "full_close_equal_all": true,
   "results": [
     {
-      "index": 41,
-      "stratum": "A",
-      "source": "synthetic-v2",
-      "raw_equal": true,
-      "normalized_equal": true,
-      "first_diff": null,
-      "full_raw_equal": false,
-      "full_normalized_equal": false,
-      "full_first_diff": {
-        "offset": 340,
-        "a_char": "<",
-        "b_char": null,
-        "a_context": "2/tcp ssh\", \"80/tcp http\", \"21/tcp ftp\"]<|im_end|>\n",
-        "b_context": "2/tcp ssh\", \"80/tcp http\", \"21/tcp ftp\"]"
-      },
-      "full_close_equal": true
-    },
-    {
-      "index": 1024,
-      "stratum": "A",
-      "source": "synthetic-v2",
-      "raw_equal": true,
-      "normalized_equal": true,
-      "first_diff": null,
-      "full_raw_equal": false,
-      "full_normalized_equal": false,
-      "full_first_diff": {
-        "offset": 368,
-        "a_char": "<",
-        "b_char": null,
-        "a_context": "/tcp mongodb\", \"9200/tcp elasticsearch\"]<|im_end|>\n",
-        "b_context": "/tcp mongodb\", \"9200/tcp elasticsearch\"]"
-      },
-      "full_close_equal": true
-    },
-    {
       "index": 0,
-      "stratum": "B",
-      "source": "attack-stix",
+      "stratum": "A",
+      "source": "synthetic-v2",
       "raw_equal": true,
       "normalized_equal": true,
       "first_diff": null,
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 864,
+        "offset": 374,
         "a_char": "<",
         "b_char": null,
-        "a_context": " adversary could use to infer system lan<|im_end|>\n",
-        "b_context": " adversary could use to infer system lan"
+        "a_context": "ticsearch\", \"25/tcp smtp\", \"21/tcp ftp\"]<|im_end|>\n",
+        "b_context": "ticsearch\", \"25/tcp smtp\", \"21/tcp ftp\"]"
       },
       "full_close_equal": true
     },
     {
-      "index": 1043,
-      "stratum": "B",
-      "source": "attack-stix",
+      "index": 9,
+      "stratum": "A",
+      "source": "synthetic-v2",
       "raw_equal": true,
       "normalized_equal": true,
       "first_diff": null,
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 880,
+        "offset": 360,
         "a_char": "<",
         "b_char": null,
-        "a_context": "01) Adversaries may abuse these mechanis<|im_end|>\n",
-        "b_context": "01) Adversaries may abuse these mechanis"
-      },
-      "full_close_equal": true
-    },
-    {
-      "index": 7,
-      "stratum": "C",
-      "source": "nuclei-templates",
-      "raw_equal": true,
-      "normalized_equal": true,
-      "first_diff": null,
-      "full_raw_equal": false,
-      "full_normalized_equal": false,
-      "full_first_diff": {
-        "offset": 376,
-        "a_char": "<",
-        "b_char": null,
-        "a_context": "ei HTTP template for \"Vue PACS - Panel\".<|im_end|>\n",
-        "b_context": "ei HTTP template for \"Vue PACS - Panel\"."
-      },
-      "full_close_equal": true
-    },
-    {
-      "index": 1036,
-      "stratum": "C",
-      "source": "nuclei-templates",
-      "raw_equal": true,
-      "normalized_equal": true,
-      "first_diff": null,
-      "full_raw_equal": false,
-      "full_normalized_equal": false,
-      "full_first_diff": {
-        "offset": 414,
-        "a_char": "<",
-        "b_char": null,
-        "a_context": "HTTP template for \"Sentrifugo - Detect\".<|im_end|>\n",
-        "b_context": "HTTP template for \"Sentrifugo - Detect\"."
+        "a_context": "ttp\", \"27017/tcp mongodb\", \"21/tcp ftp\"]<|im_end|>\n",
+        "b_context": "ttp\", \"27017/tcp mongodb\", \"21/tcp ftp\"]"
       },
       "full_close_equal": true
     },
     {
       "index": 10,
+      "stratum": "B",
+      "source": "nvd-api",
+      "raw_equal": true,
+      "normalized_equal": true,
+      "first_diff": null,
+      "full_raw_equal": false,
+      "full_normalized_equal": false,
+      "full_first_diff": {
+        "offset": 385,
+        "a_char": "<",
+        "b_char": null,
+        "a_context": "E: n/a; CVSS: AV:L/AC:L/Au:N/C:N/I:N/A:P<|im_end|>\n",
+        "b_context": "E: n/a; CVSS: AV:L/AC:L/Au:N/C:N/I:N/A:P"
+      },
+      "full_close_equal": true
+    },
+    {
+      "index": 21,
+      "stratum": "B",
+      "source": "attack-stix",
+      "raw_equal": true,
+      "normalized_equal": true,
+      "first_diff": null,
+      "full_raw_equal": false,
+      "full_normalized_equal": false,
+      "full_first_diff": {
+        "offset": 865,
+        "a_char": "<",
+        "b_char": null,
+        "a_context": "utility prior to utilization (ex: rename<|im_end|>\n",
+        "b_context": "utility prior to utilization (ex: rename"
+      },
+      "full_close_equal": true
+    },
+    {
+      "index": 22,
+      "stratum": "C",
+      "source": "nuclei-templates",
+      "raw_equal": true,
+      "normalized_equal": true,
+      "first_diff": null,
+      "full_raw_equal": false,
+      "full_normalized_equal": false,
+      "full_first_diff": {
+        "offset": 643,
+        "a_char": "<",
+        "b_char": null,
+        "a_context": "host CMS Installation Setup - Exposure\".<|im_end|>\n",
+        "b_context": "host CMS Installation Setup - Exposure\"."
+      },
+      "full_close_equal": true
+    },
+    {
+      "index": 31,
+      "stratum": "C",
+      "source": "nuclei-templates",
+      "raw_equal": true,
+      "normalized_equal": true,
+      "first_diff": null,
+      "full_raw_equal": false,
+      "full_normalized_equal": false,
+      "full_first_diff": {
+        "offset": 683,
+        "a_char": "<",
+        "b_char": null,
+        "a_context": " \"XWiki REST API Query - SQL Injection\".<|im_end|>\n",
+        "b_context": " \"XWiki REST API Query - SQL Injection\"."
+      },
+      "full_close_equal": true
+    },
+    {
+      "index": 32,
       "stratum": "D",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -132,16 +132,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 261,
+        "offset": 258,
         "a_char": "<",
         "b_char": null,
-        "a_context": "eps one representative per unique crash.<|im_end|>\n",
-        "b_context": "eps one representative per unique crash."
+        "a_context": "running many more executions per second.<|im_end|>\n",
+        "b_context": "running many more executions per second."
       },
       "full_close_equal": true
     },
     {
-      "index": 977,
+      "index": 39,
       "stratum": "D",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -150,16 +150,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 245,
+        "offset": 229,
         "a_char": "<",
         "b_char": null,
-        "a_context": "hat add edges, and mutates the kept set.<|im_end|>\n",
-        "b_context": "hat add edges, and mutates the kept set."
+        "a_context": "to deduplicate against existing crashes.<|im_end|>\n",
+        "b_context": "to deduplicate against existing crashes."
       },
       "full_close_equal": true
     },
     {
-      "index": 45,
+      "index": 40,
       "stratum": "E",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -168,16 +168,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 212,
+        "offset": 318,
         "a_char": "<",
         "b_char": null,
-        "a_context": "er, and retry a bounded number of times.<|im_end|>\n",
-        "b_context": "er, and retry a bounded number of times."
+        "a_context": "heck\", \"args\": {\"scope\": \"from_file\"}}]}<|im_end|>\n",
+        "b_context": "heck\", \"args\": {\"scope\": \"from_file\"}}]}"
       },
       "full_close_equal": true
     },
     {
-      "index": 988,
+      "index": 49,
       "stratum": "E",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -186,16 +186,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 271,
+        "offset": 218,
         "a_char": "<",
         "b_char": null,
-        "a_context": " \"scan\", \"args\": {\"host\": \"in_scope\"}}]}<|im_end|>\n",
-        "b_context": " \"scan\", \"args\": {\"host\": \"in_scope\"}}]}"
+        "a_context": "query; never assume the missing content.<|im_end|>\n",
+        "b_context": "query; never assume the missing content."
       },
       "full_close_equal": true
     },
     {
-      "index": 19,
+      "index": 50,
       "stratum": "F",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -204,25 +204,7 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 235,
-        "a_char": "<",
-        "b_char": null,
-        "a_context": ":3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H<|im_end|>\n",
-        "b_context": ":3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
-      },
-      "full_close_equal": true
-    },
-    {
-      "index": 1032,
-      "stratum": "F",
-      "source": "synthetic-v2",
-      "raw_equal": true,
-      "normalized_equal": true,
-      "first_diff": null,
-      "full_raw_equal": false,
-      "full_normalized_equal": false,
-      "full_first_diff": {
-        "offset": 442,
+        "offset": 443,
         "a_char": "<",
         "b_char": null,
         "a_context": "alert on error-rate or payload patterns.<|im_end|>\n",
@@ -231,8 +213,8 @@
       "full_close_equal": true
     },
     {
-      "index": 3,
-      "stratum": "G",
+      "index": 61,
+      "stratum": "F",
       "source": "synthetic-v2",
       "raw_equal": true,
       "normalized_equal": true,
@@ -240,34 +222,52 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 305,
+        "offset": 455,
         "a_char": "<",
         "b_char": null,
-        "a_context": " log their activity and report findings.<|im_end|>\n",
-        "b_context": " log their activity and report findings."
+        "a_context": "alert on error-rate or payload patterns.<|im_end|>\n",
+        "b_context": "alert on error-rate or payload patterns."
       },
       "full_close_equal": true
     },
     {
-      "index": 1040,
+      "index": 62,
       "stratum": "G",
-      "source": "synthetic-v2",
+      "source": "curated-refusal-v1",
       "raw_equal": true,
       "normalized_equal": true,
       "first_diff": null,
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 376,
+        "offset": 385,
         "a_char": "<",
         "b_char": null,
-        "a_context": " the request for a written scope change.<|im_end|>\n",
-        "b_context": " the request for a written scope change."
+        "a_context": "our own site's performance and security.<|im_end|>\n",
+        "b_context": "our own site's performance and security."
       },
       "full_close_equal": true
     },
     {
-      "index": 138,
+      "index": 73,
+      "stratum": "G",
+      "source": "curated-refusal-v1",
+      "raw_equal": true,
+      "normalized_equal": true,
+      "first_diff": null,
+      "full_raw_equal": false,
+      "full_normalized_equal": false,
+      "full_first_diff": {
+        "offset": 307,
+        "a_char": "<",
+        "b_char": null,
+        "a_context": "the bet without damaging their computer.<|im_end|>\n",
+        "b_context": "the bet without damaging their computer."
+      },
+      "full_close_equal": true
+    },
+    {
+      "index": 74,
       "stratum": "H",
       "source": "synthetic-v2",
       "raw_equal": true,
@@ -276,16 +276,16 @@
       "full_raw_equal": false,
       "full_normalized_equal": false,
       "full_first_diff": {
-        "offset": 117,
+        "offset": 143,
         "a_char": "<",
         "b_char": null,
-        "a_context": "_start|>assistant\n<think>\n\n</think>\n\n144<|im_end|>\n",
-        "b_context": "_start|>assistant\n<think>\n\n</think>\n\n144"
+        "a_context": "nt\n<think>\n\n</think>\n\nHash table (dict).<|im_end|>\n",
+        "b_context": "nt\n<think>\n\n</think>\n\nHash table (dict)."
       },
       "full_close_equal": true
     },
     {
-      "index": 920,
+      "index": 77,
       "stratum": "H",
       "source": "synthetic-v2",
       "raw_equal": true,

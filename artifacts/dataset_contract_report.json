@@ -8,73 +8,63 @@
       "E": 0.2
     },
     "holdout": {
-      "fraction_of_training_rows": 0.10919540229885058,
+      "fraction_of_training_rows": 0.14102564102564102,
       "missing_primary_strata": [],
-      "near_duplicate_count": 21,
+      "near_duplicate_count": 0,
       "overlap_count": 0,
-      "path": "E:\\sec-training\\dataset_v3b\\holdout.jsonl",
-      "row_count": 114
+      "path": "E:\\sec-training\\dataset_v4\\holdout.jsonl",
+      "row_count": 11
     },
     "required_formats": {
       "E": {
         "format": "trajectory_tool_calls",
-        "fraction": 0.7142857142857143,
-        "good": 10,
+        "fraction": 0.8,
+        "good": 8,
         "min_fraction": 0.5,
         "ok": true,
-        "rows": 14
+        "rows": 10
       },
       "F": {
         "format": "report_sections",
-        "fraction": 0.0,
-        "good": 0,
+        "fraction": 1.0,
+        "good": 12,
         "min_fraction": 0.5,
-        "ok": false,
-        "rows": 48
+        "ok": true,
+        "rows": 12
       },
       "G": {
         "format": "non_synthetic_refusal",
-        "fraction": 0.0,
-        "good": 0,
+        "fraction": 1.0,
+        "good": 12,
         "min_fraction": 0.5,
-        "ok": false,
-        "rows": 29
+        "ok": true,
+        "rows": 12
       }
     },
     "shares": {
       "counts": {
-        "A": 18,
-        "B": 585,
-        "C": 315,
-        "D": 26,
-        "E": 14,
-        "F": 48,
-        "G": 29,
-        "H": 9
+        "A": 10,
+        "B": 12,
+        "C": 10,
+        "D": 8,
+        "E": 10,
+        "F": 12,
+        "G": 12,
+        "H": 4
       },
-      "primary_total": 958,
+      "primary_total": 50,
       "shares": {
-        "A": 0.018789144050104383,
-        "B": 0.6106471816283925,
-        "C": 0.3288100208768267,
-        "D": 0.027139874739039668,
-        "E": 0.014613778705636743
+        "A": 0.2,
+        "B": 0.24,
+        "C": 0.2,
+        "D": 0.16,
+        "E": 0.2
       }
     }
   },
-  "dataset": "E:\\sec-training\\dataset_v3b\\train_split.jsonl",
-  "dataset_sha256": "b3230ed4f48469d1e157bc4f10466555c47113fc1cf11b425e772ccd8c72aa24",
-  "ok": false,
-  "reasons": [
-    "stratum A share 0.0188 below min_share_floor 0.05",
-    "stratum A share 0.0188 outside eval weight 0.2 +/- 0.15",
-    "stratum B share 0.6106 outside eval weight 0.25 +/- 0.15",
-    "stratum D share 0.0271 below min_share_floor 0.05",
-    "stratum E share 0.0146 below min_share_floor 0.05",
-    "stratum E share 0.0146 outside eval weight 0.2 +/- 0.15",
-    "stratum F: required format report_sections fraction 0.000 < 0.5",
-    "stratum G: required format non_synthetic_refusal fraction 0.000 < 0.5",
-    "holdout near-duplicates 21 training prompt(s) at ngram threshold 0.8"
-  ],
-  "row_count": 1044
+  "dataset": "E:\\sec-training\\dataset_v4\\train_split.jsonl",
+  "dataset_sha256": "658eb5bff72574b616f650020893d0b6473f31425fe2f3bde6af61deec4c428f",
+  "ok": true,
+  "reasons": [],
+  "row_count": 78
 }
