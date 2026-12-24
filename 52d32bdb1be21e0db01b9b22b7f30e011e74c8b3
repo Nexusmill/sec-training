@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "52d32bdb1be21e0db01b9b22b7f30e011e74c8b3",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-152737",
+ "files": {
+  "ops/pre_train_gate.py": {
+   "sha": "4b2da13efb02d2d8d208f1bb33cbbf16c79df53ca4ce104efe3f3b1ad42fcfb5",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-152725",
+   "artifact": ".adversary/reviews/gate_20261224-152725.md"
+  },
+  "tests/test_registry_gate.py": {
+   "sha": "3a713084c6edc098dea39839cde1d6147590380a0d60b4e6b6429201fd1807f2",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-152725",
+   "artifact": ".adversary/reviews/gate_20261224-152725.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261224-152725.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 992, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/pre_train_gate.py', 'tests/test_registry_gate.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (langfuse) | caller: unknown\r\n\r\nReviewed ops/pre_train_gate.py and tests/test_registry_gate.py. In ops/pre_train_gate.py, checked the removal of the _BOOTSTRAP constant and fail-open fallback path within _pinned_registry_anchor and evaluate(); verified that git subprocess failures, absent committed registries, or empty lines in HEAD now cleanly return None and cause evaluate() to fail closed without lingering references to _BOOTSTRAP or broken anchor verification calls. In tests/test_registry_gate.py, checked the updated mock anchor fixture in setUp, verified the new failure assertions in test_wiped_registry_with_fresh_genesis_denied, and confirmed that subprocess mocking cases in test_pinned_registry_anchor_fails_closed_on_git_errors align with the simplified return semantics.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261224-152725.md": {
+   "embedded": "5fa1ca00779b01942986cf81d5e4130c2d1e61602f2f5c0bd54002796045183e",
+   "disk": "5fa1ca00779b01942986cf81d5e4130c2d1e61602f2f5c0bd54002796045183e"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "d57dc7511f63421da7f740646d7051c4efb2fc6b09878d5f1f8c2f79882c08d8",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "9uvxSaR4lmvkR2IaCaa+KmUrbL+mJ9YcGIuP/gdX+i849zTyVb8v68FQZE/k9/h3Mo3Fog7swEoRu/DqDkwABg==",
+ "mac": "ca802cb94bd7342a31cdbdf8483d7135cfbf3421cce31978a4bf4d5c213bb6cf"
+}
