@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "1fcfe4954b8581450730f47e57a1e797afd59099",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-113432",
+ "files": {
+  "ops/pre_train_gate.py": {
+   "sha": "8685b19f510acdfdb1b9e6d8fff57a111d4a651c4b0fbe3d596821cafa387dfd",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-113421",
+   "artifact": ".adversary/reviews/gate_20261224-113421.md"
+  },
+  "scripts/train_qwen35_v2.py": {
+   "sha": "075f9500e856113fcda28c81f4b3a3b045d885229dd296ea30580664a40d32e8",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-113421",
+   "artifact": ".adversary/reviews/gate_20261224-113421.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261224-113421.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 4388, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/pre_train_gate.py', 'scripts/train_qwen35_v2.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (langfuse) | caller: unknown\r\n\r\nI reviewed both staged files in this commit: `ops/pre_train_gate.py` and `scripts/train_qwen35_v2.py`.\r\n\r\nIn `ops/pre_train_gate.py`, I checked the removal of the `--registry` CLI flag and introduction of `REGISTRY_PATH` to ensure callers cannot supply arbitrary registry paths to bypass prior rejections. I verified `_pinned_registry_anchor()` across all git branches: verifying HEAD exists, handling present/corrupted/empty `registry.jsonl.head`, falling back to `registry.jsonl`, and verifying that `git cat-file -e` errors distinguish between genuine absence (`_BOOTSTRAP`) and git execution failures (which fail closed with `None`). I also examined the hyperparameter validation updates in `validate_hyperparams` for `lora_r`, `lora_alpha`, and `clip_grad_norm` bounds, and confirmed that `_mask_parity_violation` correctly checks `server_model` against `preset` when provided and is properly passed from `evaluate()`.\r\n\r\nIn `scripts/train_qwen35_v2.py`, I verified the removal of `--registry` from CLI argument parsing and `_gate_args()`, ensured no lingering references to `args.registry` exist, confirmed `registry.record()` properly defaults to `REGISTRY_PATH or str(REPO_ROOT / \"experiments\" / \"registry.jsonl\")`, and verified that hyperparameter extraction from `--hyperparams` aligns with the gate's validation rules.\r\n\r\nNo defects or regressions were found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261224-113421.md": {
+   "embedded": "43005f5f97cc828afab86c6baf98969bab4ab8c8b71d4c16cd040a13a7598271",
+   "disk": "43005f5f97cc828afab86c6baf98969bab4ab8c8b71d4c16cd040a13a7598271"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "def35525dc7c3724ad4048173737b1d5bfd9aef900e50bffe20b357f21bc351d",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "JUlSa+oYzE4Nu39q94a41dGpasJW0ZHWI3pNIJw3rqQS/ZkmE7nlnGV5BK3AfKESV9c7l3eAYIcDSeXLFJrODg==",
+ "mac": "3f0193d17d43b88cbb5cbeb53fa6bcc6e9dc820de725028864bd43c0706d08e9"
+}
