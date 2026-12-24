@@ -34,5 +34,5 @@
  "achieved_power": 0.87,
  "gate_passes": true,
  "seed": 20261222,
- "note": "Cluster-aware simulated exact-McNemar power on the 624-item pool: n_primary 420 (84 per stratum A-E), clusters are shared concept families, rho 0.1; achieved_power 0.885 at n_sim 600 (this report); tools/gen_test_pool.py check at n_sim 2000 reports 0.870; both >= 0.85."
+ "note": "Cluster-aware simulated exact-McNemar power on the 624-item pool: n_primary 420 (84 per stratum A-E), clusters are shared concept families, rho 0.1. This file records achieved_power 0.870 (the n_sim 2000 value reported by tools/gen_test_pool.py; an n_sim 600 run gave 0.885). Both >= min_power 0.85."
 }
