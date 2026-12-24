@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "8620a6b47bdd887716fb338ab64daa4dca83b3b2",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-003840",
+ "files": {
+  "artifacts/power_gate_test_pool.json": {
+   "sha": "b2d8aaef2f5f24c4a14c102388ff98b829857312761100a23f5825592da1c4e3",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-003834",
+   "artifact": ".adversary\\reviews\\gate_20261224-003834.md"
+  },
+  "spec/dataset_contract.json": {
+   "sha": "6a38b88180d6f6c9601119450848ff72551bad41e0fc354e09a7372dffd5f39e",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-003834",
+   "artifact": ".adversary\\reviews\\gate_20261224-003834.md"
+  },
+  "spec/fidelity_text.txt": {
+   "sha": "7ea705512e5877f5bff131551f5cf5866533e26dca8c3f2f60f53b1c0e0ec466",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261224-003834",
+   "artifact": ".adversary\\reviews\\gate_20261224-003834.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-003834.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 47393, 'completion_tokens': 992, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['.colibri_reviews/dataset_contract.json__process__9dea5eef.md', 'README.md', 'RESPONSE_TO_REVIEW_2026-12-23.md', 'artifacts/power_gate_test_pool.json', 'spec/REGIMEN_SPEC.md', 'spec/amendments.md', 'spec/dataset_contract.json', 'spec/fidelity_text.txt'] | prompt: gate/adversary-review/haiku-55@3 (cache) | caller: unknown\r\n\r\nI reviewed each staged file in the diff: the new process review `.colibri_reviews/dataset_contract.json__process__9dea5eef.md`, `README.md`, `RESPONSE_TO_REVIEW_2026-12-23.md`, `artifacts/power_gate_test_pool.json`, `spec/REGIMEN_SPEC.md`, `spec/amendments.md`, `spec/dataset_contract.json`, and `spec/fidelity_text.txt`. The diff also names `.gitignore`, `bypasses.jsonl`, and `experiments/registry.jsonl`, but their content is not in the provided bytes, so I did not assess them.\r\n\r\nFor the process review file, I checked whether its claims match the other staged files. It says the owner-approval lines were corrected to PROPOSED, and `spec/amendments.md` does carry \"PROPOSED \u2014 NOT YET GIVEN\" for v1.1.0 and v1.1.1. Its claim that the power result is 0.057 with n_primary 50 matches `artifacts/power_gate_test_pool.json`. The README wording \"entries may be PROPOSED pending explicit owner approval\" matches the README text. I found no contradiction.\r\n\r\nFor the README, I checked the layout list against the RESPONSE file's ops list. The tool names agree. I found no broken claim.\r\n\r\nFor `artifacts/power_gate_test_pool.json`, I checked the arithmetic: 8 strata at 10 each gives 80, and A-E gives 50 primary items. The required pool estimate of 544 equals 340 plus the 4 non-primary strata at 68 each (F, G, H = 3 \u00d7 68 = 204, plus the 5 primary strata at 68 = 340; 544 = 8 \u00d7 68). That is consistent.\r\n\r\nFor `spec/REGIMEN_SPEC.md`, I checked the power-gate clause against the RESPONSE claim that verdicts are INVALID/RERUN below 0.8. The two agree. The serving clause matches the RESPONSE's FAIL/PASS statements.\r\n\r\nFor `spec/dataset_contract.json`, I checked the eval weights sum: 0.2+0.25+0.2+0.15+0.2 = 1.0. The holdout fraction 0.1 matches the spec text. The tolerance 0.15 matches the spec.\r\n\r\nFor `spec/fidelity_text.txt`, this is a fixture of ATT&CK, CVE, and Nuclei Q&A prompts. Its content is not a State claim. The fixture contains a refusal example, which is intended. I found no defect in it.\r\n\r\nFor `spec/amendments.md`, I checked the v1.1.1 entry. The text reads \"68 per stratum across A-H\", and the power number and the 340 target are consistent with the artifact.\r\n\r\nI found no defect the change introduces. The remaining gaps (owner approval, dev-tier pool rejection) are unenforced-rule notes already disclosed in the review file and are not new defects in this diff.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261224-003454.md",
+  "outcomes": {
+   "cleared-unedited": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-003834.md": {
+   "embedded": "f8244d9892c9868d49aafe92d52ffe5bd0c8d0c60c068239de79bba7f48dc5a7",
+   "disk": "f8244d9892c9868d49aafe92d52ffe5bd0c8d0c60c068239de79bba7f48dc5a7"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "98f297035c65d8c43e5eb1d9b49b59b283fd2ed76c8a4c97ae101ff92d5de40c",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "2LkBnH3w2WjzqLU+hVPgqG+8uz+SKK1LbFLWMjIlp8QJS/zwjzB5oSOscKshQIgW732FDVevIk2OLV6y6D1tBA==",
+ "mac": "f6557e6d77de705edd422e53e3cb652ccd369529b49bd720dc8ba0be027cc033"
+}
