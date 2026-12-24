@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "66e44dd1bbc256c6ee8623b1cca01f08f6d20581",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-003030",
+ "files": {
+  "ops/serving_bench_gate.py": {
+   "sha": "9f871fac1ea58be98cc76145ed8638222c6caa2f9ced6e418745de132c36c020",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-003027",
+   "artifact": ".adversary\\reviews\\gate_20261224-003027.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-003027.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 594, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/serving_bench_gate.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed the staged changes in `ops/serving_bench_gate.py`. Specifically, I examined the modification to `ALLOWED_QUANT_PREFIXES` and its corresponding docstring update, checking whether removing `\"Q6\"` leaves trailing syntax errors, breaks tuple unpacking or membership operations, causes type mismatches with `FTYPE_NAMES` lookup logic, or introduces off-by-one or invalid prefix matching behavior elsewhere in the gate. The tuple definition remains syntactically valid and consistently enforces the documented gate constraint requiring `Q8_0` or higher quantizations. No defects or regressions were introduced.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-003027.md": {
+   "embedded": "b99e8987006ce3bcf4aa5ffa1223d415ad0fb1bd383dcfd0cd3ed2ec2b791327",
+   "disk": "b99e8987006ce3bcf4aa5ffa1223d415ad0fb1bd383dcfd0cd3ed2ec2b791327"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "449c4cb30ae63f8bac8acbe0850661b929c05e25240a19f4d50f3cc072171c81",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "/rqxgQnfraFgdBVp9Q02LSY74i1LNFcUtWrC/4xIJ3p82kdg4kSp0QbHnjHrgBHlE4onpfYTHkw2ND1ctmiuBw==",
+ "mac": "98f297035c65d8c43e5eb1d9b49b59b283fd2ed76c8a4c97ae101ff92d5de40c"
+}
