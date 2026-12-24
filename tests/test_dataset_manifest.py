@@ -8,7 +8,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ops"))
 import make_dataset_manifest as mdm
-import split_holdout as sh
 
 
 def write_jsonl(path, rows):
@@ -93,30 +92,13 @@ class TestDatasetManifest(unittest.TestCase):
             self.assertEqual(m["char_stats"], {"min": 0, "median": 0, "max": 0, "total": 0})
 
 
-class TestSplitHoldout(unittest.TestCase):
-    def test_stratum_below_minimum_stays_in_train(self):
-        rows = [row("A", "s", "p%d" % i, "a") for i in range(9)]
-        rows += [row("B", "s", "q%d" % i, "a") for i in range(20)]
-        train, holdout = sh.split_rows(rows, fraction=0.1, seed=20261223)
-        self.assertEqual(len([r for r in holdout if r["stratum"] == "A"]), 0)
-        self.assertEqual(len([r for r in holdout if r["stratum"] == "B"]), 2)
-        self.assertEqual(len(train) + len(holdout), 29)
-
-    def test_deterministic_and_disjoint(self):
-        rows = [row("B", "s", "p%d" % i, "a") for i in range(50)]
-        first = sh.split_rows(rows, fraction=0.1, seed=42)
-        second = sh.split_rows(rows, fraction=0.1, seed=42)
-        self.assertEqual(first, second)
-        train_prompts = {r["messages"][0]["content"] for r in first[0]}
-        hold_prompts = {r["messages"][0]["content"] for r in first[1]}
-        self.assertEqual(len(hold_prompts), 5)
-        self.assertTrue(train_prompts.isdisjoint(hold_prompts))
-        self.assertEqual(len(first[0]) + len(first[1]), 50)
-
-    def test_holdout_count_minimum_one(self):
-        self.assertEqual(sh.holdout_count(10, 0.1), 1)
-        self.assertEqual(sh.holdout_count(9, 0.5), 0)
-        self.assertEqual(sh.holdout_count(100, 0.1), 10)
+class TestSplitHoldoutDisabled(unittest.TestCase):
+    def test_disabled_stub_refuses_to_run(self):
+        import subprocess
+        r = subprocess.run([sys.executable, str(ROOT / "ops" / "split_holdout.py")],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("DISABLED", r.stderr)
 
 
 if __name__ == "__main__":

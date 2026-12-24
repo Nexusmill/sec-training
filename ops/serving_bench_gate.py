@@ -8,6 +8,7 @@ llama-server with the preset flags and timing a chat completion; asserts
 >= --min-tok-s (default 200). Emits a JSON report artifact; exits 1 on any fail.
 """
 import argparse
+import hashlib
 import json
 import struct
 import subprocess
@@ -241,6 +242,11 @@ def evaluate(models_ini, preset_name, min_tok_s=200.0, engine_dir=DEFAULT_ENGINE
              run=True, port=8099, probe_tokens=1024, timeout=900):
     report = {"models_ini": str(models_ini), "preset": preset_name,
               "min_tok_s": min_tok_s, "checks": {}, "reasons": []}
+    try:
+        with open(models_ini, "rb") as fh:
+            report["models_ini_sha256"] = hashlib.sha256(fh.read()).hexdigest()
+    except OSError:
+        report["models_ini_sha256"] = None
     ok = True
     preset = parse_ini_preset(models_ini, preset_name)
     report["preset_config"] = preset
@@ -258,6 +264,11 @@ def evaluate(models_ini, preset_name, min_tok_s=200.0, engine_dir=DEFAULT_ENGINE
         ok = False
     else:
         report["checks"]["model_exists"] = True
+        with open(model, "rb") as fh:
+            h = hashlib.sha256()
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        report["model_sha256"] = h.hexdigest()
         qok, qname, qreason = quant_check(model)
         report["quant"] = qname
         report["checks"]["quant_q8_or_higher"] = qok
@@ -292,7 +303,13 @@ def evaluate(models_ini, preset_name, min_tok_s=200.0, engine_dir=DEFAULT_ENGINE
             report["checks"]["tok_s_ge_min"] = tps_ok
             if not tps_ok:
                 report["reasons"].append(f"tok/s {m['tok_s']} < {min_tok_s}")
-            ok = ok and tps_ok
+            report["min_completion_tokens"] = probe_tokens
+            ct_ok = m["completion_tokens"] >= probe_tokens
+            report["checks"]["completion_tokens_ge_min"] = ct_ok
+            if not ct_ok:
+                report["reasons"].append(
+                    f"completion_tokens {m['completion_tokens']} < min_completion_tokens {probe_tokens}")
+            ok = ok and tps_ok and ct_ok
         except Exception as exc:  # noqa: BLE001
             report["checks"]["tok_s_ge_min"] = False
             report["reasons"].append(f"measurement error: {exc!r}")

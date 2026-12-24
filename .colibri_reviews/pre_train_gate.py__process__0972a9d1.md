@@ -84,6 +84,13 @@
    the merge step after `--no-merge` was removed. **Fixed:** merge is a boolean hyperparameter (`merge`,
    default true, validated and hashed in --hyperparams) and the merge branch reads it.
 
+## Round 11 on this arc
+
+11. **gate_20261224-100820 (BLOCK, MEDIUM):** `build_mix_v4.py` computed pool `answer_ngrams` from the
+    scorer JSON instead of the pool answer text, disabling the answer-overlap guard.
+    **Fixed:** `answer_ngrams` are built from `_pool_answer(item)` (empty when absent); dataset_v4 rebuilt
+    (train 200 / holdout 22, sha f43c18f32d1bf180..., PASS/CLEAN).
+
 ## Process summary (not clearance)
 
 - Both rounds' findings were real and are fixed in the staged bytes; no finding was argued away.
