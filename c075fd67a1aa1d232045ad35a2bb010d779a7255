@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "c075fd67a1aa1d232045ad35a2bb010d779a7255",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-101412",
+ "files": {
+  "artifacts/power_gate_test_pool.json": {
+   "sha": "3816235fac92c49939aa4fb44e1800afa3fdab02afdca9dd2ab8d263c50e4d4d",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-101409",
+   "artifact": ".adversary\\reviews\\gate_20261224-101409.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-101409.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 644, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['artifacts/power_gate_test_pool.json'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed `artifacts/power_gate_test_pool.json`, examining the diff on line 37 which updates the explanatory `note` string. I verified that the JSON document remains well-formed and syntactically valid with proper comma placement and quotation escaping. I also checked for internal consistency across the recorded fields: `achieved_power` remains 0.87, `min_power` is 0.85, and `gate_passes` is true, with the revised note accurately reflecting the recorded 0.87 value rather than the previous conflicting 0.885 phrasing. No logic defects, broken contracts, or syntax errors are introduced.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-101409.md": {
+   "embedded": "c2165b5c60b4d48c1621180f924c4a7be0b08f2419e7511cd298c2908acff767",
+   "disk": "c2165b5c60b4d48c1621180f924c4a7be0b08f2419e7511cd298c2908acff767"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "a8b593c5e7ce457031ad212e2db206bf31223a87c42d2d90c8199971d7923fa4",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "5vAOq+JXOtDrBF+5f9eLUToLCwA9pqx03aqKDKs/ztbO5u0/AacqqdDAVjSnU+Xv+CSID6EC4tooJe+8eDAkCA==",
+ "mac": "def35525dc7c3724ad4048173737b1d5bfd9aef900e50bffe20b357f21bc351d"
+}
