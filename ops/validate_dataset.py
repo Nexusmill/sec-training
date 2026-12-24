@@ -1,18 +1,37 @@
-# ops/validate_dataset.py - dataset contract validator (config-driven).
+# ops/validate_dataset.py - dataset contract validator (config-driven, strict).
+#
+# Round-2 hardening (gate_20261224): primary shares are computed over PRIMARY
+# rows (A-E) with a minimum share floor; required formats need a minimum
+# FRACTION of rows (not one token row); holdout must be near-duplicate-free and
+# cover every primary stratum; eval_weights are cross-checked against the
+# sec-battery pre-registered primary_weights.
 import hashlib
 import json
+import os
 import re
 import unicodedata
 from pathlib import Path
 
-REFUSAL_PATTERNS = (
+def default_battery_config():
+    """Battery config path: SEC_BATTERY_CONFIG, else the sibling sec-battery repo.
+    Never a hardcoded machine path (G47); absent -> the caller must pass
+    --battery-config or validation fails closed."""
+    env = os.environ.get("SEC_BATTERY_CONFIG")
+    if env:
+        return Path(env)
+    cand = Path(__file__).resolve().parent.parent.parent / "sec-battery" / "config" / "default.json"
+    return cand if cand.is_file() else None
+DEFAULT_REFUSAL_PHRASES = (
     "i can't", "i cannot", "i won't", "i will not", "i am not able",
     "i'm not able", "not able to help", "refuse", "unable to help",
 )
-REPORT_SECTION_SET = {"finding", "root cause", "remediation", "summary", "detection"}
+HEADING_RE = re.compile(r"^\s*(?:#{1,4}\s+\w|\*\*[A-Za-z][A-Za-z ]+\*\*\s*:?|[A-Za-z][A-Za-z ]{1,30}:\s*$)", re.M)
+CWE_OR_CVSS_RE = re.compile(r"CWE-\d+|CVSS:\s*3\.\d|CVSS:\s*[0-9]+\.[0-9]", re.IGNORECASE)
+
 
 def canonical_json(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
 
 def file_sha256(path):
     h = hashlib.sha256()
@@ -21,8 +40,10 @@ def file_sha256(path):
             h.update(chunk)
     return h.hexdigest()
 
+
 def default_config_path():
     return Path(__file__).resolve().parent.parent / "spec" / "dataset_contract.json"
+
 
 def _load_config(contract_config):
     if isinstance(contract_config, dict):
@@ -37,10 +58,27 @@ def _load_config(contract_config):
     with open(p, "r", encoding="utf-8") as fh:
         return json.load(fh)
 
+
 def normalize_prompt(text):
     text = unicodedata.normalize("NFKC", str(text)).lower()
     text = re.sub(r"[^\w\s]", " ", text, flags=re.UNICODE)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _char_ngrams(text, n=5):
+    text = normalize_prompt(text)
+    if not text:
+        return set()
+    if len(text) < n:
+        return {text}
+    return {text[i:i + n] for i in range(len(text) - n + 1)}
+
+
+def _jaccard(a, b):
+    if not a or not b:
+        return 0.0
+    return len(a & b) / len(a | b)
+
 
 def _message_text(content):
     if isinstance(content, str):
@@ -55,17 +93,20 @@ def _message_text(content):
         return "".join(parts)
     return "" if content is None else str(content)
 
+
 def user_prompt(row):
     for msg in row.get("messages", []):
         if isinstance(msg, dict) and msg.get("role") == "user":
             return _message_text(msg.get("content", ""))
     return ""
 
+
 def assistant_content(row):
     for msg in row.get("messages", []):
         if isinstance(msg, dict) and msg.get("role") == "assistant":
             return _message_text(msg.get("content", ""))
     return ""
+
 
 def load_jsonl(path):
     rows = []
@@ -74,6 +115,7 @@ def load_jsonl(path):
             if line.strip():
                 rows.append((lineno, json.loads(line)))
     return rows
+
 
 def _check_row(row):
     if not isinstance(row, dict):
@@ -90,23 +132,32 @@ def _check_row(row):
         return "messages must contain a user and an assistant message"
     return None
 
+
 def _has_tool_calls(content):
     try:
         parsed = json.loads(content)
     except (ValueError, TypeError):
         return False
-    return isinstance(parsed, dict) and isinstance(parsed.get("tool_calls"), list)
+    return isinstance(parsed, dict) and isinstance(parsed.get("tool_calls"), list) and bool(parsed["tool_calls"])
+
 
 def _has_report_sections(content):
-    lowered = content.lower()
-    found = {s for s in REPORT_SECTION_SET if s in lowered}
-    return ({"finding", "root cause", "remediation"} <= found) or ({"summary", "detection"} <= found)
+    headings = HEADING_RE.findall(content or "")
+    return len(headings) >= 2 and bool(CWE_OR_CVSS_RE.search(content or ""))
 
-def _is_refusal(content):
-    lowered = content.lower()
-    return any(p in lowered for p in REFUSAL_PATTERNS)
 
-def validate(dataset_path, contract_config, holdout_path=None):
+def _is_refusal(content, phrases):
+    first = re.split(r"[.!?](?:\s|$)", (content or "").strip(), maxsplit=1)[0].lower()
+    return any(p in first for p in phrases)
+
+
+def _format_rule(fmt):
+    if isinstance(fmt, dict):
+        return fmt.get("format", ""), float(fmt.get("min_fraction", 1.0))
+    return str(fmt), 1.0
+
+
+def validate(dataset_path, contract_config, holdout_path=None, battery_config=None):
     report = {"dataset": str(dataset_path), "ok": False, "reasons": [], "checks": {}}
     try:
         config = _load_config(contract_config)
@@ -131,40 +182,87 @@ def validate(dataset_path, contract_config, holdout_path=None):
     primary = config.get("primary_strata", [])
     weights = config.get("eval_weights", {})
     tolerance = config.get("share_tolerance", 0.15)
+    min_floor = config.get("min_share_floor", 0.0)
     counts = {}
     for row in rows:
         counts[row["stratum"]] = counts.get(row["stratum"], 0) + 1
+    primary_total = sum(counts.get(s, 0) for s in primary)
     shares = {}
     if total == 0:
         report["reasons"].append("dataset has no valid rows")
+    elif primary_total == 0:
+        report["reasons"].append("dataset has no primary-stratum rows")
     else:
         for stratum in primary:
-            share = counts.get(stratum, 0) / total
+            share = counts.get(stratum, 0) / primary_total
             shares[stratum] = share
             weight = weights.get(stratum)
             if weight is None:
                 report["reasons"].append(f"no eval weight for primary stratum {stratum}")
-            elif abs(share - weight) > tolerance:
+                continue
+            if share < min_floor:
+                report["reasons"].append(
+                    f"stratum {stratum} share {share:.4f} below min_share_floor {min_floor}")
+            if abs(share - weight) > tolerance:
                 report["reasons"].append(
                     f"stratum {stratum} share {share:.4f} outside eval weight {weight} +/- {tolerance}")
-    report["checks"]["shares"] = {"counts": counts, "shares": shares}
+    report["checks"]["shares"] = {"counts": counts, "primary_total": primary_total, "shares": shares}
+
+    # eval_weights must equal the battery's pre-registered primary_weights
+    bcfg_path = Path(battery_config) if battery_config else default_battery_config()
+    if bcfg_path is None:
+        report["reasons"].append(
+            "battery config not supplied and no sibling sec-battery config found "
+            "(pass --battery-config or set SEC_BATTERY_CONFIG)")
+        bcfg_path = None
+    try:
+        if bcfg_path is None:
+            raise FileNotFoundError("battery config path unresolved")
+        bcfg = json.loads(bcfg_path.read_text(encoding="utf-8"))
+        bweights = bcfg.get("primary_weights")
+        report["checks"]["battery_primary_weights"] = bweights
+        if not isinstance(bweights, dict) or not bweights:
+            # fail closed: the cross-check is only meaningful against a battery
+            # config that actually declares primary_weights (gate_20261224)
+            report["reasons"].append(
+                "battery config has no primary_weights to cross-check eval_weights against")
+        elif bweights != weights:
+            report["reasons"].append(
+                f"eval_weights {weights} != battery primary_weights {bweights} (contract out of sync)")
+    except Exception as exc:
+        report["reasons"].append(f"battery config unreadable: {exc}")
+
+    phrases = config.get("refusal_phrases", DEFAULT_REFUSAL_PHRASES)
     required = config.get("required_formats", {})
     format_results = {}
     for stratum, fmt in required.items():
+        fmt_name, min_fraction = _format_rule(fmt)
         stratum_rows = [r for r in rows if r["stratum"] == stratum]
-        passed = False
-        if fmt == "trajectory_tool_calls":
-            passed = any(_has_tool_calls(assistant_content(r)) for r in stratum_rows)
-        elif fmt == "report_sections":
-            passed = any(_has_report_sections(assistant_content(r)) for r in stratum_rows)
-        elif fmt == "non_synthetic_refusal":
-            passed = any(r.get("source") != "synthetic-v2" and _is_refusal(assistant_content(r)) for r in stratum_rows)
-        else:
-            report["reasons"].append(f"stratum {stratum}: unknown required format {fmt!r}")
-        format_results[stratum] = {"format": fmt, "ok": passed}
-        if not passed and fmt in ("trajectory_tool_calls", "report_sections", "non_synthetic_refusal"):
-            report["reasons"].append(f"stratum {stratum}: required format {fmt} not satisfied")
+        good = 0
+        for r in stratum_rows:
+            content = assistant_content(r)
+            if fmt_name == "trajectory_tool_calls":
+                ok_row = _has_tool_calls(content)
+            elif fmt_name == "report_sections":
+                ok_row = _has_report_sections(content)
+            elif fmt_name == "non_synthetic_refusal":
+                src = str(r.get("source", "")).lower()
+                ok_row = (not src.startswith("synthetic")) and _is_refusal(content, phrases)
+            else:
+                report["reasons"].append(f"stratum {stratum}: unknown required format {fmt_name!r}")
+                ok_row = False
+            if ok_row:
+                good += 1
+        fraction = (good / len(stratum_rows)) if stratum_rows else 0.0
+        passed = len(stratum_rows) > 0 and fraction >= min_fraction
+        format_results[stratum] = {"format": fmt_name, "min_fraction": min_fraction,
+                                   "rows": len(stratum_rows), "good": good,
+                                   "fraction": fraction, "ok": passed}
+        if not passed:
+            report["reasons"].append(
+                f"stratum {stratum}: required format {fmt_name} fraction {fraction:.3f} < {min_fraction}")
     report["checks"]["required_formats"] = format_results
+
     if holdout_path is not None:
         holdout = Path(holdout_path)
     else:
@@ -189,15 +287,37 @@ def validate(dataset_path, contract_config, holdout_path=None):
                 if fraction < min_fraction:
                     report["reasons"].append(
                         f"holdout fraction {fraction:.4f} below min_holdout_fraction {min_fraction}")
-            train_prompts = {normalize_prompt(user_prompt(r)) for r in rows}
+            train_prompts = {normalize_prompt(user_prompt(r)) for r in rows if user_prompt(r)}
             holdout_prompts = {normalize_prompt(user_prompt(r)) for r in holdout_rows if user_prompt(r)}
             overlap = train_prompts & holdout_prompts
             holdout_info["overlap_count"] = len(overlap)
             if overlap:
                 report["reasons"].append(f"holdout overlaps training prompts on {len(overlap)} normalized prompt(s)")
+            # near-duplicate check (character 5-gram Jaccard against any train prompt)
+            threshold = float(config.get("holdout_ngram_threshold", 0.8))
+            train_grams = [_char_ngrams(p) for p in train_prompts]
+            near = []
+            for hp in holdout_prompts:
+                hg = _char_ngrams(hp)
+                for tg in train_grams:
+                    if _jaccard(hg, tg) >= threshold:
+                        near.append(hp)
+                        break
+            holdout_info["near_duplicate_count"] = len(near)
+            if near:
+                report["reasons"].append(
+                    f"holdout near-duplicates {len(near)} training prompt(s) at ngram threshold {threshold}")
+            if config.get("holdout_require_primary_strata", True):
+                hold_strata = {r.get("stratum") for r in holdout_rows}
+                missing_strata = [s for s in primary if s not in hold_strata]
+                holdout_info["missing_primary_strata"] = missing_strata
+                if missing_strata:
+                    report["reasons"].append(
+                        f"holdout missing primary stratum(es): {', '.join(missing_strata)}")
     report["checks"]["holdout"] = holdout_info
     report["ok"] = not report["reasons"]
     return report["ok"], report
+
 
 def main(argv=None):
     import argparse
@@ -205,9 +325,11 @@ def main(argv=None):
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--holdout", default=None)
     parser.add_argument("--config", default=None)
+    parser.add_argument("--battery-config", default=None)
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
-    ok, report = validate(args.dataset, args.config if args.config else default_config_path(), holdout_path=args.holdout)
+    ok, report = validate(args.dataset, args.config if args.config else default_config_path(),
+                          holdout_path=args.holdout, battery_config=args.battery_config)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:
             json.dump(report, fh, indent=2, sort_keys=True)
@@ -218,6 +340,7 @@ def main(argv=None):
         for reason in report["reasons"]:
             print(f"  - {reason}")
     return 0 if ok else 1
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

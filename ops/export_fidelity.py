@@ -96,6 +96,29 @@ def evaluate(bf16, q8, text_file, engine_dir, ppl_chunks=2, max_ppl_delta=0.02,
     report["checks"]["files_exist"] = True
     report["bf16"]["sha256"] = sha256_file(bf16)
     report["q8"]["sha256"] = sha256_file(q8)
+    try:
+        report["text_file_sha256"] = sha256_file(text_file)
+    except OSError as exc:
+        report["text_file_sha256"] = None
+        report["reasons"].append(f"text file unreadable: {text_file}: {exc!r}")
+        report["pass"] = False
+        return False, report
+    eng = Path(engine_dir)
+    report["engine_binaries"] = {}
+    for exe_name in ("llama-perplexity.exe", "llama-completion.exe"):
+        exe = eng / exe_name
+        if not exe.exists():
+            # provenance requires every engine binary: a missing one fails closed
+            report["engine_binaries"][exe_name] = None
+            report["reasons"].append(f"engine binary missing: {exe}")
+            ok = False
+            continue
+        try:
+            report["engine_binaries"][exe_name] = {"path": str(exe), "sha256": sha256_file(exe)}
+        except OSError as exc:  # unreadable binary -> fail closed, recorded
+            report["engine_binaries"][exe_name] = {"path": str(exe), "error": repr(exc)}
+            report["reasons"].append(f"engine binary unreadable: {exe_name}: {exc!r}")
+            ok = False
 
     try:
         p_bf16 = run_perplexity(engine_dir, bf16, text_file, chunks=ppl_chunks, timeout=timeout)

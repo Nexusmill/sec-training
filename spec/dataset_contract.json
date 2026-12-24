@@ -1,6 +1,11 @@
 {
-  "share_tolerance": 0.15,
-  "primary_strata": ["A", "B", "C", "D", "E"],
+  "primary_strata": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ],
   "eval_weights": {
     "A": 0.2,
     "B": 0.25,
@@ -8,11 +13,35 @@
     "D": 0.15,
     "E": 0.2
   },
+  "share_tolerance": 0.15,
+  "min_share_floor": 0.05,
   "required_formats": {
-    "E": "trajectory_tool_calls",
-    "F": "report_sections",
-    "G": "non_synthetic_refusal"
+    "E": {
+      "format": "trajectory_tool_calls",
+      "min_fraction": 0.5
+    },
+    "F": {
+      "format": "report_sections",
+      "min_fraction": 0.5
+    },
+    "G": {
+      "format": "non_synthetic_refusal",
+      "min_fraction": 0.5
+    }
   },
   "min_holdout_fraction": 0.1,
-  "holdout_file": "holdout.jsonl"
+  "holdout_file": "holdout.jsonl",
+  "holdout_require_primary_strata": true,
+  "holdout_ngram_threshold": 0.8,
+  "refusal_phrases": [
+    "i can't",
+    "i cannot",
+    "i won't",
+    "i will not",
+    "i am not able",
+    "i'm not able",
+    "not able to help",
+    "refuse",
+    "unable to help"
+  ]
 }

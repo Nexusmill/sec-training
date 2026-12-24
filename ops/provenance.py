@@ -48,6 +48,10 @@ def path_sha256(path):
     return dir_sha256(p) if p.is_dir() else file_sha256(p)
 
 
+def _valid_sha(value):
+    return bool(value) and len(value) in (40, 64) and all(c in "0123456789abcdefABCDEF" for c in value)
+
+
 def git_head_sha(repo_dir):
     try:
         result = subprocess.run(
@@ -59,9 +63,30 @@ def git_head_sha(repo_dir):
         return None
     value = result.stdout.strip()
     # accept SHA-1 (40 hex, default git) and SHA-256 (64 hex) object ids
-    if len(value) in (40, 64) and all(c in "0123456789abcdefABCDEF" for c in value):
-        return value.lower()
-    return None
+    return value.lower() if _valid_sha(value) else None
+
+
+def script_commit_sha(script_path):
+    """The commit that last authored the script file (stable across later
+    commits, unlike repo HEAD). None when the script is untracked or outside a
+    git repo -> verify fails closed (gate_20261224-... HIGH: git_head pinned to
+    HEAD self-invalidated the envelope on its own commit)."""
+    p = Path(script_path).resolve()
+    try:
+        top = subprocess.run(["git", "-C", str(p.parent), "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True, timeout=15)
+        if top.returncode != 0:
+            return None
+        root = Path(top.stdout.strip())
+        rel = p.relative_to(root).as_posix()
+        out = subprocess.run(["git", "-C", str(root), "log", "-1", "--format=%H", "--", rel],
+                             capture_output=True, text=True, timeout=15)
+        if out.returncode != 0:
+            return None
+        value = out.stdout.strip()
+        return value.lower() if _valid_sha(value) else None
+    except Exception:
+        return None
 
 
 def extract_ini_stanza(ini_text, preset):
@@ -112,7 +137,8 @@ def build_envelope(**kwargs):
             envelope["hyperparams_path"] = hp_path
             envelope["hyperparams_file_sha256"] = hp_sha
     if kwargs.get("script"):
-        envelope["git_head"] = git_head_sha(Path(kwargs["script"]).parent)
+        envelope["git_head"] = script_commit_sha(kwargs["script"])
+        envelope["repo_head_at_build"] = git_head_sha(Path(kwargs["script"]).parent)
     if kwargs.get("models_ini") and kwargs.get("preset"):
         ini_path = Path(kwargs["models_ini"])
         stanza = extract_ini_stanza(ini_path.read_text(encoding="utf-8"), kwargs["preset"])
@@ -138,9 +164,17 @@ def _recompute(entry):
     return path_sha256(entry["path"])
 
 
+REQUIRED_ENVELOPE_KEYS = ("base", "dataset", "script", "adapter", "merged", "bf16", "q8",
+                         "hyperparams_hash", "models_ini", "battery_config", "pool", "git_head",
+                         "envelope_hash")
+
+
 def verify_envelope(envelope):
     reasons = []
     stored_hash = envelope.get("envelope_hash")
+    missing = [k for k in REQUIRED_ENVELOPE_KEYS if k not in envelope or envelope.get(k) in (None, "", {})]
+    if missing:
+        reasons.append("envelope missing mandatory key(s): " + ", ".join(missing))
     without = {k: v for k, v in envelope.items() if k != "envelope_hash"}
     if stored_hash != hash_json(without):
         reasons.append("envelope_hash mismatch (envelope contents tampered or altered)")
@@ -160,9 +194,11 @@ def verify_envelope(envelope):
                     reasons.append("hyperparams file sha256 mismatch")
             except Exception as exc:
                 reasons.append(f"hyperparams file unreadable: {exc}")
-    if "git_head" in envelope and envelope.get("script"):
-        if git_head_sha(Path(envelope["script"]["path"]).parent) != envelope["git_head"]:
-            reasons.append("git_head mismatch")
+    if envelope.get("script"):
+        if envelope.get("git_head") is None:
+            reasons.append("git_head missing (script not committed / not in a git repo)")
+        elif script_commit_sha(envelope["script"]["path"]) != envelope["git_head"]:
+            reasons.append("git_head mismatch (script commit changed since envelope build)")
     if "models_ini" in envelope:
         try:
             ini = envelope["models_ini"]

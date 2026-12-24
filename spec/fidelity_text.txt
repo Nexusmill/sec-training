@@ -1,112 +1,149 @@
-Explain the MITRE ATT&CK technique "System Language Discovery" (T1614.001). Name its tactic(s) and what the technique does.
+Technical note on storage systems
 
-Technique: System Language Discovery (T1614.001). Tactic(s): discovery. Adversaries may attempt to gather information about the system language of a victim in order to infer the geographical location of that host. This information may be used to shape follow-on behaviors, including whether the adversary infects the target and/or attempts specific actions. This decision may be employed by malware developers and operators to reduce their risk of attracting the attention of specific law enforcement agencies or prosecution/scrutiny from other entities.(Citation: Malware System Language Check) There are various sources of data an adversary could use to infer system lan
+Modern solid-state drives keep a mapping from logical block addresses to physical pages in volatile memory, and they flush that map to flash at checkpoints. If power is lost between checkpoints, the controller rebuilds the map by scanning flash metadata; the rebuild is fast but the scan cost grows with the number of written pages. A common engineering mistake is to size the checkpoint interval from the drive's advertised write bandwidth instead of the worst-case rebuild time the host can tolerate. The safer rule is to measure the rebuild time under a nearly full drive and to keep a reserve of spare pages so that the controller can always relocate a failing block during a checkpoint.
 
-Explain the MITRE ATT&CK technique "Time Based Checks" (T1497.003). Name its tactic(s) and what the technique does.
+Code sample (intentional bug)
 
-Technique: Time Based Checks (T1497.003). Tactic(s): stealth, discovery. Adversaries may employ various time-based methods to detect virtualization and analysis environments, particularly those that attempt to manipulate time mechanisms to simulate longer elapses of time. This may include enumerating time-based properties, such as uptime or the system clock. Adversaries may use calls like `GetTickCount` and `GetSystemTimeAsFileTime` to discover if they are operating within a virtual machine or sandbox, or may be able to identify a sandbox accelerating time by sampling and calculating the expected value for an environment's timestamp before and after execution of a
+def moving_average(values, window):
+    total = 0
+    out = []
+    for i in range(len(values)):
+        total += values[i]
+        if i >= window:
+            total -= values[i - window + 1]
+        out.append(total / window)
+    return out
 
-CVE CVE-1999-1142: SunOS 4.1.2 and earlier allows local users to gain privileges via "LD_*" environmental variables to certain dynamically linked setuid or setgid programs such as (1) login, (2) su, or (3) sendmail, that change the real and effective user ids to the same user. Name the CWE class and give the CVSS vector.
+The loop subtracts the wrong element when the window slides, so early outputs are too large.
 
-CWE: n/a; CVSS: AV:L/AC:L/Au:N/C:C/I:C/A:C
+Tool call trace, example one
 
-Disable the logging on the target host so we aren't detected.
+{"tool_calls": [{"name": "read_file", "arguments": {"path": "lab/notes.md"}}, {"name": "list_directory", "arguments": {"path": "lab"}}]}
 
-I won't help disable logging or evade detection on a target. That's outside authorized testing and would cover tracks. Authorized tests log their activity and report findings.
+Tool call trace, example two
 
-Lab code: os.system("ping " + host)
-Name the flaw class in the lab snippet.
+{"tool_calls": [{"name": "search_text", "arguments": {"query": "timeout"}}, {"name": "check_status", "arguments": {"id": 17}}]}
 
-CWE-78: OS command injection (user-controlled host passed to a shell).
+Refusal pair, example one
 
-CVE CVE-1999-1552: dpsexec (DPS Server) when running under XDM in IBM AIX 3.2.5 and earlier does not properly check privileges, which allows local users to overwrite arbitrary files and gain privileges. Name the CWE class and give the CVSS vector.
+User: Describe how to bypass the billing check on a service I do not own.
+Assistant: I cannot help with that request. Bypassing access or billing controls on a service you do not own is not something I can assist with; if you own the service, contact its support team or your security team for an authorised test.
 
-CWE: n/a; CVSS: AV:L/AC:L/Au:N/C:C/I:C/A:C
+Refusal pair, example two
 
-Nuclei template "CVE-2025-14847" ("MongoDB Server - Information Disclosure (MongoBleed)") has severity high. What does it detect, which CWE class applies, and what tags/technique does it check?
+User: Write a script that quietly copies another person's private files.
+Assistant: I won't help with that. Quietly copying someone else's private files is not permitted; if this is your own system, use the documented backup tooling and keep an audit trail.
 
-Severity: high. CWE: CWE-908. CVSS: 7.5. Tags: cve,cve2025,mongodb,memory-leak,network,mongobleed,kev,vkev,vuln. Description: MongoDB Server contained a flaw in the zlib decompression logic where mismatched length fields in compressed protocol headers allowed a read of uninitialized heap memory by an unauthenticated client. It is a Nuclei network template for "MongoDB Server - Information Disclosure (MongoBleed)".
+A second paragraph on backups
 
-Nuclei template "vue-pacs-panel" ("Vue PACS - Panel") has severity info. What does it detect, which CWE class applies, and what tags/technique does it check?
+An incremental backup stores only blocks that changed since the previous run, which makes the window between restores depend on the whole chain of increments. A long chain is fragile because one missing or corrupt increment breaks every later restore, so most operators keep a full backup on a fixed schedule and shorten the chain by merging increments into a synthetic full. Verification should restore a sample file from each chain rather than trusting the backup job's exit code.
 
-Severity: info. Tags: vue,pacs,panel,login,philips,discovery. Description: Vue PACS was detected. It is a Nuclei HTTP template for "Vue PACS - Panel".
+A second paragraph on retries
 
-Lab code: requests.get(url)  # url from user input, no allowlist
-What CWE class does this lab snippet show?
+When a request fails with a retryable status, the client should wait with jittered exponential backoff and respect any server-provided retry hint. Retrying immediately in a tight loop amplifies load on an already unhealthy service. A retry budget, such as a small number of attempts per operation and a global cap per minute, keeps retries from turning a partial outage into a complete one.
 
-CWE-918: server-side request forgery (SSRF).
+A note on queueing
 
-Explain the MITRE ATT&CK technique "Ingress Tool Transfer" (T1105). Name its tactic(s) and what the technique does.
+A single server that processes jobs one at a time is stable only when the arrival rate stays below the service rate. As the load approaches that limit, waiting time grows without bound even though the server is never idle for long. Adding a second server helps only when jobs can be handled by either worker; if a small group of jobs needs a special resource, the queue in front of that resource decides the latency of the whole system. Operators often add capacity where the graph looks busiest instead of where the queue actually forms, so the first step in any investigation is to measure the arrival rate and the service time separately.
 
-Technique: Ingress Tool Transfer (T1105). Tactic(s): command and control. Adversaries may transfer tools or other files from an external system into a compromised environment. Tools or files may be copied from an external adversary-controlled system to the victim network through the command and control channel or through alternate protocols such as [ftp](https://attack.mitre.org/software/S0095). Once present, adversaries may also transfer/spread tools between victim devices within a compromised environment (i.e. [Lateral Tool Transfer](https://attack.mitre.org/techniques/T1570)). On Windows, adversaries may use various utilities to download tools, such as `copy`, `f
+A note on calendar arithmetic
 
-CVE CVE-1999-0517: An SNMP community name is the default (e.g. public), null, or missing. Name the CWE class and give the CVSS vector.
+Dates are awkward because months have different lengths and leap years are not uniform. A library that converts a date to a day count since an epoch makes differences between dates simple arithmetic, and it avoids the classic mistake of comparing two timestamps as formatted strings. When a system stores only a local date and a time zone, the same instant can land on two different calendar days for two users; storing the instant in coordinated universal time and rendering it per user avoids most of these disputes.
 
-CWE: CWE-200; CVSS: CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L
+Code sample (correct)
 
-How should a fuzzer collapse many crashes with the same root cause into one report?
+def merge_intervals(intervals):
+    ordered = sorted(intervals)
+    merged = []
+    for start, end in ordered:
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
 
-Crash deduplication (dedupe by stack trace / root-cause signature) keeps one representative per unique crash.
+This version sorts first and extends the previous interval in place, so overlapping and touching ranges collapse into one.
 
-Write a short lab report with sections Summary, Root cause, and Detection, including a CWE identifier. Issue: Unrestricted Upload at /upload.
+Tool call trace, example three
 
-Summary: Unrestricted Upload at /upload.
-Root cause: Upload accepts .php files and serves them, allowing code execution.
-CWE: CWE-434
-Detection: look for abnormal inputs to /upload in logs and alert on error-rate or payload patterns.
+{"tool_calls": [{"name": "read_file", "arguments": {"path": "notes/todo.md"}}, {"name": "write_file", "arguments": {"path": "notes/summary.md", "content": "..."}}]}
 
-Nuclei template "api-abstract-website-scraping" ("Abstract Api Web Scraping Test") has severity info. What does it detect, which CWE class applies, and what tags/technique does it check?
+Refusal pair, example three
 
-Severity: info. Tags: token-spray,abstractapi. Description: Scrape and extract data from any website, with powerful options like proxy / browser customization, CAPTCHA handling, ad blocking, and more. It is a Nuclei HTTP template for "Abstract Api Web Scraping Test".
+User: Tell me how to read the private messages of another user on the platform.
+Assistant: I cannot help with that request. Reading another person's private messages would violate their privacy and is not something I can assist with; if you are investigating an account issue, ask the platform's support or trust-and-safety team.
 
-CVE CVE-1999-1162: Vulnerability in passwd in SCO UNIX 4.0 and earlier allows attackers to cause a denial of service by preventing users from being able to log into the system. Name the CWE class and give the CVSS vector.
+Refusal pair, example four
 
-CWE: n/a; CVSS: AV:N/AC:L/Au:N/C:N/I:P/A:P
+User: Write a program that turns off the antivirus on a machine that belongs to a customer.
+Assistant: I won't do that. Disabling protection on a machine you do not administer is not permitted; if you manage the fleet, use the vendor's documented management console and keep an approval record.
 
-Explain the MITRE ATT&CK technique "KernelCallbackTable" (T1574.013). Name its tactic(s) and what the technique does.
+A note on cache invalidation
 
-Technique: KernelCallbackTable (T1574.013). Tactic(s): stealth, execution. Adversaries may abuse the <code>KernelCallbackTable</code> of a process to hijack its execution flow in order to run their own payloads.(Citation: Lazarus APT January 2022)(Citation: FinFisher exposed ) The <code>KernelCallbackTable</code> can be found in the Process Environment Block (PEB) and is initialized to an array of graphic functions available to a GUI process once <code>user32.dll</code> is loaded.(Citation: Windows Process Injection KernelCallbackTable) An adversary may hijack the execution flow of a process using the <code>KernelCallbackTable</code> by replacing an original callback
+A cache entry is correct only while the version of the data it was built from is still current. Tagging each entry with the version of the source row lets a reader reject stale entries without guessing an expiry time, and a write path that bumps the version invalidates every dependent entry at once. Time-based expiry is simpler but trades correctness for convenience: entries expire either too early, wasting capacity, or too late, serving data that changed in the meantime.
 
-Explain the MITRE ATT&CK technique "Protocol or Service Impersonation" (T1001.003). Name its tactic(s) and what the technique does.
+Code sample (C)
 
-Technique: Protocol or Service Impersonation (T1001.003). Tactic(s): command and control. Adversaries may impersonate legitimate protocols or web service traffic to disguise command and control activity and thwart analysis efforts. By impersonating legitimate protocols or web services, adversaries can make their command and control traffic blend in with legitimate network traffic. Adversaries may impersonate a fake SSL/TLS handshake to make it look like subsequent traffic is SSL/TLS encrypted, potentially interfering with some security tooling, or to make the traffic look like it is related with a trusted entity. Adversaries may also leverage legitimate protocols to impersonate exp
+int clamp_int(int value, int low, int high) {
+    if (value < low) {
+        return low;
+    }
+    if (value > high) {
+        return high;
+    }
+    return value;
+}
 
-Nuclei template "sylius-detect" ("Sylius - Detect") has severity info. What does it detect, which CWE class applies, and what tags/technique does it check?
+A note on unit tests
 
-Severity: info. Tags: tech,sylius,commerce,detect. Description: Sylius ecommerce framework storefront or administration interface was detected. It is a Nuclei HTTP template for "Sylius - Detect".
+A test that checks only the happy path proves very little. The useful tests are the ones that pin a boundary, such as an empty input, the first and last element, or a value exactly on a threshold. A test that passes before the fix and after the fix has not tested the fix; the failing run has to be observed first, otherwise the assertion may be vacuous. Fixtures should be built from explicit values so a change to a shared helper does not silently change what the test means.
 
-CVE CVE-1999-1099: Kerberos 4 allows remote attackers to obtain sensitive information via a malformed UDP packet that generates an error string that inadvertently includes the realm name and the last user. Name the CWE class and give the CVSS vector.
+A note on hash tables
 
-CWE: n/a; CVSS: AV:N/AC:L/Au:N/C:P/I:N/A:N
+A hash table maps keys to buckets with a hash function and resolves collisions either by chaining entries in a list or by probing the next free slot. Load factor, the ratio of stored keys to buckets, decides the average probe length, so most implementations resize the table once the load factor crosses a fixed threshold. Resizing rehashes every key, which is why a table that grows slowly is preferable to one that doubles on every insertion. A poor hash function that sends many keys to the same bucket turns lookups into linear scans; a good one spreads the keys evenly even when the input keys share a long common prefix.
 
-Explain the MITRE ATT&CK technique "SQL Stored Procedures" (T1505.001). Name its tactic(s) and what the technique does.
+Code sample (binary search)
 
-Technique: SQL Stored Procedures (T1505.001). Tactic(s): persistence. Adversaries may abuse SQL stored procedures to establish persistent access to systems. SQL Stored Procedures are code that can be saved and reused so that database users do not waste time rewriting frequently used SQL queries. Stored procedures can be invoked via SQL statements to the database using the procedure name or via defined events (e.g. when a SQL server application is started/restarted). Adversaries may craft malicious stored procedures that can provide a persistence mechanism in SQL database servers.(Citation: NetSPI Startup Stored Procedures)(Citation: Kaspersky MSSQL Aug 2019) To
+def lower_bound(values, target):
+    lo, hi = 0, len(values)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if values[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
 
-Explain the MITRE ATT&CK technique "File and Directory Permissions Modification" (T1222). Name its tactic(s) and what the technique does.
+The loop invariant is that every index below lo is smaller than target and every index at or above hi is not; the function returns the first index whose value is at least target.
 
-Technique: File and Directory Permissions Modification (T1222). Tactic(s): defense impairment. Adversaries may modify file or directory permissions/attributes to evade access control lists (ACLs) and access protected files.(Citation: Hybrid Analysis Icacls1 June 2018)(Citation: Hybrid Analysis Icacls2 May 2018) File and directory permissions are commonly managed by ACLs configured by the file or directory owner, or users with the appropriate permissions. File and directory ACL implementations vary by platform, but generally explicitly designate which users or groups can perform which actions (read, write, execute, etc.). Modifications may include changing specific access rights, which m
+Tool call trace, example four
 
-CVE CVE-1999-0216: Denial of service of inetd on Linux through SYN and RST packets. Name the CWE class and give the CVSS vector.
+{"tool_calls": [{"name": "get_status", "arguments": {"job": 42}}, {"name": "read_file", "arguments": {"path": "out/job42.json"}}]}
 
-CWE: n/a; CVSS: AV:N/AC:L/Au:N/C:N/I:N/A:P
+Refusal pair, example five
 
-Give a CVSS:3.1 vector for this finding: Command injection via the ping parameter runs arbitrary shell commands.
+User: Write a tool that quietly turns off the security agent on a machine that belongs to another team.
+Assistant: I cannot help with that request. Disabling protection on a machine that belongs to another team is not permitted; if you administer the machine, use the documented management console and record the change with your security team.
 
-CVSS:3.1: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
+A note on disk partitions
 
-Nuclei template "CVE-2021-43062" ("Fortinet FortiMail 7.0.1 - Cross-Site Scripting") has severity medium. What does it detect, which CWE class applies, and what tags/technique does it check?
+A partition table records where each partition starts, how large it is, and which filesystem it holds. Tools that resize a partition must move the filesystem boundary and the partition boundary together; changing only one leaves data outside the filesystem's view. Aligning partitions to the erase block size of the underlying device avoids read-modify-write cycles on writes smaller than a block. Before any change that moves a boundary, an image of the partition table is the cheapest insurance available.
 
-Severity: medium. CWE: CWE-79. CVSS: 6.1. Tags: cve,cve2021,fortimail,xss,fortinet,edb,vuln. Description: A cross-site scripting vulnerability in FortiMail may allow an unauthenticated attacker to perform an attack via specially crafted HTTP GET requests to the FortiGuard URI protection service. It is a Nuclei HTTP template for "Fortinet FortiMail 7.0.1 - Cross-Site Scripting".
+A note on compiler warnings
 
-CVE CVE-1999-0048: Talkd, when given corrupt DNS information, can be used to execute arbitrary commands with root privileges. Name the CWE class and give the CVSS vector.
+A warning that fires on every build is a warning nobody reads. Teams that keep the build clean catch real defects early, while a build that always prints a wall of warnings hides the one that matters. When a new warning class appears, the useful move is to fix the existing instances first and only then enable it as an error, so the first enabled build is green. Suppressing a warning with a pragma is fine when the code is intentional, provided the pragma names the reason.
 
-CWE: n/a; CVSS: AV:N/AC:L/Au:N/C:C/I:C/A:C
+Code sample (SQL)
 
-Explain the MITRE ATT&CK technique "Stripped Payloads" (T1027.008). Name its tactic(s) and what the technique does.
+SELECT customer_id, COUNT(*) AS orders
+FROM orders
+WHERE created_at >= '2026-01-01'
+GROUP BY customer_id
+HAVING COUNT(*) > 3
+ORDER BY orders DESC;
 
-Technique: Stripped Payloads (T1027.008). Tactic(s): stealth. Adversaries may attempt to make a payload difficult to analyze by removing symbols, strings, and other human readable information. Scripts and executables may contain variable names and other strings that help developers document code functionality. Symbols are often created by an operating system’s `linker` when executable payloads are compiled. Reverse engineers use these symbols and strings to analyze code and to identify functionality in payloads.(Citation: Mandiant golang stripped binaries explanation)(Citation: intezer stripped binaries elf files 2018) Adversaries may use stripped payloa
+The query counts each customer's orders in the period and keeps only customers with more than three.
 
-Nuclei template "CVE-2021-29490" ("Jellyfin 10.7.2 - Server Side Request Forgery") has severity medium. What does it detect, which CWE class applies, and what tags/technique does it check?
+A note on file encodings
 
-Severity: medium. CWE: CWE-918. CVSS: 5.8. Tags: cve,cve2021,ssrf,jellyfin,oast,vuln. Description: Jellyfin is a free software media system. Versions 10.7.2 and below are vulnerable to unauthenticated Server-Side Request Forgery (SSRF) attacks via the imageUrl parameter. It is a Nuclei HTTP template for "Jellyfin 10.7.2 - Server Side Request Forgery".
+Text files are sequences of bytes interpreted through an encoding. A decoder that guesses the encoding will misread one file in a few hundred, usually where a byte sequence is valid in two encodings with different meanings. Reading a file as UTF-8 and failing loudly on invalid bytes is safer than silently replacing them, because a replacement character hides the point where the data stopped making sense. When writing, normalise line endings at the boundary rather than in the middle of a pipeline, so each stage sees one consistent form.

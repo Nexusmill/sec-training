@@ -114,6 +114,75 @@ def server_apply_template(endpoint, messages, server_model=None, api_key=None, t
     return prompt
 
 
+def assistant_turn_suffix(tokenizer):
+    """The template's own assistant end-of-turn suffix (e.g. '<|im_end|>\\n').
+
+    Derived from the tokenizer's chat template, never hardcoded. The training
+    layout appends this suffix after the assistant content; llama-server's
+    /apply-template omits it on the last assistant message because the serving
+    model itself generates it to close the turn. Full-conversation parity is
+    therefore server_render + suffix == transformers_render.
+    """
+    probe = "PARITY_PROBE_7Q"
+    try:
+        pre = tokenizer.apply_chat_template([{"role": "user", "content": probe}],
+                                            tokenize=False, add_generation_prompt=True)
+        full = tokenizer.apply_chat_template(
+            [{"role": "user", "content": probe}, {"role": "assistant", "content": probe}],
+            tokenize=False, add_generation_prompt=False)
+    except Exception:
+        return None
+    idx = full.rfind(probe)
+    if idx < 0 or not full.startswith(pre):
+        return None
+    suffix = full[idx + len(probe):]
+    return suffix or None
+
+
+def full_close_equal(transformers_text, server_text, suffix):
+    """True when the server render plus the template's assistant end-of-turn
+    suffix reproduces the transformers render byte for byte."""
+    return bool(suffix) and (server_text + suffix) == transformers_text
+
+
+def file_sha256(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def chat_template_sha256(tokenizer):
+    import hashlib
+    tmpl = getattr(tokenizer, "chat_template", None) or ""
+    return hashlib.sha256(str(tmpl).encode("utf-8")).hexdigest()
+
+
+def stratified_sample(rows, per_stratum=2):
+    """Deterministic: for every stratum present (sorted), take up to per_stratum
+    rows spread across that stratum (gate_20261224 round-2 MEDIUM)."""
+    if per_stratum < 1:
+        raise ValueError("per_stratum must be >= 1")
+    by = {}
+    for i, r in enumerate(rows):
+        by.setdefault(str(r.get("stratum")), []).append(i)
+    out = []
+    for s in sorted(by):
+        idxs = by[s]
+        k = min(per_stratum, len(idxs))
+        if k == len(idxs):
+            pick = idxs
+        elif k == 1:
+            pick = [idxs[len(idxs) // 2]]
+        else:
+            pick = [idxs[round(j * (len(idxs) - 1) / (k - 1))] for j in range(k)]
+        for i in pick:
+            out.append((i, rows[i]))
+    return out
+
+
 def sample_rows(rows, samples):
     if samples < 1:
         raise ValueError("samples must be >= 1")
@@ -142,7 +211,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dataset", required=True)
     ap.add_argument("--model", default="unsloth/Qwen3.5-4B")
-    ap.add_argument("--samples", type=int, default=5)
+    ap.add_argument("--samples", type=int, default=0,
+                    help="legacy evenly-spaced sample count (0 = stratified per-stratum sampling)")
+    ap.add_argument("--per-stratum", type=int, default=2)
     ap.add_argument("--endpoint", default="http://127.0.0.1:8180")
     ap.add_argument("--server-model", default="qwen35-4b-cyber-v1")
     ap.add_argument("--api-key-env", default="SEC_BATTERY_API_KEY")
@@ -180,8 +251,15 @@ def main(argv=None):
     except Exception as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 1
+    try:
+        sampled = (sample_rows(rows, args.samples) if args.samples > 0
+                   else stratified_sample(rows, args.per_stratum))
+    except (ValueError, AttributeError, TypeError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 1
+    suffix = assistant_turn_suffix(tokenizer)
     results = []
-    for index, row in sample_rows(rows, args.samples):
+    for index, row in sampled:
         messages = row.get("messages") or []
         if not messages:
             results.append({"index": index, "stratum": row.get("stratum"),
@@ -202,10 +280,34 @@ def main(argv=None):
             continue
         result = {"index": index, "stratum": row.get("stratum"), "source": row.get("source")}
         result.update(compare_renders(transformers_text, server_text))
+        # full-conversation render parity too (assistant turn + EOS/stop tokens)
+        try:
+            full_t = tokenizer.apply_chat_template(messages, tokenize=False,
+                                                   add_generation_prompt=False)
+            full_s = server_apply_template(args.endpoint, messages,
+                                           server_model=args.server_model,
+                                           api_key=resolve_api_key(args.api_key_env, args.config))
+            fc = compare_renders(full_t, full_s)
+            result["full_raw_equal"] = fc["raw_equal"]
+            result["full_normalized_equal"] = fc["normalized_equal"]
+            result["full_first_diff"] = fc["first_diff"]
+            result["full_close_equal"] = full_close_equal(full_t, full_s, suffix)
+        except Exception as exc:
+            result["full_raw_equal"] = False
+            result["full_normalized_equal"] = False
+            result["full_first_diff"] = None
+            result["full_close_equal"] = False
+            result["full_error"] = str(exc)
         results.append(result)
-    all_pass = bool(results) and all(r.get("raw_equal") for r in results)
+    all_pass = bool(results) and all(
+        r.get("raw_equal") and (r.get("full_raw_equal") or r.get("full_close_equal"))
+        for r in results)
     report = {"dataset": args.dataset, "model": args.model, "endpoint": args.endpoint,
               "server_model": args.server_model, "requested_samples": args.samples,
+              "per_stratum": args.per_stratum,
+              "dataset_sha256": file_sha256(args.dataset),
+              "chat_template_sha256": chat_template_sha256(tokenizer),
+              "assistant_turn_suffix": suffix,
               "n_samples": len(results), "status": "pass" if all_pass else "fail",
               "results": results}
     if args.out:

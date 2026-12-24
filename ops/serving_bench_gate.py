@@ -123,13 +123,18 @@ def spec_check(preset):
     types = [t.strip() for t in st.split(",") if t.strip()]
     if not types:
         return False, "empty spec-type"
+    valid_types = {"none", "draft-simple", "draft-eagle3", "draft-mtp", "draft-dflash",
+                   "draft-dspark", "draft-dflash2", "draft-lilicorr", "ngram-simple",
+                   "ngram-map-k", "ngram-map-k4v", "ngram-mod", "ngram-cache"}
     # draft-mtp uses the target model's own MTP heads (no separate draft model);
     # the other draft-* types require an external draft model in the preset.
     external_draft = {"draft-simple", "draft-eagle3", "draft-dflash", "draft-dspark",
                       "draft-dflash2", "draft-lilicorr"}
     reasons = []
     for t in types:
-        if t in external_draft:
+        if t not in valid_types:
+            reasons.append(f"unknown spec-type {t!r} (not a llama.cpp speculative decoding type)")
+        elif t in external_draft:
             draft = (preset.get("spec-draft-model") or preset.get("model-draft")
                      or preset.get("-md") or "")
             if not draft:
@@ -165,6 +170,17 @@ def build_server_args(engine_dir, preset, port):
         args += ["-md", draft]
     if preset.get("spec-draft-n-max"):
         args += ["--spec-draft-n-max", preset["spec-draft-n-max"]]
+    # forward the preset's sampling / parallelism flags (exact shipped stanza)
+    handled = {"spec-type", "spec-draft-model", "model-draft", "-md", "spec-draft-n-max"}
+    for key, flag in (("parallel", "--parallel"), ("top-k", "--top-k"), ("top-p", "--top-p"),
+                      ("min-p", "--min-p"), ("presence-penalty", "--presence-penalty"),
+                      ("repeat-penalty", "--repeat-penalty"), ("temp", "--temp")):
+        if preset.get(key) not in (None, ""):
+            args += [flag, str(preset[key])]
+    # forward any other spec-* key verbatim (e.g. spec-draft-sampling, spec-draft-p-min)
+    for key in sorted(preset):
+        if key.startswith("spec-") and key not in handled and preset.get(key) not in (None, ""):
+            args += ["--" + key, str(preset[key])]
     return args
 
 
@@ -189,9 +205,17 @@ def measure_tps(engine_dir, preset, port=8099, probe_tokens=1024, warmup_tokens=
         if not up:
             raise RuntimeError("llama-server did not come up within 300 s")
 
+        try:
+            temp = float(preset.get("temp")) if preset.get("temp") not in (None, "") else None
+        except (TypeError, ValueError):
+            temp = None
+
         def ask(mt):
-            body = json.dumps({"model": "x", "messages": [{"role": "user", "content": prompt}],
-                               "max_tokens": mt, "temperature": 0.2}).encode()
+            payload = {"model": "x", "messages": [{"role": "user", "content": prompt}],
+                       "max_tokens": mt}
+            if temp is not None:
+                payload["temperature"] = temp
+            body = json.dumps(payload).encode()
             req = urllib.request.Request(base + "/v1/chat/completions", data=body,
                                          headers={"Content-Type": "application/json"})
             t = time.time()
@@ -248,6 +272,18 @@ def evaluate(models_ini, preset_name, min_tok_s=200.0, engine_dir=DEFAULT_ENGINE
         report["reasons"].append(sreason)
         ok = False
 
+    try:
+        report["server_command"] = build_server_args(engine_dir, preset, port)
+    except Exception as exc:  # noqa: BLE001 - record the denial, never crash
+        report["server_command"] = None
+        report["reasons"].append(f"cannot build the server command: {exc!r}")
+        ok = False
+    try:
+        _v = subprocess.run([str(Path(engine_dir) / "llama-server.exe"), "--version"],
+                            capture_output=True, text=True, timeout=30)
+        report["llama_cpp_version"] = ((_v.stdout or "") + (_v.stderr or "")).strip()[:600]
+    except Exception as exc:  # noqa: BLE001
+        report["llama_cpp_version"] = f"unavailable: {exc!r}"
     if run and ok:
         try:
             m = measure_tps(engine_dir, preset, port=port, probe_tokens=probe_tokens, timeout=timeout)

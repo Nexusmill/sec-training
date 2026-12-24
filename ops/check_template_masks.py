@@ -126,6 +126,44 @@ def verify_sample(messages, tokenizer):
             "prompt_chars": len(prompt_text), "full_chars": len(full_text)}
 
 
+def file_sha256(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def chat_template_sha256(tokenizer):
+    import hashlib
+    tmpl = getattr(tokenizer, "chat_template", None) or ""
+    return hashlib.sha256(str(tmpl).encode("utf-8")).hexdigest()
+
+
+def stratified_sample(rows, per_stratum=2):
+    """Deterministic: for every stratum present (sorted), take up to per_stratum
+    rows spread across that stratum (gate_20261224 round-2 MEDIUM)."""
+    if per_stratum < 1:
+        raise ValueError("per_stratum must be >= 1")
+    by = {}
+    for i, r in enumerate(rows):
+        by.setdefault(str(r.get("stratum")), []).append(i)
+    out = []
+    for s in sorted(by):
+        idxs = by[s]
+        k = min(per_stratum, len(idxs))
+        if k == len(idxs):
+            pick = idxs
+        elif k == 1:
+            pick = [idxs[len(idxs) // 2]]
+        else:
+            pick = [idxs[round(j * (len(idxs) - 1) / (k - 1))] for j in range(k)]
+        for i in pick:
+            out.append((i, rows[i]))
+    return out
+
+
 def sample_rows(rows, samples):
     """Deterministic evenly-spaced sample (all rows when samples >= len)."""
     if samples < 1:
@@ -155,7 +193,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dataset", required=True)
     ap.add_argument("--model", default="unsloth/Qwen3.5-4B")
-    ap.add_argument("--samples", type=int, default=5)
+    ap.add_argument("--samples", type=int, default=0,
+                    help="legacy evenly-spaced sample count (0 = stratified per-stratum sampling)")
+    ap.add_argument("--per-stratum", type=int, default=2)
     ap.add_argument("--out", default=None)
     args = ap.parse_args(argv)
     try:
@@ -169,8 +209,14 @@ def main(argv=None):
     except Exception as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 1
+    try:
+        sampled = (sample_rows(rows, args.samples) if args.samples > 0
+                   else stratified_sample(rows, args.per_stratum))
+    except (ValueError, AttributeError, TypeError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 1
     results = []
-    for index, row in sample_rows(rows, args.samples):
+    for index, row in sampled:
         result = {"index": index, "stratum": row.get("stratum"), "source": row.get("source")}
         try:
             result.update(verify_sample(row.get("messages"), tokenizer))
@@ -180,6 +226,9 @@ def main(argv=None):
         results.append(result)
     all_pass = bool(results) and all(r.get("prefix_ok") and r.get("suffix_ok") for r in results)
     report = {"dataset": args.dataset, "model": args.model, "requested_samples": args.samples,
+              "per_stratum": args.per_stratum,
+              "dataset_sha256": file_sha256(args.dataset),
+              "chat_template_sha256": chat_template_sha256(tokenizer),
               "n_samples": len(results), "all_pass": all_pass, "results": results}
     if args.out:
         out = Path(args.out)
