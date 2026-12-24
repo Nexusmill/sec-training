@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "71043bc6291e0e9450842a0d03f456504395729b",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-002200",
+ "files": {
+  "ops/decontaminate.py": {
+   "sha": "d98547d74dac0bf421f5cf1c54331f6fb512d03ca9793e517637b37b7dad43b6",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-002156",
+   "artifact": ".adversary\\reviews\\gate_20261224-002156.md"
+  },
+  "ops/pre_train_gate.py": {
+   "sha": "38a6a3a6fd790de1b26703c8cc6ea93ccb3d3f5150c46d0c213e085df78d6f2e",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-002156",
+   "artifact": ".adversary\\reviews\\gate_20261224-002156.md"
+  },
+  "ops/registry.py": {
+   "sha": "5de926e9881c60aae8a79e00db1c8df3bcd36929fd962ae8f607c9e9b3370742",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-002156",
+   "artifact": ".adversary\\reviews\\gate_20261224-002156.md"
+  },
+  "ops/validate_dataset.py": {
+   "sha": "6fcb86178f1188a85e981d103e7ba198037cc946ec212a034043029246cb1669",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-002156",
+   "artifact": ".adversary\\reviews\\gate_20261224-002156.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-002156.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 15727, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/decontaminate.py', 'ops/pre_train_gate.py', 'ops/registry.py', 'ops/validate_dataset.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed all four staged files in this changeset: `ops/decontaminate.py`, `ops/pre_train_gate.py`, `ops/registry.py`, and `ops/validate_dataset.py`.\r\n\r\nIn `ops/decontaminate.py`, I verified the decontamination pipeline against eval pools, checking dataset and pool loading, fail-closed handling on missing or unreadable inputs, normalization and n-gram set construction, Jaccard threshold comparisons, identifier extraction regexes, and needle matching logic, including guard conditions preventing empty needles from matching all inputs.\r\n\r\nIn `ops/pre_train_gate.py`, I checked the pre-training gate evaluation workflow: CLI and programmatic argument handling, file SHA-256 computations, hyperparameter parsing from either file path or JSON string, INI preset stanza slicing, tuple hash derivation, registry history checks for retried tuples and rejected lineages, dated change spec validation against prior verdict paths and tuple hashes, dataset contract validation integration, and verification of the fresh decontamination report hash match.\r\n\r\nIn `ops/registry.py`, I checked canonical JSON serialization, tuple hash computation, append-only file writing, default registry path resolution, required field validation, and verdict membership validation.\r\n\r\nIn `ops/validate_dataset.py`, I checked the JSONL row structure validation, stratum and source requirements, message role enforcement, stratum share calculations against evaluation weights and tolerances, format checks (`trajectory_tool_calls`, `report_sections`, and `non_synthetic_refusal`), and holdout validation including fraction thresholds and prompt overlap detection.\r\n\r\nNo defects or contract breaks were found across any of the staged files.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-002156.md": {
+   "embedded": "54c7715a28cf4d3bee069b653a3b9b69d9e380232acd9157d574ef9e2fe1b7b3",
+   "disk": "54c7715a28cf4d3bee069b653a3b9b69d9e380232acd9157d574ef9e2fe1b7b3"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "28e287b5d65525c1e92d9e2010ca3f0e59594bced88067efdd17fff7fe935ff2",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "SDhhR5FSMwbYixDDsEA7/qj34Gru66+wN1x1GzSEZNJnxJdYcDzAfojb7fiZLHdYtuSeJW+Qv1bxgIMJQlocDA==",
+ "mac": "17dc75b135baf1a8f6842531b96099cee6be4cbbdcd62d704b651209799d2889"
+}
