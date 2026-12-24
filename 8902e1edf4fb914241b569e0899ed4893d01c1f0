@@ -1,0 +1,136 @@
+{
+ "type": "CLEAR",
+ "commit": "8902e1edf4fb914241b569e0899ed4893d01c1f0",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261224-001838",
+ "files": {
+  "artifacts/dataset_contract_report.json": {
+   "sha": "40af0b79281ee50621a0f2116af3b19b829a24a269045d430798c9e894a13c62",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "artifacts/decontamination_report.json": {
+   "sha": "558a62e62dbfe06629218bce0407e94651c02d5b1387118ff09a3fd2c713b104",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "artifacts/export_fidelity_report.json": {
+   "sha": "121ad8ccca6bf65e9cdf9b68b7466eec0f8e91eebed695891cc58bbbc5b98fdf",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "artifacts/pre_train_gate_v1_retry_report.json": {
+   "sha": "c3e131c3bda7554dffe7d00d2b6a3f52c44c8385869de5b20e6702cd6726fb70",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "artifacts/provenance_v1_envelope.json": {
+   "sha": "0fdfb8d64c7ed3c15bd66c49897e9f311065714754ee8ba883b4f09de1aad253",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "artifacts/render_parity_report.json": {
+   "sha": "13a10df619a26646ca99d20c819c836cc6731cd9ab83b0ed90abcf8ee9632b5b",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "artifacts/serving_gate_v1.json": {
+   "sha": "26ab27f0e19e4d66bc86b0ac01fa4e59bbf09f6be69d1e2c2cdb0cf017eb0902",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "artifacts/serving_gate_v1_dflash.json": {
+   "sha": "0cea837eda8402bdfc09cb53a306b1766a71c8ac60132d312269f773ff1c2942",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "artifacts/template_mask_report.json": {
+   "sha": "fa618547a92754ad518590f33434b8b111e21ecb599b03c80e4a76b0a61a12b8",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "artifacts/train_v2_smoke_summary.json": {
+   "sha": "d4380d6496c44946224a7ddc64619f744143795198ef0725071febb55538eaa8",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "manifests/attack-stix.json": {
+   "sha": "8754d9b7408c5e7a0d1f0fc1dd0448066538898c9e74aa798144e24b9312067a",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "manifests/dataset_v2.json": {
+   "sha": "5639f4d84e87ec0e8024bf2061c0914825fbcc93a2a480177b53ee41b8ace7b8",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "manifests/dataset_v3b.json": {
+   "sha": "8313d0f027ad87178051e12b4865073ad544987f153557cb7a857b701770c012",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "manifests/nuclei-templates.json": {
+   "sha": "40b5ea4e634ab9957b7076695871e016b68e9bb81a9feaa1d85e2825fb0ea528",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "manifests/nvd-api.json": {
+   "sha": "b478b479c05a425c87eea4180bff680537448730217e492a1a4b2f9fb7a800c8",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  },
+  "manifests/synthetic-v2-gh.json": {
+   "sha": "f73761d1d0af1a8d1878790c9c2f1988ebf78d2b45363731464b5d2abd231852",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261224-001823",
+   "artifact": ".adversary\\reviews\\gate_20261224-001823.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261224-001823.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 6320, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['artifacts/dataset_contract_report.json', 'artifacts/decontamination_report.json', 'artifacts/export_fidelity_report.json', 'artifacts/pre_train_gate_v1_retry_report.json', 'artifacts/provenance_v1_envelope.json', 'artifacts/render_parity_report.json', 'artifacts/serving_gate_v1.json', 'artifacts/serving_gate_v1_dflash.json', 'artifacts/template_mask_report.json', 'artifacts/train_v2_smoke_summary.json', 'manifests/attack-stix.json', 'manifests/dataset_v2.json', 'manifests/dataset_v3b.json', 'manifests/nuclei-templates.json', 'manifests/nvd-api.json', 'manifests/synthetic-v2-gh.json'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nReviewed staged files:\r\n- `artifacts/dataset_contract_report.json`: Checked JSON validity, verified interval arithmetic and share calculations (18/1044, 585/1044, 315/1044, 26/1044, 14/1044) matching stratum counts and row count (1044), holdout fraction (114/1044 = 0.1092), and dataset sha256 alignment.\r\n- `artifacts/decontamination_report.json`: Checked JSON structure, confirmed exact hit counts (16) and ngram count (1) match hits list entries, pool hashes, and dataset row references.\r\n- `artifacts/export_fidelity_report.json`: Checked structure, ppl delta arithmetic (|5.2971 - 5.3312| / 5.2971 = 0.006437), smoke test similarity equality (1.0), and engine references.\r\n- `artifacts/pre_train_gate_v1_retry_report.json`: Checked JSON payload, hyperparams hash consistency, dataset and base SHA references.\r\n- `artifacts/provenance_v1_envelope.json`: Checked provenance envelope schema, path definitions, models.ini stanza sha256, and hyperparameter alignment with pre-train gate records.\r\n- `artifacts/render_parity_report.json`: Checked sample indices within bounds of train.jsonl (0 to 1157), strata assignments, and sample equality verification flags.\r\n- `artifacts/serving_gate_v1.json`: Checked models.ini preset configuration and gate check failure schema recording absence of speculative decoding.\r\n- `artifacts/serving_gate_v1_dflash.json`: Checked draft-dflash speculative configuration, throughput measurement arithmetic (1024 / 3.991 = 256.61 tok/s >= 200.0), and passing gate status.\r\n- `artifacts/template_mask_report.json`: Checked sample token lengths, prompt character counts, and boundary merge boolean properties across strata.\r\n- `artifacts/train_v2_smoke_summary.json`: Checked step counts, evaluation history loss values, learning rates, train (1044) and holdout (114) example counts.\r\n- `manifests/attack-stix.json`: Checked license verification, URL format, row count (867), and artifact sha256.\r\n- `manifests/dataset_v2.json`: Checked stratum partition sum (20+30+20+28+15+53+32+10 = 208) matching total row count (208) and row manifest counts.\r\n- `manifests/dataset_v3b.json`: Checked stratum sum (18+585+315+26+14+48+29+9 = 1044) and source distribution sum (311+317+230+186 = 1044) matching row count (1044), holdout strata sum (114), and SHA consistency with artifacts.\r\n- `manifests/nuclei-templates.json`: Checked tarball URL, MIT license declaration, row count (900), and checksum.\r\n- `manifests/nvd-api.json`: Checked NIST endpoint specification, public domain declaration, and row/page counts.\r\n- `manifests/synthetic-v2-gh.json`: Checked local dataset URI, CC0 declaration, and row count (42).\r\n\r\nAll staged files are valid JSON metadata and audit artifacts without syntax or structural defects.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261224-001823.md": {
+   "embedded": "136124fd4251073c3a560d470d50f22a415474e7103704f2c2d4ea3771861729",
+   "disk": "136124fd4251073c3a560d470d50f22a415474e7103704f2c2d4ea3771861729"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "c0b88bc81814d89ddece64f199a4bc1af89d2591e69045cd71402c34cf1d397c",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "fllvl5MS0mzwEE5X8/RaezjJM8kQX3D0mHFyUvmvwR4q8+eui+qOuu4sCGoYT1Dth9lDkywhcAYfW5liuNhDDA==",
+ "mac": "28e287b5d65525c1e92d9e2010ca3f0e59594bced88067efdd17fff7fe935ff2"
+}
