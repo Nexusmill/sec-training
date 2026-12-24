@@ -5,12 +5,17 @@ Round-4 Helium CRITICAL: an HMAC verified against a caller-supplied
 --owner-secret let any operator forge owner approvals and bypasses. Signatures
 are now asymmetric: the owner holds the Ed25519 private key OUTSIDE the
 repository (~/.nexusmill/sec-owner-ed25519.key), and every gate verifies with
-the committed public key spec/owner_ed25519_public.key. There is no CLI
-override for the verification key; tests patch PUBLIC_KEY_PATH in-process.
+the committed public key spec/owner_ed25519_public.key, verified against
+git HEAD (and optional out-of-band fingerprint env SEC_OWNER_PUBLIC_KEY_SHA256).
+There is no CLI override for the verification key; tests patch
+PUBLIC_KEY_PATH to a non-default path in-process.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
+import subprocess
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
@@ -22,16 +27,70 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_KEY_PATH = ROOT / "spec" / "owner_ed25519_public.key"
 DEFAULT_OWNER_KEY = Path.home() / ".nexusmill" / "sec-owner-ed25519.key"
+OUT_OF_BAND_KEY_FINGERPRINT_ENV = "SEC_OWNER_PUBLIC_KEY_SHA256"
+
+
+def _git_head_public_key_hex(root: Path, rel_path: str = "spec/owner_ed25519_public.key") -> str:
+    """Read the committed owner public key from git HEAD; fail closed on any error."""
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(root), "show", f"HEAD:{rel_path}"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except Exception as exc:
+        raise ValueError(f"cannot read owner public key from git HEAD: {exc}") from exc
+    if r.returncode != 0:
+        err = (r.stderr or "").strip()
+        raise ValueError(f"git show HEAD:{rel_path} failed: {err or r.returncode}")
+    head_hex = r.stdout.strip().lower()
+    if len(head_hex) != 64:
+        raise ValueError("git HEAD owner public key must be 64 hex chars")
+    try:
+        bytes.fromhex(head_hex)
+    except ValueError as exc:
+        raise ValueError("git HEAD owner public key must be valid hex") from exc
+    return head_hex
+
+
+def _check_out_of_band_fingerprint(key_bytes: bytes) -> None:
+    """When SEC_OWNER_PUBLIC_KEY_SHA256 is set, require sha256(raw pubkey bytes) to match."""
+    expected = os.environ.get(OUT_OF_BAND_KEY_FINGERPRINT_ENV, "").strip().lower()
+    if not expected:
+        return
+    if len(expected) != 64:
+        raise ValueError(f"{OUT_OF_BAND_KEY_FINGERPRINT_ENV} must be 64 hex chars")
+    try:
+        bytes.fromhex(expected)
+    except ValueError as exc:
+        raise ValueError(f"{OUT_OF_BAND_KEY_FINGERPRINT_ENV} must be valid hex") from exc
+    actual = hashlib.sha256(key_bytes).hexdigest()
+    if not hmac.compare_digest(actual, expected):
+        raise ValueError("owner public key does not match out-of-band fingerprint")
 
 
 def load_public_key(path=None):
     p = Path(path) if path else PUBLIC_KEY_PATH
+    default_key = ROOT / "spec" / "owner_ed25519_public.key"
     if not p.is_file():
         raise ValueError(f"owner public key missing: {p}")
-    text = p.read_text(encoding="utf-8").strip()
+    text = p.read_text(encoding="utf-8").strip().lower()
     if len(text) != 64:
         raise ValueError("owner public key must be 64 hex chars (raw Ed25519 public key)")
-    return Ed25519PublicKey.from_public_bytes(bytes.fromhex(text))
+    try:
+        key_bytes = bytes.fromhex(text)
+    except ValueError as exc:
+        raise ValueError("owner public key must be 64 hex chars (raw Ed25519 public key)") from exc
+    if p.resolve() == default_key.resolve():
+        head_hex = _git_head_public_key_hex(ROOT)
+        if not hmac.compare_digest(text, head_hex):
+            raise ValueError(
+                f"owner public key in working tree does not match git HEAD: {p}"
+            )
+        key_bytes = bytes.fromhex(head_hex)
+        _check_out_of_band_fingerprint(key_bytes)
+    return Ed25519PublicKey.from_public_bytes(key_bytes)
 
 
 def verify(message: bytes, signature_hex) -> bool:
