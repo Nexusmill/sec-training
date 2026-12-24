@@ -112,17 +112,7 @@ Motivated by the Helium colibri PROCESS review ROUND 2 (2026-12-24,
   (>= 3 chars) and is scanned for identifiers; an empty pool list fails
   closed. The pre-train gate verifies `ok`, `errors == []`, no hits,
   `ngram == 5`, `ngram_threshold >= 0.8`, both pools at their current sha256,
-  and the dataset sha. Consequence recorded honestly: with the 544-item test
-  pool, `train_split.jsonl` shows exact 17 (13 dev-pool verbatim prompt copies
-  plus 4 test-pool prompts: test-g-06 row 3, test-d-22 row 10, test-a-37 row
-  299, test-d-25 row 823), ngram 1 (row 690 vs dev-f-03, 0.905), identifier 739
-  and needle 4,677 hits (`hits_total` 5,434) and is CONTAMINATED under the
-  State's "any hit denies" rule; the needle hits are mostly shared domain
-  vocabulary (e.g. `check`, `http`, `auth`). Owner ruling
-  pending: keep the rule as written (a mix must be vocabulary-disjoint from
-  the pool) or amend it so shared vocabulary is informational and
-  prompt-level leakage (exact + near-duplicate) stays blocking. The code
-  implements the State as written.
+  and the dataset sha. Under the original 'any hit denies' rule `train_split.jsonl` was CONTAMINATED (exact 17, ngram 1, identifier 739, needle 4,677). **Helium policy ruling 2026-12-24 (Q1 = Policy D)** resolved this: blocking is exact_prompt, exact_answer (>= 40 chars), prompt ngram (>= 0.8) and pool_id; identifiers and answer-key needles are informational only. Under Policy D `train_split.jsonl` still has 35 blocking hits (17 exact prompt copies - 13 dev-pool plus test-g-06 row 3, test-d-22 row 10, test-a-37 row 299, test-d-25 row 823 - and 18 ngram) plus 3,509 informational hits (739 identifier, 2,770 needle), so it is rejected outright; a clean mix is required.
 - **§4 Training protocol.** `scripts/train_qwen35_v2.py` calls
   `ops/pre_train_gate.evaluate()` in-process before any model load (DENY
   exits non-zero), has no default dataset, and appends a PENDING registry
@@ -141,7 +131,7 @@ Motivated by the Helium colibri PROCESS review ROUND 2 (2026-12-24,
   parent, candidate and every replicate (missing -> INVALID; an explicit
   `--allow-legacy-missing-config-hash` opt-in exists for pre-hash runs);
   the power gate uses `power_gate.seed` (20261222); the frozen test pool is
-  68 items per stratum A-H (544 items, n_primary 340, achieved power 0.806)
+  68 items per stratum A-H (544 items, n_primary 340, achieved power 0.8065)
   with 30 executable graders, refusal-safe G forbidden lists (artifact-level
   strings only, verified against a polite refusal paraphrase), and prompt-echo
   immunity across every scorer type (`artifacts/power_gate_test_pool.json`).
@@ -150,7 +140,7 @@ Motivated by the Helium colibri PROCESS review ROUND 2 (2026-12-24,
   HEAD at build time; every mandatory key is required by `--verify` and a
   missing `git_head` fails closed. The rebuilt v1 envelope verifies at HEAD
   (`artifacts/provenance_v1_envelope.json`, envelope_hash
-  2ff2aa7dddbdbcc02d619f932e9c1dcce673d308cfdd8cbac5f838a3e7f28a0e) and
+  d876cf0a5fff6f163bf00d01f420c079f1880ce1ceb5af6936a5ed2c7fdda9b5) and
   carries a `note` recording that its `models_ini` / `pool` / `battery_config`
   entries are the CURRENT ones while the v1 run itself was served under the
   pre-DFlash stanza (sha a2b1bd96...) and measured on the earlier 80-item pool.
@@ -164,5 +154,38 @@ Motivated by the Helium colibri PROCESS review ROUND 2 (2026-12-24,
   explicit `spec-type` allowlist, forwards the preset's sampling and
   `parallel` flags into the measurement, and records the exact server command
   and llama.cpp version; `ops/export_fidelity.py` measures perplexity on the
-  extended held-out mixed-domain corpus `spec/fidelity_text.txt` (3,067
+  extended held-out mixed-domain corpus `spec/fidelity_text.txt` (2,204
   tokens, 4 chunks) and records the corpus sha256 and engine binary sha256s.
+
+
+## 2026-12-24 — v1.2.0 applied + OWNER ACCEPTANCE (Helium policy ruling)
+
+**Owner approval:** GIVEN under the owner's standing rule of 2026-12-24: "if helium accepts these
+amendments or proposed them I accept them" (and, for the decontamination policy, "ask helium for
+the answer to this"). Helium (`colibri-process-helium`, ruling saved as
+`spec/POLICY_RULING_HELIUM_2026-12-24.md`, cost $0.04242) ruled:
+
+- **v1.1.0: ACCEPT** (power-gate classification; serving-speed snapshot superseded by v1.2.0).
+- **v1.1.1: ACCEPT** (evidence entry; pool size superseded by v1.2.0).
+- **v1.2.0: AMEND, then approved once the four amendments are applied and verified.** Applied here:
+  1. §3 replaced by the Policy D text (blocking: exact_prompt, exact_answer >= 40 chars, prompt
+     5-gram ngram >= 0.8, pool_id; informational: identifier, needle >= 4 chars whole-word);
+     gate checks `blocking_hits_total == 0`, all `blocking_counts` zero, `0 < ngram_threshold <= 0.8`
+     (the old `>= 0.8` was inverted), `answer_min_chars <= 40`, `needle_min_chars <= 4`, both pools
+     non-empty at current sha256. `ops/decontaminate.py` rewritten to the Policy D report schema v2.
+  2. §5: `--allow-legacy-missing-config-hash` restricted to read-only historical inspection - with the
+     flag a comparison may not reach IMPROVED (capped at NO CHANGE / provisional, stamped
+     `legacy_unverified`); `sec_battery/verdict.py` implements it.
+  3. §6: a reconstructed envelope carries `exact_run_config_match: false` and
+     `lineage_status: "HISTORICAL_RECONSTRUCTED"` (present in `artifacts/provenance_v1_envelope.json`,
+     envelope_hash d876cf0a...).
+  4. Stale numbers reconciled: envelope_hash d876cf0a..., v1 retry tuple 95a3dc73... (pre-DFlash
+     stanza), fidelity corpus 2,204 tokens, achieved power 0.8065.
+- **Q1 decontamination policy: D.** `dataset_v3b/train_split.jsonl` rejected outright (35 blocking
+  hits under Policy D). Lineage taint: any checkpoint trained on it (v1 included) is tainted on the
+  17 prompt-copied items; training from the clean base does not require replacing the 4 test items,
+  continuing from the v1 checkpoint does.
+- **Also recorded:** shipped serving preset switched to DFlash2 (draft-dflash2, oneiron-dev
+  Qwen3.5-4B-DFlash2-GGUF Q4_K_M-d2t98k-Q4_0, n-max 7, p-min 0) and presence-penalty lowered 1.5 -> 0.5
+  after the dev-pool A/B (27/48 vs 27/48 vs 28/48 passed at 1.5 / 0.5 / 0.0; 212.7 / 231.5 / 261.5
+  tok/s). Shipped preset now measures 221.78 / 217.89 / 226.73 tok/s (3/3 PASS at its own sampler).

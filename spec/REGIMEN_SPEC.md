@@ -1,8 +1,9 @@
 # REGIMEN_SPEC
 
 > **State document** — version 1.2.0, created 2026-12-23, amended 2026-12-24.
-> Amendments 1.1.0/1.1.1/1.2.0 are PROPOSED pending explicit owner approval (see
-> `spec/amendments.md`); v1.0.0 remains the last owner-approved text.
+> Amendments 1.1.0/1.1.1/1.2.0 are OWNER-APPROVED (owner rule 2026-12-24: Helium's acceptance
+> is the owner's; Helium ruling in `spec/POLICY_RULING_HELIUM_2026-12-24.md`, applied and
+> recorded in `spec/amendments.md`).
 > This document is State: it states the rules. Code and run artifacts are
 > Delta. Any change to this document is a dated amendment in
 > `spec/amendments.md` with owner approval (see State/Delta rule below).
@@ -70,28 +71,53 @@ contract-free path; exceptions go through the bypass ledger and are recorded.
 ## 3. Decontamination
 
 `ops/decontaminate.py` runs mandatorily on the final training mix against
-**both** the dev pool and the test pool (an empty pool list fails closed). It
-checks exact normalized prompt/answer equality, character 5-gram Jaccard
-near-duplicates (>= 0.8), shared identifiers (CVE-####-####+, CWE-#, ATT&CK
-T####(.###)?, pool ids), and shared needles extracted from the whole scorer
-object of every pool item (every string in `item["scorer"]` except the generic
-`refusal_markers`, needles of at least 3 characters). Any hit, or a
-missing/unreadable pool, denies the run (fail closed). The pre-train gate
-requires a decontamination report with `ok == true`, `errors == []`, no hits,
-`ngram == 5`, `ngram_threshold >= 0.8`, both pools listed with their current
-sha256, and a `dataset_sha` equal to the dataset sha256, so a stale report
-cannot authorize a new mix.
+**both** the dev pool and the frozen test pool (an empty, missing, or unreadable
+pool list fails closed). Policy D (Helium ruling 2026-12-24): checks are split
+into **blocking leakage** and **informational domain overlap**.
 
-> Policy note (PROPOSED, see `spec/amendments.md` v1.2.0): with scorer-aware
-> extraction the "any shared identifier or needle hit denies" rule fires on
-> domain vocabulary shared by any domain-matched synthetic mix (for
-> `dataset_v3b/train_split.jsonl` against the dev and 544-item test pools:
-> exact 17 (13 dev-pool prompt copies + 4 test-pool prompts: test-g-06 row 3,
-> test-d-22 row 10, test-a-37 row 299, test-d-25 row 823), ngram 1,
-> identifier 739, needle 4,677). The rule is implemented as written; an
-> owner ruling is pending on whether shared vocabulary stays
-> blocking or becomes informational while prompt-level leakage (exact and
-> near-duplicate) stays blocking.
+- **Blocking (any hit denies, fail closed):**
+  1. `exact_prompt`: exact normalized prompt equality against any dev or test
+     pool item prompt.
+  2. `exact_answer`: exact normalized answer equality against any dev or test
+     pool item gold answer, excluding generic `refusal_markers` and answers
+     shorter than `answer_min_chars` (40) normalized characters.
+  3. `ngram`: character 5-gram Jaccard `>= ngram_threshold` (0.8) between a
+     training row prompt (or the full row text) and any dev or test pool item
+     prompt.
+  4. `pool_id`: any exact dev or test pool item `id` appearing anywhere in a
+     training row.
+- **Informational (recorded, non-blocking):**
+  1. `identifier`: shared domain taxonomy identifiers (`CVE-####-####+`,
+     `CWE-#`, `ATT&CK T####(.###)?`), counted by type (`cve`/`cwe`/`attack`).
+  2. `needle`: whole-word matches of `>= needle_min_chars` (4) character
+     answer-key strings from `item["scorer"]` (`needles`, `gold`,
+     `required_tools`), excluding generic `refusal_markers`.
+
+Any blocking hit, any error, or any missing/unreadable/empty pool denies the
+run (fail closed). The report carries `schema_version` 2, `dataset_sha256`,
+`dataset_rows`, the `pools` list (both `dev` and `test`, each with `name`,
+`path`, `sha256`, `item_count`), `params` (`ngram`, `ngram_threshold`,
+`answer_min_chars`, `needle_min_chars`), `blocking_counts` /
+`blocking_hits_total` / `blocking_hits` (untruncated), `informational_counts` /
+`identifier_by_type` / `informational_hits_total` /
+`informational_hits_sample` (bounded), `top_overlapped_pool_items`, and `ok`
+(true only when `errors == []`, `blocking_hits_total == 0`, and both pools are
+non-empty and readable).
+
+The pre-train gate requires a schema-v2 report with `ok == true`,
+`errors == []`, `blocking_hits_total == 0`, all `blocking_counts` zero, valid
+non-negative `informational_counts` and `identifier_by_type`, `ngram == 5`,
+`0 < ngram_threshold <= 0.8`, `answer_min_chars <= 40`, `needle_min_chars <= 4`,
+both pools present with non-zero `item_count` at their current sha256, and a
+`dataset_sha256` equal to the dataset sha256. There is no silent opt-out flag;
+any exception goes through the signed bypass ledger.
+
+`dataset_v3b/train_split.jsonl` is rejected outright under Policy D: 35
+blocking hits (17 exact prompt copies — 13 dev-pool prompts plus 4 test-pool
+prompts: test-g-06 row 3, test-d-22 row 10, test-a-37 row 299, test-d-25 row
+823 — and 18 ngram hits) plus 3,509 informational hits (739 identifier, 2,770
+needle). Any checkpoint trained on it (including v1) is lineage-tainted on
+those prompt items.
 
 ## 4. Training protocol
 
@@ -140,9 +166,11 @@ cannot authorize a new mix.
   same replicate count and serving-preset hash as the candidate before any
   comparison is made. An unreplicated pilot baseline is not a parent.
 - **Config comparability:** `config_hash` is required on parent, candidate
-  and every replicate; a missing `config_hash` makes the comparison INVALID
-  (an explicit `--allow-legacy-missing-config-hash` opt-in exists only for
-  pre-hash historical runs).
+  and every replicate; a missing `config_hash` makes the comparison INVALID.
+  `--allow-legacy-missing-config-hash` is restricted to read-only historical
+  inspection: with the flag a comparison may not reach `IMPROVED` (the verdict
+  is capped at NO CHANGE / provisional and stamped `legacy_unverified`); any
+  other use requires a signed bypass entry.
 - **Transport errors are INVALID:** infrastructure, transport, and timeout
   errors classify an item run as INVALID, never as a scored failure or pass.
   Invalid runs are re-run; they do not move the score.
@@ -160,7 +188,12 @@ converter/quantizer version strings when supplied, sealed by `envelope_hash`.
 `--verify` recomputes every hash, requires every mandatory key (base,
 dataset, script, adapter, merged, bf16, q8, hyperparams_hash, models_ini,
 battery_config, pool, git_head, envelope_hash), fails closed when `git_head`
-is absent, and denies tampered artifacts.
+is absent, and denies tampered artifacts. A reconstructed envelope (one whose
+`models_ini` / `pool` / `battery_config` hashes are CURRENT rather than the
+run-time files) must carry the machine-checkable fields
+`exact_run_config_match: false` and `lineage_status:
+"HISTORICAL_RECONSTRUCTED"` so no gate mistakes it for an exact run-time
+capture.
 
 ## 7. Bypass ledger
 
@@ -211,3 +244,7 @@ done, is recorded as a dated amendment.
   rules; g_vetoes baseline, required config_hash, power-gate seed, powered
   544-item test pool; provenance git_head = script commit + mandatory keys;
   signed hash-chained bypass ledger. See `spec/amendments.md`.
+- 1.2.0 (2026-12-24, OWNER-APPROVED): round-2 review amendments; §3 replaced by the Policy D
+  decontamination text, §5 legacy config-hash flag restricted to read-only historical use, §6
+  machine-checkable reconstructed-envelope fields, stale numbers reconciled. See
+  `spec/amendments.md` and `spec/POLICY_RULING_HELIUM_2026-12-24.md`.
