@@ -91,7 +91,7 @@ created the disjoint split. (c) `ops/provenance.py` builds a full 64-hex envelop
 dataset, script + git HEAD, hyperparams hash, adapter dir, merged dir, bf16 + q8 GGUF,
 verbatim models.ini stanza + hash, battery config, pool, converter/quantizer versions,
 envelope_hash, `--verify` recomputes). Envelope for the v1 run:
-`artifacts/provenance_v1_envelope.json` (envelope_hash `314990d0…fdc`). (d) `sec-battery`
+`artifacts/provenance_v1_envelope.json` (envelope_hash `e87132df…8577`). (d) `sec-battery`
 runs now record `config_hash`; the verdict marks a parent/candidate `config_hash` mismatch
 as INVALID ("non-comparable battery config").
 

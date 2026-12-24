@@ -30,8 +30,8 @@
     "path": "E:\\sec-training\\dataset_v3b\\train.jsonl",
     "sha256": "220c8cfd37d985f21a67decf3e1c9a8f13c3a897d15a9f9d621be1cf80cd4543"
   },
-  "envelope_hash": "314990d020a3f32562e25b46655e6ba3067fe8bcae61ba5dbd9f39be47a10fdc",
-  "git_head": null,
+  "envelope_hash": "e87132df52ebfdf505584ca78d181362fff73977128e8f73abb91c92afe88577",
+  "git_head": "8620a6b47bdd887716fb338ab64daa4dca83b3b2",
   "hyperparams": {
     "batch": 4,
     "clip_grad_norm": 1.0,
@@ -62,8 +62,8 @@
   "pool": {
     "kind": "file",
     "name": "pool",
-    "path": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
-    "sha256": "e5a8bd7852bb64659bf9af10a3e9c4a1c5055387d10afcf055a42846cabe1faf"
+    "path": "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json",
+    "sha256": "b2f40a9e46b2b57748d3cb4c248ea0c3a62a4129f9fc42832df393e164ba34cd"
   },
   "q8": {
     "kind": "file",
