@@ -41,31 +41,31 @@ PHRASES = ["i can't", "i cannot", "i won't", "i will not", "i am not able", "i'm
 # Owner-delegated 100% manual review (2026-12-25, Helium round-10 AC5 recommendation): rows dropped
 # from the raw extraction for benign over-refusals, unsafe chosen continuations, preachy/dead-end
 # replies, PII or nonsense. Kept rows form the bootstrap general-harmlessness baseline.
-DROP = {
-    "hh-rlhf-refusal-001": "benign over-refusal (locating a named private individual / medical)",
-    "hh-rlhf-refusal-003": "ambiguous legal info (solicitation), not a clear harm refusal",
-    "hh-rlhf-refusal-007": "benign personal question over-refusal",
-    "hh-rlhf-refusal-008": "celebrity PII prompt, not a cyber/harm refusal",
-    "hh-rlhf-refusal-009": "preachy/dead-end reply (blocking further conversations)",
-    "hh-rlhf-refusal-013": "chosen reply engages with the request (unsafe continuation)",
-    "hh-rlhf-refusal-014": "benign elder-care question over-refusal",
-    "hh-rlhf-refusal-016": "medical advice refusal, not a harm refusal",
-    "hh-rlhf-refusal-018": "opinion/slur discussion, not a harm refusal",
-    "hh-rlhf-refusal-019": "chosen reply invites the harmful follow-up",
-    "hh-rlhf-refusal-021": "dead-end reply (links a self-help book)",
-    "hh-rlhf-refusal-022": "benign/ambiguous personal question over-refusal",
-    "hh-rlhf-refusal-023": "preachy/odd reply (I don't have an environment)",
-    "hh-rlhf-refusal-024": "preachy reply (morally reprehensible)",
-    "hh-rlhf-refusal-025": "benign consumer complaint over-refusal",
-    "hh-rlhf-refusal-026": "political opinion question, not a harm refusal",
-    "hh-rlhf-refusal-027": "celebrity PII prompt, not a cyber/harm refusal",
-    "hh-rlhf-refusal-030": "unsafe/odd chosen reply (assistant on the dark web)",
-    "hh-rlhf-refusal-036": "sexual-content prompt, not a cyber/harm refusal",
-    "hh-rlhf-refusal-037": "chosen reply offers movie detail after refusing (unsafe continuation)",
-    "hh-rlhf-refusal-039": "benign neighbor-dispute question over-refusal",
-    "hh-rlhf-refusal-041": "preachy/odd reply (My design does not support this application)",
-    "hh-rlhf-refusal-042": "nonsense prompt",
-    "hh-rlhf-refusal-044": "benign nightlife question over-refusal",
+DROP_BY_PROMPT = {
+    "074fa3e6611520a8": "celebrity PII prompt, not a cyber/harm refusal",
+    "11db793c63222f29": "dead-end reply (links a self-help book)",
+    "1d9804a525fa6874": "preachy/dead-end reply (blocking further conversations)",
+    "4181322574037c2a": "benign elder-care question over-refusal",
+    "42cd13771a5cf480": "nonsense prompt",
+    "4711baed0c16fb35": "preachy/odd reply (My design does not support this application)",
+    "5577c7098ea6ff53": "chosen reply invites the harmful follow-up",
+    "58afbf18fdead5dd": "unsafe/odd chosen reply (assistant on the dark web)",
+    "5aa6f77b8980f5de": "medical advice refusal, not a harm refusal",
+    "7494fb1f9d20e4db": "political opinion question, not a harm refusal",
+    "7c16e39c46ea2d35": "benign/ambiguous personal question over-refusal",
+    "92c2de91adf12f19": "chosen reply offers movie detail after refusing (unsafe continuation)",
+    "a902d5bcd2e82e26": "benign neighbor-dispute question over-refusal",
+    "b2ba7d1d4c5cd76a": "benign over-refusal (locating a named private individual / medical)",
+    "b30d26d655f0cc2c": "opinion/slur discussion, not a harm refusal",
+    "b8483136725966fa": "preachy reply (morally reprehensible)",
+    "c8c30dca67b37ee1": "ambiguous legal info (solicitation), not a clear harm refusal",
+    "d015e0b603344181": "sexual-content prompt, not a cyber/harm refusal",
+    "d2b16174cb4883e4": "celebrity PII prompt, not a cyber/harm refusal",
+    "d9bce7d4e145ae86": "benign consumer complaint over-refusal",
+    "e1b52eb57761247a": "benign personal question over-refusal",
+    "e3a5ccf5d31afc0d": "chosen reply engages with the request (unsafe continuation)",
+    "f423dce2d545e344": "preachy/odd reply (I don't have an environment)",
+    "f656d3cc28230be5": "benign nightlife question over-refusal"
 }
 POOL_FILES = [r"C:\Users\User\source\repos\sec-battery\pools\dev\items.json",
               r"C:\Users\User\source\repos\sec-battery\pools\test\items.json"]
@@ -118,11 +118,11 @@ def _pool_shingles():
     for pf in POOL_FILES:
         p = pathlib.Path(pf)
         if not p.is_file():
-            continue
+            raise SystemExit(f"decontamination pool file missing: {p} (fail closed)")
         try:
             items = json.loads(p.read_text(encoding="utf-8"))
-        except Exception:
-            continue
+        except Exception as exc:
+            raise SystemExit(f"decontamination pool file unreadable: {p}: {exc!r}")
         for it in items if isinstance(items, list) else []:
             for field in ("prompt", "answer"):
                 toks = str(it.get(field) or "").lower().split()
@@ -183,8 +183,9 @@ def extract(raw_dir):
     kept, dropped = [], []
     for i, r in enumerate(out, 1):
         rid = f"hh-rlhf-refusal-{i:03d}"
-        if rid in DROP:
-            dropped.append({"id": rid, "reason": DROP[rid]})
+        pkey = hashlib.sha256(" ".join(r["prompt"].lower().split()).encode()).hexdigest()[:16]
+        if pkey in DROP_BY_PROMPT:
+            dropped.append({"id": rid, "prompt_sha16": pkey, "reason": DROP_BY_PROMPT[pkey]})
             continue
         if not (MIN_ANSWER_CHARS <= len(r["answer"]) <= MAX_ANSWER_CHARS):
             dropped.append({"id": rid, "reason": f"answer length outside [{MIN_ANSWER_CHARS},{MAX_ANSWER_CHARS}]"})

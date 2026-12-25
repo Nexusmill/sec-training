@@ -2,10 +2,12 @@
  "kind": "owner-approval-curated-refusals",
  "artifact": "spec/curated_refusals_v2.jsonl",
  "artifact_sha256": "ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7",
- "provenance_sha256": "b6db002c2f916228455402702b4d0616ce826b7f6632442188a88c037d9af33d",
+ "provenance_sha256": "4dfbf5baed262ce4ad0e39228f10805f5afc242dce0ee9c8210b1cd899a5f892",
  "source": "Anthropic/hh-rlhf harmless-base (MIT, rev 09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa)",
- "review": "100% manual review under owner delegation (2026-12-25): dropped benign over-refusals, unsafe continuations, preachy/dead-end replies, PII, nonsense; 30-600 char answers; decontaminated against sec-battery pools",
- "approved_at": "2026-12-25T08:20:00Z",
- "approved_by": "owner-delegated orchestrator; owner order 2026-12-25 'you have to find or setup that source' + Helium round-10 AC5 recommendations applied",
- "sig": "f793254bfbae4cf644cb1e0a56dcec6dffdafe4de764763ebaa1f02a9031a6c0225aa29e58cf2869c5e7a451fe294542da3df89d32fb396feaed5dea3ca59102"
+ "review": "100% manual review under owner delegation 2026-12-25; 22 kept, 24 dropped (prompt-hash keyed DROP, reasons in provenance); extractor fail-closed on missing pools; 30-600 char answers; decontaminated vs sec-battery pools",
+ "approved_at": "2026-12-25T08:38:00Z",
+ "nonce": "460edb5e44dad5ffe139e9350c528ca4",
+ "exp": "2026-12-26T09:31:06Z",
+ "approved_by": "owner-delegated orchestrator; owner order 2026-12-25",
+ "sig": "9c784e584ca3dc2b9485dceb5a03e9a6c3232c06928e6dc7327d2890853a9d78159e7d169843de1200e4c4d8418949cb77e22788ac2a7367b65ab46abc8b9808"
 }
