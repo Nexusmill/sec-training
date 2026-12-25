@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "6eb4a7e017efd4c3380ed11bcfcdcf7dc77eeae7",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261225-011045",
+ "files": {
+  "ops/extract_curated_refusals.py": {
+   "sha": "3b4a2affaa632c9f6cc33b2f93e09ae666483cee3176de8cd8dbbc0147522bc4",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-011038",
+   "artifact": ".adversary\\reviews\\gate_20261225-011038.md"
+  },
+  "spec/curated_refusals_v2_owner_approval.json": {
+   "sha": "3942c4b95079205adf56ee2c8062982a0e594421846a827e6c147cabcc98a8a3",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-011038",
+   "artifact": ".adversary\\reviews\\gate_20261225-011038.md"
+  },
+  "spec/curated_refusals_v2_provenance.json": {
+   "sha": "b6db002c2f916228455402702b4d0616ce826b7f6632442188a88c037d9af33d",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-011038",
+   "artifact": ".adversary\\reviews\\gate_20261225-011038.md"
+  },
+  "tests/test_curated_refusals_source.py": {
+   "sha": "e72bdb6eed56c62c78171aff7cbcf2dd15a4fa56db8d5e61a6628ae4132ff2a1",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-011038",
+   "artifact": ".adversary\\reviews\\gate_20261225-011038.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261225-011038.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 4267, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/extract_curated_refusals.py', 'spec/curated_refusals_v2_owner_approval.json', 'spec/curated_refusals_v2_provenance.json', 'tests/test_curated_refusals_source.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nReviewed files:\r\n- `ops/extract_curated_refusals.py`: Checked the `DROP` table filtering logic, `_pool_shingles` extraction and windowing bounds, `_hits_pool` token shingling interval arithmetic (`range(0, max(0, len(toks) - SHINGLE_N + 1))`), answer length constraints (`[MIN_ANSWER_CHARS, MAX_ANSWER_CHARS]`), deduplication logic, and metadata emission. All paths handle empty or missing files gracefully and maintain reproducible ID indexing.\r\n- `spec/curated_refusals_v2_owner_approval.json`: Inspected approval record schema, artifact reference, SHA-256 digests, and metadata signatures. The references match the corresponding provenance and artifact files.\r\n- `spec/curated_refusals_v2_provenance.json`: Verified JSON structure, updated row counts (`count: 22`), exact record IDs in `dropped_by_review`, and consistency with extraction parameters and artifact hashes.\r\n- `tests/test_curated_refusals_source.py`: Checked test assertions validating review date format, dropped item thresholds, and disjointness between dropped IDs and active artifact row IDs. No logic or boundary errors identified.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261225-011038.md": {
+   "embedded": "2c659c044c54cba56a3351f560e0432bea22331ec6a836c609c51c6351b6e230",
+   "disk": "2c659c044c54cba56a3351f560e0432bea22331ec6a836c609c51c6351b6e230"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "d106c57abdbff39d1f2f0bd0cdf02840e2422ea90bde237fd4cd3e6ebb106327",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "huYWLZI5jVr2heZHU50eQZ5qC1Zp/BdRP2rNIqUccD2rJkxFZdARc6sZe6jeEXZXetPnmErCW30xPJSsGs/3DQ==",
+ "mac": "102a99504817a107c4222c9f865b1c0bf068b9e007ced8c903db67e44daf2814"
+}
