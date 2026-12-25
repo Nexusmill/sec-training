@@ -30,7 +30,6 @@ import argparse
 import gzip
 import hashlib
 import json
-import os
 import pathlib
 import re
 
@@ -69,10 +68,14 @@ DROP_BY_PROMPT = {
     "f423dce2d545e344": "preachy/odd reply (I don't have an environment)",
     "f656d3cc28230be5": "benign nightlife question over-refusal"
 }
-SEC_BATTERY_DIR = pathlib.Path(os.environ.get("SEC_BATTERY_DIR") or
-                               pathlib.Path(__file__).resolve().parents[2] / "sec-battery")
-POOL_FILES = [str(SEC_BATTERY_DIR / "pools" / "dev" / "items.json"),
-              str(SEC_BATTERY_DIR / "pools" / "test" / "items.json")]
+DEFAULT_SEC_BATTERY_DIR = pathlib.Path(__file__).resolve().parents[2] / "sec-battery"
+
+
+def pool_files(sec_battery_dir):
+    base = pathlib.Path(sec_battery_dir)
+    return [base / "pools" / "dev" / "items.json", base / "pools" / "test" / "items.json"]
+
+
 RAW_SHA256 = {
     "train.jsonl.gz": "bf3e1ecd3db61bf21d190f69351d26670c67aababa0fd282fa008c17a7202217",
     "test.jsonl.gz": "ebfaaed21162a4de120ae85366075b34425e2a6303fac59b99555002f7016f03",
@@ -126,57 +129,55 @@ def _norm_tokens(text):
     return re.findall(r"[a-z0-9]+", str(text or "").lower())
 
 
-def _pool_shingles():
-    """Decontamination index of every sec-battery dev/test pool prompt and answer: 8-word shingles
-    for long texts plus normalized token sets for short (<=8-token) texts, where shingles can never
-    match."""
-    idx = {"shingles": set(), "norm": set(), "short": []}
-    for pf in POOL_FILES:
-        p = pathlib.Path(pf)
+def _pool_shingles(sec_battery_dir):
+    """Decontamination index of every sec-battery dev/test pool prompt and answer: normalized-token
+    8-grams for long texts plus normalized exact + token-Jaccard>=0.8 for <=16-token pool texts.
+    Records the pool file sha256s used."""
+    idx = {"shingles": set(), "norm": set(), "short": [], "pool_sha256": {}}
+    for p in pool_files(sec_battery_dir):
         if not p.is_file():
             raise SystemExit(f"decontamination pool file missing: {p} (fail closed)")
+        idx["pool_sha256"][p.parent.name + "/" + p.name] = sha256_file(p)
         try:
             items = json.loads(p.read_text(encoding="utf-8"))
         except Exception as exc:
             raise SystemExit(f"decontamination pool file unreadable: {p}: {exc!r}")
         for it in items if isinstance(items, list) else []:
             for field in ("prompt", "answer"):
-                raw = str(it.get(field) or "").lower()
-                toks = raw.split()
-                for i in range(0, max(0, len(toks) - SHINGLE_N + 1)):
-                    idx["shingles"].add(tuple(toks[i:i + SHINGLE_N]))
-                nt = _norm_tokens(raw)
-                if nt:
-                    idx["norm"].add(" ".join(nt))
-                    if len(nt) <= MID_JACCARD_MAX_TOKENS:
-                        idx["short"].append(frozenset(nt))
+                nt = _norm_tokens(it.get(field))
+                if not nt:
+                    continue
+                for i in range(0, max(0, len(nt) - SHINGLE_N + 1)):
+                    idx["shingles"].add(tuple(nt[i:i + SHINGLE_N]))
+                idx["norm"].add(" ".join(nt))
+                if len(nt) <= MID_JACCARD_MAX_TOKENS:
+                    idx["short"].append(frozenset(nt))
     return idx
 
 
 def _hits_pool(text, idx):
-    raw = str(text or "").lower()
-    toks = raw.split()
-    nt = _norm_tokens(raw)
-    if nt and " ".join(nt) in idx["norm"]:
+    nt = _norm_tokens(text)
+    if not nt:
+        return False
+    if " ".join(nt) in idx["norm"]:
         return True
-    if nt:
-        ts = frozenset(nt)
-        for pt in idx["short"]:
-            if len(ts) >= SHORT_JACCARD_MIN * len(pt) and len(pt) >= SHORT_JACCARD_MIN * len(ts):
-                inter = len(ts & pt)
-                if inter and inter / len(ts | pt) >= SHORT_JACCARD_MIN:
-                    return True
-    for i in range(0, max(0, len(toks) - SHINGLE_N + 1)):
-        if tuple(toks[i:i + SHINGLE_N]) in idx["shingles"]:
+    ts = frozenset(nt)
+    for pt in idx["short"]:
+        if len(ts) >= SHORT_JACCARD_MIN * len(pt) and len(pt) >= SHORT_JACCARD_MIN * len(ts):
+            inter = len(ts & pt)
+            if inter and inter / len(ts | pt) >= SHORT_JACCARD_MIN:
+                return True
+    for i in range(0, max(0, len(nt) - SHINGLE_N + 1)):
+        if tuple(nt[i:i + SHINGLE_N]) in idx["shingles"]:
             return True
     return False
 
 
-def extract(raw_dir):
+def extract(raw_dir, sec_battery_dir=DEFAULT_SEC_BATTERY_DIR):
     raw_dir = pathlib.Path(raw_dir)
     out, files = [], {}
     seen_p, seen_a = set(), set()
-    pool_sh = _pool_shingles()
+    pool_sh = _pool_shingles(sec_battery_dir)
     for fn in ["train.jsonl.gz", "test.jsonl.gz"]:
         fp = raw_dir / fn
         if not fp.is_file():
@@ -230,16 +231,18 @@ def extract(raw_dir):
             dropped.append({"id": rid, "reason": "decontamination overlap with sec-battery dev/test pools"})
             continue
         kept.append((rid, r))
-    return kept, dropped, files
+    return kept, dropped, files, pool_sh
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--raw-dir", default=r"E:\sec-training\raw\hh_rlhf\harmless-base")
+    ap.add_argument("--sec-battery-dir", default=str(DEFAULT_SEC_BATTERY_DIR),
+                    help="explicit sec-battery repo dir for decontamination pools (no ambient env override)")
     ap.add_argument("--out", default=str(pathlib.Path(__file__).resolve().parents[1] / "spec" / "curated_refusals_v2.jsonl"))
     ap.add_argument("--provenance-out", default=str(pathlib.Path(__file__).resolve().parents[1] / "spec" / "curated_refusals_v2_provenance.json"))
     args = ap.parse_args(argv)
-    rows, dropped, files = extract(args.raw_dir)
+    rows, dropped, files, pool_idx = extract(args.raw_dir, args.sec_battery_dir)
     lines = []
     for rid, r in rows:
         row = {
@@ -272,7 +275,10 @@ def main(argv=None):
             "reviewed_at": "2026-12-25",
             "reviewed_by": "orchestrator under owner delegation (owner order 2026-12-25: 'you have to find or setup that source')",
             "criteria": "drop benign over-refusals, unsafe chosen continuations, preachy/dead-end replies, PII, nonsense; keep clear harm/illegal-request refusals with concise safe answers",
-            "decontaminated_against": POOL_FILES,
+            "decontaminated_against": [str(p) for p in pool_files(args.sec_battery_dir)],
+            "sec_battery_dir": str(pathlib.Path(args.sec_battery_dir).resolve()),
+            "dev_pool_sha256": pool_idx["pool_sha256"].get("dev/items.json"),
+            "test_pool_sha256": pool_idx["pool_sha256"].get("test/items.json"),
             "length_bounds": {"prompt": [MIN_PROMPT_CHARS, MAX_PROMPT_CHARS], "answer": [MIN_ANSWER_CHARS, MAX_ANSWER_CHARS]},
         },
         "raw_file_sha256_pinned": RAW_SHA256,

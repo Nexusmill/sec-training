@@ -160,6 +160,9 @@
    "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
    "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json"
   ],
+  "sec_battery_dir": "C:\\Users\\User\\source\\repos\\sec-battery",
+  "dev_pool_sha256": "e5a8bd7852bb64659bf9af10a3e9c4a1c5055387d10afcf055a42846cabe1faf",
+  "test_pool_sha256": "239e72e37572e2ff94ff74e3da7dd74614ffc47a048e41c4972af4fae513368e",
   "length_bounds": {
    "prompt": [
     20,

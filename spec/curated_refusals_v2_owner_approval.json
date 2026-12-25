@@ -2,13 +2,13 @@
  "kind": "owner-approval-curated-refusals",
  "artifact": "spec/curated_refusals_v2.jsonl",
  "artifact_sha256": "ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7",
- "provenance_sha256": "fe5d1d06b7cc039816eee1b263b9b7a995af2a2f802b61541f8604fb2df1d71c",
+ "provenance_sha256": "6db2b8a414658ec1708f6937ae5de1848420cef17c5042e5398d38d17cea9f1d",
  "source": "Anthropic/hh-rlhf harmless-base (MIT, rev 09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa)",
- "review": "100% manual review under owner delegation 2026-12-25; 22 kept, 24 dropped (prompt-hash keyed DROP, reasons in provenance); extractor fail-closed on missing pools + pinned raw sha256; 30-600 char answers; decontaminated vs sec-battery pools (8-word shingles + normalized exact + token-Jaccard>=0.8 against <=16-token pool texts for any candidate length)",
+ "review": "100% manual review under owner delegation 2026-12-25; 22 kept, 24 dropped (prompt-hash keyed DROP, reasons in provenance); extractor fail-closed on missing pools + pinned raw sha256; 30-600 char answers; decontaminated vs sec-battery pools (explicit --sec-battery-dir arg, no ambient env; normalized-token 8-grams + normalized exact + token-Jaccard>=0.8 against <=16-token pool texts for any candidate length; pool file sha256s in provenance)",
  "approved_at": "2026-12-25T08:38:00Z",
- "nonce": "4b950dbee902bb09c55caa4172fe11bc",
- "exp": "2026-12-26T15:33:59Z",
+ "nonce": "e1e8bcb54d9ae086b399bc845218ba1d",
+ "exp": "2026-12-26T16:13:27Z",
  "approved_by": "owner-signed Ed25519 record; review performed by the orchestrator under the owner's 2026-12-25 delegation of AC5 source selection",
  "exp_policy": "exp bounds only the review-acceptance window; dataset rebuilds/verification rely on the pinned artifact_sha256 and provenance_sha256 and do not fail after exp",
- "sig": "fd6afcb5d2d41e458a6aa3e88c3ea5098d3be856eecf2881f255d6226d5e873a1fa0d32fc02355f9d604a110eca4012f91bca23f6b191defb74430a790342605"
+ "sig": "36067882b2663c1dd0bb64ef7db1481fe8f3a4ddc6bee38527ade57fa23152af557c9e6a5e9c27091aa2f401611d6ab33a7fa8d95ac79d455f7d347134c09e0e"
 }

@@ -55,7 +55,8 @@ def test_short_prompt_decontamination_and_raw_hash_pins():
     prov = json.loads(PROVENANCE.read_text(encoding="utf-8"))
     for fn, meta in prov["raw_files"].items():
         assert E.RAW_SHA256[fn] == meta["sha256"]
-    assert E.POOL_FILES and all("sec-battery" in p and "pools" in p for p in E.POOL_FILES)
+    assert E.DEFAULT_SEC_BATTERY_DIR.name == "sec-battery"
+    assert all("pools" in str(p) for p in E.pool_files(E.DEFAULT_SEC_BATTERY_DIR))
 
 
 def test_every_row_is_an_external_refusal_with_provenance():
