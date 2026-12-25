@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "22cb6a4795fa15ec69f0300ffa9bddf3a3d36545",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261225-074243",
+ "files": {
+  "ops/extract_curated_refusals.py": {
+   "sha": "f5624ee976ec783f1ae3f302f2592d3a3b3fce027f528b1d698afacd679513a6",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-074239",
+   "artifact": ".adversary\\reviews\\gate_20261225-074239.md"
+  },
+  "spec/curated_refusals_v2_owner_approval.json": {
+   "sha": "ee80a13b13138a0bc8d14d13f0c6ba6986f742a5ed9eb984c40a289b26b88da8",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-074239",
+   "artifact": ".adversary\\reviews\\gate_20261225-074239.md"
+  },
+  "spec/curated_refusals_v2_provenance.json": {
+   "sha": "400f1d5819028c6b82e3b8a565fbb82b5f790c9f856c8752e095972427134947",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-074239",
+   "artifact": ".adversary\\reviews\\gate_20261225-074239.md"
+  },
+  "tests/test_curated_refusals_source.py": {
+   "sha": "9c6f30e5cb6b71d082fc9ca1489ba3e8760622b44daa331bc846a7e2948ca89a",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-074239",
+   "artifact": ".adversary\\reviews\\gate_20261225-074239.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261225-074239.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 8779, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/extract_curated_refusals.py', 'spec/curated_refusals_v2_owner_approval.json', 'spec/curated_refusals_v2_provenance.json', 'tests/test_curated_refusals_source.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed all four staged files in this changeset:\r\n\r\n1. `ops/extract_curated_refusals.py`: Inspected the dynamic path resolution for `SEC_BATTERY_DIR` via environment variable fallback to repository siblings, `POOL_FILES` resolution, the pinned `RAW_SHA256` dictionary and verification check against downloaded archive hashes, the updated `_norm_tokens` regex tokenization, the `_pool_shingles` data structure returning `idx` with shingles and token frozensets, the short-sequence Jaccard similarity logic in `_hits_pool`, removal of redundant hash checks against string sets in duplicate answer tracking, and serialization of `raw_file_sha256_pinned` in provenance metadata. No bounds violations, unhandled missing keys, or logic regressions were identified.\r\n2. `spec/curated_refusals_v2_owner_approval.json`: Verified that the approval record correctly updates `provenance_sha256`, the human review summary text referencing short-text decontamination and raw hash pins, expiration metadata, signature, and that field types align with schema expectations.\r\n3. `spec/curated_refusals_v2_provenance.json`: Verified the inclusion of `raw_file_sha256_pinned` with exact sha256 checksums matching the raw archives, and the extraction rule description aligning with `extract_curated_refusals.py`.\r\n4. `tests/test_curated_refusals_source.py`: Examined `test_short_prompt_decontamination_and_raw_hash_pins` for correct import mechanics, assertions covering `_hits_pool` token and Jaccard matches, verification of pinned file hashes against provenance data, and validity of `POOL_FILES` path assertions.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261225-074239.md": {
+   "embedded": "9e371ffc2f17625b355f5e5104e742ac5ef383ed176d9c55636c207085dbc3ce",
+   "disk": "9e371ffc2f17625b355f5e5104e742ac5ef383ed176d9c55636c207085dbc3ce"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "c5f64165e8e3978275a1e23a3307dfc37b653f7e0a42f43bc976d7097215c20c",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "P93tYksbqUDWTAux/SXu37OGXEBjt85bZdquz3vcG7In3GKoaylS2tHpj8hqsNCsQHEZDzPWKlVCzv1JI6vHDQ==",
+ "mac": "dc780e248b46d01ebfcd5b5cc1d49b9cc261c8baa6e3a3c2f081257aaa396461"
+}
