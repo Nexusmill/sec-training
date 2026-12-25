@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .venv/
 unsloth_compiled_cache/
+# gate/scratch state (never commit)
+.adversary/
+junk/
+_git_out_only.txt
+.pytest_cache/
