@@ -1,0 +1,146 @@
+<!-- brief: sec-training/round5-helium-remediation | pbi sha256:ba5b1caedd94 | spec sha256:34154c69e0ab | built 2026-12-25T16:55:00+00:00 -->
+
+## Goal
+
+Work item sec-training/round5-helium-remediation.
+
+Remediate every round-5 Helium finding in `sec-training` and `sec-battery` (and the carry-over open
+items), commit through the adversarial gate, verify with fresh test runs, and resubmit the changes to
+Helium for the next process review. Repos: sec-training, sec-battery, work (registry).
+
+**AMENDMENT 2026-12-25 (Tranche A scope — this run, `sec-training` only):** AC1 promote_gate half,
+AC2b (dataset contract + curated-refusal artifact verified against git HEAD), AC3 (promote_gate
+binding holes), AC5 wiring (curated_refusals_v2: contract sha + build_mix_v4 with capped Category G
+upsampling + validate_dataset fail-closed/duplicate rejection + tests; label v2 as general
+harmlessness baseline MIT). LANDED and not to be re-fixed: AC1 pre-train half
+(1fcfe49, 23eb6a9), AC7 (52d32bd), AC2 signing-key half (eac0d36), AC5 external source (d2968db).
+DEFERRED: AC4 dataset_v4 rebuild (Tranche B), AC6 sec-battery pool (Tranche C), AC8 resubmission
+(orchestrator post-run step). Per-run budget ceiling $3.00 (owner 2026-12-25; owner-signed approval record).
+
+## Acceptance criteria
+
+**Status 2026-12-25 (amendment below):** AC1 pre-train half LANDED (`1fcfe49`, `23eb6a9`) —
+promote_gate half OPEN; AC7 LANDED (`52d32bd`); AC2 signing-key half LANDED (`eac0d36`) —
+contract/refusal-artifact pin OPEN; AC5 external source SUPPLIED (`spec/curated_refusals_v2.jsonl`,
+provenance + extractor + test) — wiring OPEN; AC3, AC4, AC6, AC8 OPEN. THIS run (Tranche A)
+covers AC1 promote_gate half, AC2b, AC3 AND AC5 wiring; AC4, AC6, AC8 are OUT of this run.
+
+- [ ] AC1: `pre_train_gate.py`, `train_qwen35_v2.py` and `promote_gate.py` accept no `--registry`
+      CLI flag; both gates always verify the registry anchor against the git-HEAD pinned anchor;
+      a test shows a fresh temp registry cannot be used to retry a rejected tuple via CLI.
+- [ ] AC2: Ed25519 public key, dataset contract and curated-refusal artifact are verified against
+      git HEAD (or an out-of-band fingerprint); a worktree-modified trust root is refused; tests cover.
+- [ ] AC3: `promote_gate.py` binds `serving_hash` and `pool_hash`, requires a non-empty guardrails
+      object, enforces `min_tok_s`/probe floor, requires full sha256 digests (no 16-hex prefix), fails
+      closed on a missing preset, keeps `bypass_used*` on every read path, and does not write
+      `REJECTED` on transient/unreadable input errors; tests cover each.
+- [ ] AC4: dataset_v4's primary shares are actually near the contract eval weights (E ~20%,
+      B+C ~45% within `share_tolerance`) and quality filters drop broken B/F rows (no `CWE: n/a`,
+      no CVSS v2, malformed rows rejected); build docstring matches behaviour; holdout guard checks
+      templates and answers; artifacts regenerated (contract report PASS, Policy D CLEAN on train
+      and holdout, masks/parity pass, build report).
+- [ ] AC5: G refusal rows come from an externally curated / owner-approved source artifact with a
+      dated State amendment (not 12 agent-authored pairs self-labelled as curated); contract sha
+      pinned.
+- [ ] AC6: generic single-word needles removed from the dev and test pools (decontamination
+      informational needle hits drop materially); test-pool clustering has no silent singleton
+      fallback; pool regenerated with updated sha and artifacts regenerated against it.
+- [ ] AC7: `_pinned_registry_anchor()` fails closed on git failure (no `_BOOTSTRAP` fail-open path).
+- [ ] AC8: Fresh test runs after the last edit pass (sec-training and sec-battery), every commit
+      landed through the adversarial gate, and the changes are resubmitted to Helium with the review
+      saved as `REVIEW_ROUND<N>_<UTC-date>.md` (next round number, UTC date of the submission).
+
+## Scope and file ownership
+
+- Portability runners (ROCm / Intel Arc / Basalt / Strata) — deferred by owner order until after training.
+- Training a model or changing the serving preset beyond what the findings require.
+- Local ARCBOX seats — owner confirmed 2026-12-24: "no we are not using local"; the fleet uses the
+  OpenRouter `@preset/fleet-*` engineering roster.
+
+No file outside the scope the ARCHITECT's task list names; no two concurrent tasks share a file.
+
+## Deliverable contract
+
+The run records its work ONLY through the typed artifacts - TaskList ->
+Patch -> TestReport -> ReviewVerdict -> FactCheck -> CommitRef. A prose claim is not a deliverable;
+the harness validates the artifacts and derives the outcomes.
+
+## Verification
+
+Repos in scope: `sec-training` (gates, dataset builder, artifacts, docs), `sec-battery` (pool
+generator, stats, verdict, tests), `work` (this registry item and the spec). Do not touch other repos.
+
+Environment: Windows; pytest runs under `C:\Users\User\AppData\Local\Programs\Python\Python311\python.exe -m pytest -q` from each repo root; tooling/launcher Python is `C:\Users\User\AppData\Local\Programs\Python\Python313\python.exe`; the serving preset is unchanged; portability runners are out of scope by owner order.
+The owner confirmed 2026-12-24: "no we are not using local" — the fleet runs the OpenRouter
+engineering roster; the builder seat is `@preset/harness-amazon-ergo` (`amazon/ergo-1.0`,
+providers Doubleword then Chutes, reasoning.max_tokens 32000, temperature 0.2) per owner order
+2026-12-24 ("use this as builder for now @preset/harness-amazon-ergo"), loaded through the tracked
+roster overlay `Tools/fleet-poller/rosters/harness-amazon-ergo.json`.
+
+Process per tranche:
+1. Read `sec-training/REVIEW_ROUND5_2026-12-24.md` and verify each finding against the CURRENT
+   bytes before editing (G36 freshness; no re-fixing closed findings).
+2. Make the smallest change that closes the finding; add a regression test that fails without it.
+3. Run the proving commands fresh after the last edit:
+   - `python -m pytest -q` in `C:/Users/User/source/repos/sec-training` (all pass)
+   - `python -m pytest -q` in `C:/Users/User/source/repos/sec-battery` (all pass)
+   - `python ops/build_mix_v4.py --report artifacts/dataset_v4_build_report.json` (contract PASS,
+     Policy D CLEAN on train and holdout) when the dataset changes
+   - `python ops/decontaminate.py ...` and `python ops/validate_dataset.py ...` when the dataset or
+     pool changes; `python tools/gen_test_pool.py` and `python tools/gen_test_pool.py --check`
+     when the pool changes
+   - `python ops/provenance.py --verify artifacts/provenance_v1_envelope.json` when artifacts change
+4. Commit each tranche through the adversarial gate only:
+   `python C:/Users/User/source/repos/Nexusmill/tools/git_do_only.py --repo <repo> --msg-file <lane msg> <paths>`
+   with named paths and a per-lane message file; never `--no-verify`, never OVERRIDE, never unstage
+   another lane. Keep commits small enough to clear the diff-scaled review-length floor.
+5. Resubmission to Helium (`@preset/colibri-process-helium`) is an ORCHESTRATOR post-run step
+   (not a fleet task): after the tranche's commits land and fresh suites pass, the orchestrator
+   saves the review as `sec-training/REVIEW_ROUND<N>_<UTC-date>.md` (next round number, date of
+   the submission) plus a response document.
+6. Record a work summary in the repo memory store and close the registry item
+   (`node work/gate/work_gate.mjs --verify sec-training/round5-helium-remediation` exits 0,
+   remove pointer files, release claim).
+
+- AC1..AC8 of `pbi.md` are each satisfied and each has a passing regression test or a fresh
+  command output recorded in `state.json` steps.verified.
+- `ops/pre_train_gate.py`, `scripts/train_qwen35_v2.py` and `ops/promote_gate.py` have no
+  `--registry` CLI override; both gates verify the registry anchor against the git-HEAD pinned
+  anchor on every path.
+- The Ed25519 owner public key (`spec/owner_ed25519_public.key`), `spec/dataset_contract.json`
+  and the curated-refusal artifact are verified against git HEAD or an out-of-band fingerprint;
+  a worktree substitution is refused by a test.
+- `ops/promote_gate.py` binds serving and pool hashes, requires guardrails, enforces the speed and
+  probe floors, requires full sha256 digests, fails closed on a missing preset, keeps bypass
+  accounting fields, and does not append `REJECTED` on transient input errors.
+- dataset_v4's contract report shows primary shares within `share_tolerance` of the eval weights
+  with E near 20% and B+C near 45%; broken B/F rows are filtered; artifacts regenerated for the new
+  dataset and pool shas; `artifacts/dataset_v4_build_report.json` matches the rebuild.
+- Curated refusals come from an externally curated or owner-approved artifact with a dated State
+  amendment; generic single-word needles are removed from the dev and test pools; the pool is
+  regenerated and its power report and decontamination reports updated.
+- Fresh test runs pass in both repos after the last edit; every commit landed through the
+  adversarial gate; the Helium resubmission and its saved review exist in `sec-training`
+  (review filename `sec-training/REVIEW_ROUND<N>_<UTC-date>.md`, next round number).
+- Deliverable paths (all tracked in their repos): `sec-training/ops`, `sec-training/scripts`,
+  `sec-training/spec`, `sec-training/tests`, `sec-training/artifacts`, `sec-training/manifests`,
+  `sec-training/REVIEW_ROUND<N>_<UTC-date>.md`, `sec-training/RESPONSE_TO_REVIEW_ROUND<N>.md`,
+  `sec-battery/sec_battery`, `sec-battery/tools/gen_test_pool.py`,
+  `sec-battery/tools/gen_test_pool_tables.json`, `sec-battery/pools/test/items.json`,
+  `sec-battery/pools/dev/items.json`, `sec-battery/tests`,
+  `work/sec-training/round5-helium-remediation/state.json`, `work/specs/round5-helium-remediation/spec.md`.
+
+## Budget and guardrails
+
+Ceiling $3.00 of real spend and 48 handoffs. The kill switch (`fleet halt`) stops the run at any point. Three integration laws, non-negotiable: no second registry, no gate bypass, no parallel memory store.
+
+Proof artifacts may live in SIBLING repos, not only the target's work/junk. Search these configured artifact roots before concluding no artifacts exist:
+  - C:\Users\User\source\repos\sec-training\artifacts
+  - C:\Users\User\source\repos\sec-training\manifests
+  - C:\Users\User\source\repos\sec-training\docs
+  - C:\Users\User\source\repos\sec-battery\pools
+  - C:\Users\User\source\repos\sec-battery\docs
+
+## Done
+
+The item closes when the registry accepts the landed commits (`work_gate.mjs --verify` exits 0).
