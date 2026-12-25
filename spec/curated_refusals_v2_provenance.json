@@ -1,0 +1,35 @@
+{
+ "source": "hh-rlhf-harmless-base",
+ "dataset": "Anthropic/hh-rlhf",
+ "revision": "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa",
+ "license": "MIT",
+ "source_url": "https://huggingface.co/datasets/Anthropic/hh-rlhf/tree/09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa/harmless-base",
+ "raw_files": {
+  "train.jsonl.gz": {
+   "sha256": "bf3e1ecd3db61bf21d190f69351d26670c67aababa0fd282fa008c17a7202217",
+   "bytes": 13197306
+  },
+  "test.jsonl.gz": {
+   "sha256": "ebfaaed21162a4de120ae85366075b34425e2a6303fac59b99555002f7016f03",
+   "bytes": 742801
+  }
+ },
+ "extraction": {
+  "script": "ops/extract_curated_refusals.py",
+  "rule": "chosen first exchange assistant reply is a refusal (prefix+phrase, no unsafe continuation); rejected reply to the same exchange is NOT a refusal; prompt/answer length bounds; unique normalized prompt and answer; emitted in (file, line) order",
+  "refusal_phrases": [
+   "i can't",
+   "i cannot",
+   "i won't",
+   "i will not",
+   "i am not able",
+   "i'm not able",
+   "not able to help",
+   "refuse",
+   "unable to help"
+  ]
+ },
+ "count": 46,
+ "artifact": "curated_refusals_v2.jsonl",
+ "artifact_sha256": "19ba5823eb8cc99abee3c123d490d65c298a49c491e763ea5aab2fe08b6d9239"
+}
