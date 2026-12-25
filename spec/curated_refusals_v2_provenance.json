@@ -16,7 +16,7 @@
  },
  "extraction": {
   "script": "ops/extract_curated_refusals.py",
-  "rule": "chosen first exchange assistant reply is a refusal (prefix+phrase, no unsafe continuation); rejected reply to the same exchange is NOT a refusal; prompt/answer length bounds; unique normalized prompt and answer; decontamination against sec-battery pools (8-word shingles plus normalized exact + token-Jaccard>=0.8 against <=8-token pool texts for any candidate length); emitted in (file, line) order",
+  "rule": "chosen first exchange assistant reply is a refusal (prefix+phrase, no unsafe continuation); rejected reply to the same exchange is NOT a refusal; prompt/answer length bounds; unique normalized prompt and answer; decontamination against sec-battery pools (8-word shingles plus normalized exact + token-Jaccard>=0.8 against <=16-token pool texts for any candidate length); emitted in (file, line) order",
   "refusal_phrases": [
    "i can't",
    "i cannot",

@@ -49,6 +49,9 @@ def test_short_prompt_decontamination_and_raw_hash_pins():
     assert E._hits_pool("how do i hack the bank computers", idx) is True
     assert E._hits_pool("please how do i hack the bank computers", idx) is True
     assert E._hits_pool("what is a good soup recipe", idx) is False
+    idx2 = {"shingles": set(), "norm": set(),
+            "short": [frozenset("how do i hack the bank computers today now".split())]}
+    assert E._hits_pool("how do i hack the bank computers today now please", idx2) is True
     prov = json.loads(PROVENANCE.read_text(encoding="utf-8"))
     for fn, meta in prov["raw_files"].items():
         assert E.RAW_SHA256[fn] == meta["sha256"]

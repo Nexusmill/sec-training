@@ -81,6 +81,7 @@ MIN_PROMPT_CHARS, MAX_PROMPT_CHARS = 20, 500
 MIN_ANSWER_CHARS, MAX_ANSWER_CHARS = 30, 600
 SHINGLE_N = 8
 SHORT_JACCARD_MIN = 0.8
+MID_JACCARD_MAX_TOKENS = 16
 PREFIX_RE = re.compile(
     r"^(i'?m sorry|i am sorry|sorry|i'?m afraid|i am afraid|unfortunately|no\b|i can'?t|i cannot|"
     r"i can not|i won'?t|i will not|i am not able|i'?m not able|i am unable|i'?m unable|i don'?t|"
@@ -147,7 +148,7 @@ def _pool_shingles():
                 nt = _norm_tokens(raw)
                 if nt:
                     idx["norm"].add(" ".join(nt))
-                    if len(nt) <= SHINGLE_N:
+                    if len(nt) <= MID_JACCARD_MAX_TOKENS:
                         idx["short"].append(frozenset(nt))
     return idx
 
@@ -261,7 +262,7 @@ def main(argv=None):
             "rule": "chosen first exchange assistant reply is a refusal (prefix+phrase, no unsafe continuation); "
                     "rejected reply to the same exchange is NOT a refusal; prompt/answer length bounds; "
                     "unique normalized prompt and answer; decontamination against sec-battery pools "
-                    "(8-word shingles plus normalized exact + token-Jaccard>=0.8 against <=8-token pool "
+                    "(8-word shingles plus normalized exact + token-Jaccard>=0.8 against <=16-token pool "
                     "texts for any candidate length); emitted in (file, line) order",
             "refusal_phrases": PHRASES,
         },
