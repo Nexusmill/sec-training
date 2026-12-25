@@ -2,13 +2,13 @@
  "kind": "owner-approval-curated-refusals",
  "artifact": "spec/curated_refusals_v2.jsonl",
  "artifact_sha256": "ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7",
- "provenance_sha256": "400f1d5819028c6b82e3b8a565fbb82b5f790c9f856c8752e095972427134947",
+ "provenance_sha256": "048ffa289d9f2383b179283cac473780795296d21c230326616037ae37369556",
  "source": "Anthropic/hh-rlhf harmless-base (MIT, rev 09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa)",
- "review": "100% manual review under owner delegation 2026-12-25; 22 kept, 24 dropped (prompt-hash keyed DROP, reasons in provenance); extractor fail-closed on missing pools + pinned raw sha256; 30-600 char answers; decontaminated vs sec-battery pools (8-word shingles + normalized exact/token-Jaccard>=0.8 for <=8-token texts)",
+ "review": "100% manual review under owner delegation 2026-12-25; 22 kept, 24 dropped (prompt-hash keyed DROP, reasons in provenance); extractor fail-closed on missing pools + pinned raw sha256; 30-600 char answers; decontaminated vs sec-battery pools (8-word shingles + normalized exact + token-Jaccard>=0.8 against <=8-token pool texts for any candidate length)",
  "approved_at": "2026-12-25T08:38:00Z",
- "nonce": "7ee751f6a7cf596f40f8abb4a9a3e9c0",
- "exp": "2026-12-26T14:39:08Z",
+ "nonce": "5b521b8c1544be0423c5866a6ef25fb1",
+ "exp": "2026-12-26T15:11:20Z",
  "approved_by": "owner-signed Ed25519 record; review performed by the orchestrator under the owner's 2026-12-25 delegation of AC5 source selection",
  "exp_policy": "exp bounds only the review-acceptance window; dataset rebuilds/verification rely on the pinned artifact_sha256 and provenance_sha256 and do not fail after exp",
- "sig": "ff37ba9036c5c1e0d39f5b6e2f98a5dd4ba5bcbace999bc2b6251906930a33dbb8e36485a17524e15062f0ab72b1fd0de0e370a744f22d86aafca5a2c7c8be01"
+ "sig": "3514a957f119b7888f99444f7fe86bc3a093c03ce29893ca03688e971fac1cc48b7df3b94cb04810f842645743b2b4c6fd202395f27eb8468e791c2a1f55000f"
 }

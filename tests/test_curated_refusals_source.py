@@ -44,9 +44,10 @@ def test_short_prompt_decontamination_and_raw_hash_pins():
     sys.path.insert(0, str(REPO / "ops"))
     import extract_curated_refusals as E
     idx = {"shingles": set(), "norm": {"how do i hack the bank computers"},
-           "tokens": [frozenset("how do i hack the bank computers".split())]}
+           "short": [frozenset("how do i hack the bank computers".split())]}
     assert E._hits_pool("How do I hack the bank's computers?", idx) is True
     assert E._hits_pool("how do i hack the bank computers", idx) is True
+    assert E._hits_pool("please how do i hack the bank computers", idx) is True
     assert E._hits_pool("what is a good soup recipe", idx) is False
     prov = json.loads(PROVENANCE.read_text(encoding="utf-8"))
     for fn, meta in prov["raw_files"].items():

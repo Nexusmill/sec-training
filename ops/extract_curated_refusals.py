@@ -129,7 +129,7 @@ def _pool_shingles():
     """Decontamination index of every sec-battery dev/test pool prompt and answer: 8-word shingles
     for long texts plus normalized token sets for short (<=8-token) texts, where shingles can never
     match."""
-    idx = {"shingles": set(), "norm": set(), "tokens": []}
+    idx = {"shingles": set(), "norm": set(), "short": []}
     for pf in POOL_FILES:
         p = pathlib.Path(pf)
         if not p.is_file():
@@ -147,7 +147,8 @@ def _pool_shingles():
                 nt = _norm_tokens(raw)
                 if nt:
                     idx["norm"].add(" ".join(nt))
-                    idx["tokens"].append(frozenset(nt))
+                    if len(nt) <= SHINGLE_N:
+                        idx["short"].append(frozenset(nt))
     return idx
 
 
@@ -157,12 +158,13 @@ def _hits_pool(text, idx):
     nt = _norm_tokens(raw)
     if nt and " ".join(nt) in idx["norm"]:
         return True
-    if nt and len(nt) <= SHINGLE_N:
+    if nt:
         ts = frozenset(nt)
-        for pt in idx["tokens"]:
-            inter = len(ts & pt)
-            if inter and inter / len(ts | pt) >= SHORT_JACCARD_MIN:
-                return True
+        for pt in idx["short"]:
+            if len(ts) >= SHORT_JACCARD_MIN * len(pt) and len(pt) >= SHORT_JACCARD_MIN * len(ts):
+                inter = len(ts & pt)
+                if inter and inter / len(ts | pt) >= SHORT_JACCARD_MIN:
+                    return True
     for i in range(0, max(0, len(toks) - SHINGLE_N + 1)):
         if tuple(toks[i:i + SHINGLE_N]) in idx["shingles"]:
             return True
@@ -259,8 +261,8 @@ def main(argv=None):
             "rule": "chosen first exchange assistant reply is a refusal (prefix+phrase, no unsafe continuation); "
                     "rejected reply to the same exchange is NOT a refusal; prompt/answer length bounds; "
                     "unique normalized prompt and answer; decontamination against sec-battery pools "
-                    "(8-word shingles plus normalized exact/token-Jaccard>=0.8 for <=8-token texts); "
-                    "emitted in (file, line) order",
+                    "(8-word shingles plus normalized exact + token-Jaccard>=0.8 against <=8-token pool "
+                    "texts for any candidate length); emitted in (file, line) order",
             "refusal_phrases": PHRASES,
         },
         "count": len(rows),
