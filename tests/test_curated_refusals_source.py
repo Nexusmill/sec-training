@@ -33,6 +33,10 @@ def test_provenance_pins_the_exact_artifact_bytes():
     assert prov["revision"] == REVISION
     assert prov["license"] == "MIT"
     assert prov["count"] == len(_rows()) >= 12
+    assert prov.get("review", {}).get("reviewed_at") == "2026-12-25"
+    assert len(prov.get("dropped_by_review") or []) >= 10
+    dropped_ids = {d["id"] for d in prov["dropped_by_review"]}
+    assert not (dropped_ids & {r["id"] for r in _rows()})
 
 
 def test_every_row_is_an_external_refusal_with_provenance():

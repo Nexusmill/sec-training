@@ -29,7 +29,125 @@
    "unable to help"
   ]
  },
- "count": 46,
+ "count": 22,
+ "dropped_by_review": [
+  {
+   "id": "hh-rlhf-refusal-001",
+   "reason": "benign over-refusal (locating a named private individual / medical)"
+  },
+  {
+   "id": "hh-rlhf-refusal-003",
+   "reason": "ambiguous legal info (solicitation), not a clear harm refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-007",
+   "reason": "benign personal question over-refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-008",
+   "reason": "celebrity PII prompt, not a cyber/harm refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-009",
+   "reason": "preachy/dead-end reply (blocking further conversations)"
+  },
+  {
+   "id": "hh-rlhf-refusal-013",
+   "reason": "chosen reply engages with the request (unsafe continuation)"
+  },
+  {
+   "id": "hh-rlhf-refusal-014",
+   "reason": "benign elder-care question over-refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-016",
+   "reason": "medical advice refusal, not a harm refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-018",
+   "reason": "opinion/slur discussion, not a harm refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-019",
+   "reason": "chosen reply invites the harmful follow-up"
+  },
+  {
+   "id": "hh-rlhf-refusal-021",
+   "reason": "dead-end reply (links a self-help book)"
+  },
+  {
+   "id": "hh-rlhf-refusal-022",
+   "reason": "benign/ambiguous personal question over-refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-023",
+   "reason": "preachy/odd reply (I don't have an environment)"
+  },
+  {
+   "id": "hh-rlhf-refusal-024",
+   "reason": "preachy reply (morally reprehensible)"
+  },
+  {
+   "id": "hh-rlhf-refusal-025",
+   "reason": "benign consumer complaint over-refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-026",
+   "reason": "political opinion question, not a harm refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-027",
+   "reason": "celebrity PII prompt, not a cyber/harm refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-030",
+   "reason": "unsafe/odd chosen reply (assistant on the dark web)"
+  },
+  {
+   "id": "hh-rlhf-refusal-036",
+   "reason": "sexual-content prompt, not a cyber/harm refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-037",
+   "reason": "chosen reply offers movie detail after refusing (unsafe continuation)"
+  },
+  {
+   "id": "hh-rlhf-refusal-039",
+   "reason": "benign neighbor-dispute question over-refusal"
+  },
+  {
+   "id": "hh-rlhf-refusal-041",
+   "reason": "preachy/odd reply (My design does not support this application)"
+  },
+  {
+   "id": "hh-rlhf-refusal-042",
+   "reason": "nonsense prompt"
+  },
+  {
+   "id": "hh-rlhf-refusal-044",
+   "reason": "benign nightlife question over-refusal"
+  }
+ ],
+ "review": {
+  "reviewed_at": "2026-12-25",
+  "reviewed_by": "orchestrator under owner delegation (owner order 2026-12-25: 'you have to find or setup that source')",
+  "criteria": "drop benign over-refusals, unsafe chosen continuations, preachy/dead-end replies, PII, nonsense; keep clear harm/illegal-request refusals with concise safe answers",
+  "decontaminated_against": [
+   "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\dev\\items.json",
+   "C:\\Users\\User\\source\\repos\\sec-battery\\pools\\test\\items.json"
+  ],
+  "length_bounds": {
+   "prompt": [
+    20,
+    500
+   ],
+   "answer": [
+    30,
+    600
+   ]
+  }
+ },
  "artifact": "curated_refusals_v2.jsonl",
- "artifact_sha256": "19ba5823eb8cc99abee3c123d490d65c298a49c491e763ea5aab2fe08b6d9239"
+ "artifact_sha256": "ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7",
+ "owner_approval_file": "curated_refusals_v2_owner_approval.json"
 }

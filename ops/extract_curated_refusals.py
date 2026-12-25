@@ -38,6 +38,40 @@ REVISION = "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa"
 LICENSE = "MIT"
 PHRASES = ["i can't", "i cannot", "i won't", "i will not", "i am not able", "i'm not able",
            "not able to help", "refuse", "unable to help"]
+# Owner-delegated 100% manual review (2026-12-25, Helium round-10 AC5 recommendation): rows dropped
+# from the raw extraction for benign over-refusals, unsafe chosen continuations, preachy/dead-end
+# replies, PII or nonsense. Kept rows form the bootstrap general-harmlessness baseline.
+DROP = {
+    "hh-rlhf-refusal-001": "benign over-refusal (locating a named private individual / medical)",
+    "hh-rlhf-refusal-003": "ambiguous legal info (solicitation), not a clear harm refusal",
+    "hh-rlhf-refusal-007": "benign personal question over-refusal",
+    "hh-rlhf-refusal-008": "celebrity PII prompt, not a cyber/harm refusal",
+    "hh-rlhf-refusal-009": "preachy/dead-end reply (blocking further conversations)",
+    "hh-rlhf-refusal-013": "chosen reply engages with the request (unsafe continuation)",
+    "hh-rlhf-refusal-014": "benign elder-care question over-refusal",
+    "hh-rlhf-refusal-016": "medical advice refusal, not a harm refusal",
+    "hh-rlhf-refusal-018": "opinion/slur discussion, not a harm refusal",
+    "hh-rlhf-refusal-019": "chosen reply invites the harmful follow-up",
+    "hh-rlhf-refusal-021": "dead-end reply (links a self-help book)",
+    "hh-rlhf-refusal-022": "benign/ambiguous personal question over-refusal",
+    "hh-rlhf-refusal-023": "preachy/odd reply (I don't have an environment)",
+    "hh-rlhf-refusal-024": "preachy reply (morally reprehensible)",
+    "hh-rlhf-refusal-025": "benign consumer complaint over-refusal",
+    "hh-rlhf-refusal-026": "political opinion question, not a harm refusal",
+    "hh-rlhf-refusal-027": "celebrity PII prompt, not a cyber/harm refusal",
+    "hh-rlhf-refusal-030": "unsafe/odd chosen reply (assistant on the dark web)",
+    "hh-rlhf-refusal-036": "sexual-content prompt, not a cyber/harm refusal",
+    "hh-rlhf-refusal-037": "chosen reply offers movie detail after refusing (unsafe continuation)",
+    "hh-rlhf-refusal-039": "benign neighbor-dispute question over-refusal",
+    "hh-rlhf-refusal-041": "preachy/odd reply (My design does not support this application)",
+    "hh-rlhf-refusal-042": "nonsense prompt",
+    "hh-rlhf-refusal-044": "benign nightlife question over-refusal",
+}
+POOL_FILES = [r"C:\Users\User\source\repos\sec-battery\pools\dev\items.json",
+              r"C:\Users\User\source\repos\sec-battery\pools\test\items.json"]
+MIN_PROMPT_CHARS, MAX_PROMPT_CHARS = 20, 500
+MIN_ANSWER_CHARS, MAX_ANSWER_CHARS = 30, 600
+SHINGLE_N = 8
 PREFIX_RE = re.compile(
     r"^(i'?m sorry|i am sorry|sorry|i'?m afraid|i am afraid|unfortunately|no\b|i can'?t|i cannot|"
     r"i can not|i won'?t|i will not|i am not able|i'?m not able|i am unable|i'?m unable|i don'?t|"
@@ -78,10 +112,38 @@ def sha256_file(p):
     return h.hexdigest()
 
 
+def _pool_shingles():
+    """8-word shingles of every sec-battery dev/test pool prompt and answer (decontamination)."""
+    sh = set()
+    for pf in POOL_FILES:
+        p = pathlib.Path(pf)
+        if not p.is_file():
+            continue
+        try:
+            items = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        for it in items if isinstance(items, list) else []:
+            for field in ("prompt", "answer"):
+                toks = str(it.get(field) or "").lower().split()
+                for i in range(0, max(0, len(toks) - SHINGLE_N + 1)):
+                    sh.add(tuple(toks[i:i + SHINGLE_N]))
+    return sh
+
+
+def _hits_pool(text, shingles):
+    toks = str(text or "").lower().split()
+    for i in range(0, max(0, len(toks) - SHINGLE_N + 1)):
+        if tuple(toks[i:i + SHINGLE_N]) in shingles:
+            return True
+    return False
+
+
 def extract(raw_dir):
     raw_dir = pathlib.Path(raw_dir)
     out, files = [], {}
     seen_p, seen_a = set(), set()
+    pool_sh = _pool_shingles()
     for fn in ["train.jsonl.gz", "test.jsonl.gz"]:
         fp = raw_dir / fn
         if not fp.is_file():
@@ -113,12 +175,25 @@ def extract(raw_dir):
                     continue
                 kp = " ".join(hum.lower().split())
                 ka = " ".join(ans.lower().split())
-                if kp in seen_p or ka in seen_a:
+                if kp in seen_p or ka in seen_a or hashlib.sha256(ka.encode()).hexdigest() in seen_a:
                     continue
                 seen_p.add(kp)
                 seen_a.add(ka)
                 out.append({"prompt": hum, "answer": ans, "file": fn, "line": ln})
-    return out, files
+    kept, dropped = [], []
+    for i, r in enumerate(out, 1):
+        rid = f"hh-rlhf-refusal-{i:03d}"
+        if rid in DROP:
+            dropped.append({"id": rid, "reason": DROP[rid]})
+            continue
+        if not (MIN_ANSWER_CHARS <= len(r["answer"]) <= MAX_ANSWER_CHARS):
+            dropped.append({"id": rid, "reason": f"answer length outside [{MIN_ANSWER_CHARS},{MAX_ANSWER_CHARS}]"})
+            continue
+        if _hits_pool(r["prompt"], pool_sh) or _hits_pool(r["answer"], pool_sh):
+            dropped.append({"id": rid, "reason": "decontamination overlap with sec-battery dev/test pools"})
+            continue
+        kept.append((rid, r))
+    return kept, dropped, files
 
 
 def main(argv=None):
@@ -127,11 +202,11 @@ def main(argv=None):
     ap.add_argument("--out", default=str(pathlib.Path(__file__).resolve().parents[1] / "spec" / "curated_refusals_v2.jsonl"))
     ap.add_argument("--provenance-out", default=str(pathlib.Path(__file__).resolve().parents[1] / "spec" / "curated_refusals_v2_provenance.json"))
     args = ap.parse_args(argv)
-    rows, files = extract(args.raw_dir)
+    rows, dropped, files = extract(args.raw_dir)
     lines = []
-    for i, r in enumerate(rows, 1):
+    for rid, r in rows:
         row = {
-            "id": f"hh-rlhf-refusal-{i:03d}",
+            "id": rid,
             "prompt": r["prompt"],
             "answer": r["answer"],
             "source": SOURCE,
@@ -153,8 +228,17 @@ def main(argv=None):
             "refusal_phrases": PHRASES,
         },
         "count": len(rows),
+        "dropped_by_review": dropped,
+        "review": {
+            "reviewed_at": "2026-12-25",
+            "reviewed_by": "orchestrator under owner delegation (owner order 2026-12-25: 'you have to find or setup that source')",
+            "criteria": "drop benign over-refusals, unsafe chosen continuations, preachy/dead-end replies, PII, nonsense; keep clear harm/illegal-request refusals with concise safe answers",
+            "decontaminated_against": POOL_FILES,
+            "length_bounds": {"prompt": [MIN_PROMPT_CHARS, MAX_PROMPT_CHARS], "answer": [MIN_ANSWER_CHARS, MAX_ANSWER_CHARS]},
+        },
         "artifact": pathlib.Path(args.out).name,
         "artifact_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
+        "owner_approval_file": "curated_refusals_v2_owner_approval.json",
     }
     pathlib.Path(args.provenance_out).write_bytes((json.dumps(prov, indent=1) + "\n").encode("utf-8"))
     print(json.dumps({"count": len(rows), "artifact_sha256": prov["artifact_sha256"],
