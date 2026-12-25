@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "139de0a1f64e06a9a8c7b0abffa0df942f14547b",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261225-083517",
+ "files": {
+  "ops/extract_curated_refusals.py": {
+   "sha": "33dbedddb33c6ccf151d5c26e2816f3aba2c0e97969c4b9a95f7a5499f6f131c",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-083513",
+   "artifact": ".adversary\\reviews\\gate_20261225-083513.md"
+  },
+  "spec/curated_refusals_v2_owner_approval.json": {
+   "sha": "3c578ce7b2e84c8b7bdf243a5d99ce2156ea3fd0e1842cf3afd828ae9a1fe071",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-083513",
+   "artifact": ".adversary\\reviews\\gate_20261225-083513.md"
+  },
+  "spec/curated_refusals_v2_provenance.json": {
+   "sha": "fe5d1d06b7cc039816eee1b263b9b7a995af2a2f802b61541f8604fb2df1d71c",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-083513",
+   "artifact": ".adversary\\reviews\\gate_20261225-083513.md"
+  },
+  "tests/test_curated_refusals_source.py": {
+   "sha": "fead99d2a9ec11b91ab3f73552959634cfaa1f549cc0b49c1144ca660bbda27b",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-083513",
+   "artifact": ".adversary\\reviews\\gate_20261225-083513.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261225-083513.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 2443, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/extract_curated_refusals.py', 'spec/curated_refusals_v2_owner_approval.json', 'spec/curated_refusals_v2_provenance.json', 'tests/test_curated_refusals_source.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed all four staged files in this commit:\r\n\r\nIn `ops/extract_curated_refusals.py`, I checked the introduction of `MID_JACCARD_MAX_TOKENS = 16`, its integration into `_pool_shingles()`, and the downstream behavior of `_hits_pool()`. Boundary conditions and token length thresholds were verified; set operations handle empty or zero-overlap cases safely, avoiding division by zero since Jaccard calculation guards on positive intersection. I also checked that the provenance rule metadata string generated in `main()` accurately mirrors the 16-token threshold.\r\n\r\nIn `spec/curated_refusals_v2_provenance.json`, I verified the updated extraction rule description text against the code in the extractor script, ensuring the JSON format remains well-formed and matches the script's emitted schema.\r\n\r\nIn `spec/curated_refusals_v2_owner_approval.json`, I verified the alignment of the review description string with the provenance rule change, as well as the updated provenance SHA-256 reference, signature, nonce, and expiration metadata.\r\n\r\nIn `tests/test_curated_refusals_source.py`, I reviewed the new test case `idx2` in `test_short_prompt_decontamination_and_raw_hash_pins()` validating Jaccard matching on a pool candidate exceeding the previous 8-token boundary, confirming proper test structure and correct assertions.\r\n\r\nNo defects were found in the staged changes.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261225-083513.md": {
+   "embedded": "49c31d4e57d50c09af6e527e19dbaed555de852939728fad52670646bebe63ff",
+   "disk": "49c31d4e57d50c09af6e527e19dbaed555de852939728fad52670646bebe63ff"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "359915995009c9f97d067548cba98dd93190f2fb658a8057fe9c877df9c36727",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "PjaKIKKKTaj9FOsyFYDMycdbsWcKgl0x8nGapkIw2DrtMy/nLkIAOBELbMSpskMB8n9tOrU0+zzHcGTkUePqDg==",
+ "mac": "05e070789015d5776416623d930607e0b84ccb690a9b1edae8fc7ed034d20929"
+}
