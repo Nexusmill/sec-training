@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "91d61fd6f4a00c73c1bf43f91d27b4ce113980cf",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261225-081506",
+ "files": {
+  "ops/extract_curated_refusals.py": {
+   "sha": "9a1b9ad9f8b99a2782c6f025bfca778d20800a21a98893045eaa723558232b49",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-081501",
+   "artifact": ".adversary\\reviews\\gate_20261225-081501.md"
+  },
+  "spec/curated_refusals_v2_owner_approval.json": {
+   "sha": "d1ba24341cb1bbccec29a35876e96aaa9b6046a00ccccae81645706290dbc9bc",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-081501",
+   "artifact": ".adversary\\reviews\\gate_20261225-081501.md"
+  },
+  "spec/curated_refusals_v2_provenance.json": {
+   "sha": "048ffa289d9f2383b179283cac473780795296d21c230326616037ae37369556",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-081501",
+   "artifact": ".adversary\\reviews\\gate_20261225-081501.md"
+  },
+  "tests/test_curated_refusals_source.py": {
+   "sha": "714f25c6f17d0e3aa986f23cd848e05070761103af47e4a2f9b9983837be6d34",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-081501",
+   "artifact": ".adversary\\reviews\\gate_20261225-081501.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261225-081501.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 4130, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/extract_curated_refusals.py', 'spec/curated_refusals_v2_owner_approval.json', 'spec/curated_refusals_v2_provenance.json', 'tests/test_curated_refusals_source.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed all four staged files in this change set:\r\n\r\nIn `ops/extract_curated_refusals.py`, I checked the refactoring of `_pool_shingles` and `_hits_pool` from `\"tokens\"` to `\"short\"`. I verified that restricting `idx[\"short\"]` to pool texts with `len(nt) <= SHINGLE_N` matches the decontamination contract, and checked the mathematical validity of the size pruning check `len(ts) >= SHORT_JACCARD_MIN * len(pt) and len(pt) >= SHORT_JACCARD_MIN * len(ts)`. Because Jaccard similarity is bounded above by `min(|A|, |B|) / max(|A|, |B|)`, failing this condition strictly implies Jaccard < `SHORT_JACCARD_MIN`, so the pruning does not introduce false negatives.\r\n\r\nIn `spec/curated_refusals_v2_provenance.json`, I verified that the updated decontamination rule description matches the wording and logic implemented in `ops/extract_curated_refusals.py`.\r\n\r\nIn `spec/curated_refusals_v2_owner_approval.json`, I verified that the metadata description was updated synchronously with the provenance rule and that the provenance hash, nonce, expiration, and signature records were re-pinned accordingly.\r\n\r\nIn `tests/test_curated_refusals_source.py`, I checked the test index structure update from `\"tokens\"` to `\"short\"` and verified that the newly added test case exercising Jaccard matching on a candidate with longer token length succeeds without regression.\r\n\r\nNo logic errors, broken callers, or contract violations were found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261225-081501.md": {
+   "embedded": "e708145aa3136fd674bacc6659d6f7f6b51d74ddac60563dedb9a1949e7958dc",
+   "disk": "e708145aa3136fd674bacc6659d6f7f6b51d74ddac60563dedb9a1949e7958dc"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "dc780e248b46d01ebfcd5b5cc1d49b9cc261c8baa6e3a3c2f081257aaa396461",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "ZVwRsWIwaEkpVm3ZsOiWSNu6B1mdlY28CJ2mqhtIThpwq77tPlWsPNMj0gEx7nY5wzK1cGg2me9TiqNN9P1kBQ==",
+ "mac": "359915995009c9f97d067548cba98dd93190f2fb658a8057fe9c877df9c36727"
+}
