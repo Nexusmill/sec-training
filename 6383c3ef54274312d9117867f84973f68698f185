@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "6383c3ef54274312d9117867f84973f68698f185",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261225-091502",
+ "files": {
+  "ops/extract_curated_refusals.py": {
+   "sha": "5bbd18141da7e92aba7c62433c52e5b8ae1be08050253179dbb728a2be51ebd0",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-091458",
+   "artifact": ".adversary\\reviews\\gate_20261225-091458.md"
+  },
+  "spec/curated_refusals_v2_owner_approval.json": {
+   "sha": "a20ac8e5a4532219aec14e407b5b6dde9f6860a23d3d2efdbe11c511a6154c97",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-091458",
+   "artifact": ".adversary\\reviews\\gate_20261225-091458.md"
+  },
+  "spec/curated_refusals_v2_provenance.json": {
+   "sha": "6db2b8a414658ec1708f6937ae5de1848420cef17c5042e5398d38d17cea9f1d",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-091458",
+   "artifact": ".adversary\\reviews\\gate_20261225-091458.md"
+  },
+  "tests/test_curated_refusals_source.py": {
+   "sha": "f2d791ed88cebad6ee70c2642076c15ae5fdea648481f3dac037650dce048929",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-091458",
+   "artifact": ".adversary\\reviews\\gate_20261225-091458.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261225-091458.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 4014, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/extract_curated_refusals.py', 'spec/curated_refusals_v2_owner_approval.json', 'spec/curated_refusals_v2_provenance.json', 'tests/test_curated_refusals_source.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nReviewed all staged files for logic errors, contract breaks, and regressions:\r\n\r\nIn `ops/extract_curated_refusals.py`, verified removal of ambient environment variable `SEC_BATTERY_DIR` in favor of explicit `DEFAULT_SEC_BATTERY_DIR` and `--sec-battery-dir` CLI flag, the `pool_files` path resolver, the updated `_pool_shingles` and `_hits_pool` functions using normalized tokens for 8-grams, bounds on slice ranges (`len(nt) - SHINGLE_N + 1`), and the return tuple expansion of `extract()` to include `pool_sh`.\r\n\r\nIn `spec/curated_refusals_v2_owner_approval.json`, verified the updated metadata fields, provenance hash reference, review description string, and signature fields.\r\n\r\nIn `spec/curated_refusals_v2_provenance.json`, verified the added decontamination metadata fields (`sec_battery_dir`, `dev_pool_sha256`, `test_pool_sha256`) match the keys produced by `pool_idx[\"pool_sha256\"]`.\r\n\r\nIn `tests/test_curated_refusals_source.py`, verified test adjustments aligning with `E.DEFAULT_SEC_BATTERY_DIR` and `E.pool_files()`.\r\n\r\nNo defects or regressions were found across the reviewed changes.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261225-091458.md": {
+   "embedded": "040cc225cb70edf5d5503cafb051b97d955d197f99494862670694f85fbcaee0",
+   "disk": "040cc225cb70edf5d5503cafb051b97d955d197f99494862670694f85fbcaee0"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "05e070789015d5776416623d930607e0b84ccb690a9b1edae8fc7ed034d20929",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "vuk13DUqEG54Gxb04iQ2oCp8iOfifyqWwVQzpxKiveU4NbYaRYkYUlzDhJDLoEzOlo4L4y1GF77/SHlMiM2QBA==",
+ "mac": "768033deff9d2d171d3e3355d924e086f815239b3ee177599b9ec40b523d9922"
+}
