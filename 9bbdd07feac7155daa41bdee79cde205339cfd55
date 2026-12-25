@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "9bbdd07feac7155daa41bdee79cde205339cfd55",
+ "caller": "unknown",
+ "ladder": "ladder=local-pair sha=efb944d95ca6",
+ "when": "20261225-095729",
+ "files": {
+  "docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt": {
+   "sha": "38249ee69da886aced229907111176bf04a6b6ef73e467927249fd91c9551c1b",
+   "model": "local:main.gguf-b65",
+   "verdict": "CLEAR",
+   "when": "20261225-095724",
+   "artifact": ".adversary\\reviews\\gate_20261225-095724.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261225-095724.md": "model: local:main.gguf-b65 | provider: None | usage: {'completion_tokens': 7221, 'prompt_tokens': 6863, 'total_tokens': 14084, 'prompt_tokens_details': {'cached_tokens': 767}} | scrubbed: 0 | ladder=local-pair sha=efb944d95ca6 | files: ['docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt'] | caller: unknown\r\n\r\nReviewed staged file docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt in full: checked the Tranche A amendment against the AC1\u2013AC8 list, landed/deferred status claims, scope and file-ownership statements, verification/process steps, budget, deliverable paths, and header provenance fields. All acceptance criteria remain unchecked, the amendment explicitly limits this run to sec-training AC1 promote_gate half, AC2b, AC3 and AC5 wiring while deferring AC4, AC6 and AC8, and the later generic verification bullets read as full-item criteria with conditional dataset/pool steps rather than Tranche A completion claims. No code, gate, dataset, or pool change is introduced by this documentation-only file, and no internal contradiction surviving the amendment was found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261225-095214.md",
+  "outcomes": {
+   "cleared-unedited": 1
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261225-095724.md": {
+   "embedded": "c620b2445ed433a6f00596ab6b29179ac3e1ae56cc4b4d5fa6545fe7c5281285",
+   "disk": "c620b2445ed433a6f00596ab6b29179ac3e1ae56cc4b4d5fa6545fe7c5281285"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "768033deff9d2d171d3e3355d924e086f815239b3ee177599b9ec40b523d9922",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "bJViNN73huj2U+tLH/vn3bg55t6d8nKc7z/+W1Kef32ZDgWE7IIkVYvGz6DChYBe6Pv5+d6EPuy7gl1/juHKDw==",
+ "mac": "34c38cf8d1eba6a4ee068e939630d3c61cbb1712d0a142feafe4a6b31d5d6850"
+}
