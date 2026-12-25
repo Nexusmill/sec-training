@@ -1,0 +1,45 @@
+{
+ "type": "CLEAR",
+ "commit": "772ef9a08e82247d36650324be2a3b8802d67089",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261225-023155",
+ "files": {
+  "ops/extract_curated_refusals.py": {
+   "sha": "9586bb130d7eed62fde73c898f52369fbc48325f7f79b6875481c6e4fa8116a6",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-023151",
+   "artifact": ".adversary\\reviews\\gate_20261225-023151.md"
+  },
+  "spec/curated_refusals_v2_owner_approval.json": {
+   "sha": "3790af31495b313fe56a17752110410b1b941f96ce10f64bbb42dcd0877cd40f",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-023151",
+   "artifact": ".adversary\\reviews\\gate_20261225-023151.md"
+  },
+  "spec/curated_refusals_v2_provenance.json": {
+   "sha": "4dfbf5baed262ce4ad0e39228f10805f5afc242dce0ee9c8210b1cd899a5f892",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-023151",
+   "artifact": ".adversary\\reviews\\gate_20261225-023151.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261225-023151.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 2617, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/extract_curated_refusals.py', 'spec/curated_refusals_v2_owner_approval.json', 'spec/curated_refusals_v2_provenance.json'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nI reviewed all three staged files in this change set:\r\n\r\nIn `ops/extract_curated_refusals.py`, I checked the refactoring of `DROP` to `DROP_BY_PROMPT`, verifying that the 16-character SHA-256 prompt normalization `hashlib.sha256(\" \".join(r[\"prompt\"].lower().split()).encode()).hexdigest()[:16]` matches the normalization logic previously used for duplicate detection (`seen_p`), that all 24 review-dropped prompt keys were correctly transferred, and that the fail-closed error handling added to `_pool_shingles` for missing or unreadable pool files handles missing files cleanly without unhandled exceptions.\r\n\r\nIn `spec/curated_refusals_v2_provenance.json`, I verified that all 24 records in `dropped_by_review` were updated with their respective `prompt_sha16` keys matching `DROP_BY_PROMPT` in the extraction script, with valid JSON formatting and consistent count tracking.\r\n\r\nIn `spec/curated_refusals_v2_owner_approval.json`, I verified the updated metadata fields including `provenance_sha256`, `review`, `nonce`, `exp`, and `sig` to ensure JSON syntax validity and schema conformance.\r\n\r\nNo defects were found in the staged changes.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261225-023151.md": {
+   "embedded": "dbfd6c2a7bb4ba7f478fc24558d73392f5a53d02d145abd3f0017ee080d382de",
+   "disk": "dbfd6c2a7bb4ba7f478fc24558d73392f5a53d02d145abd3f0017ee080d382de"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "102a99504817a107c4222c9f865b1c0bf068b9e007ced8c903db67e44daf2814",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "BlGELT9ypWhoAFwcxpQbOibrg0+agkgD6UninB2z0AF4zSjMrVspQoIENqcVhW4xzQMr0qFkcMHbzSona6B3AA==",
+ "mac": "c5f64165e8e3978275a1e23a3307dfc37b653f7e0a42f43bc976d7097215c20c"
+}
