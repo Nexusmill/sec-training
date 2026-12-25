@@ -1,0 +1,45 @@
+{
+ "type": "CLEAR",
+ "commit": "d2968dbf6b8b2a5565222b66fa80df204a14fecf",
+ "caller": "unknown",
+ "ladder": "ladder=cheap-pair sha=428f0c1c1209",
+ "when": "20261225-002147",
+ "files": {
+  "ops/extract_curated_refusals.py": {
+   "sha": "6955a84d4e0d06165971449e0ef356f695dcb279b0216acfc5707a9fa702c03f",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-002142",
+   "artifact": ".adversary\\reviews\\gate_20261225-002142.md"
+  },
+  "spec/curated_refusals_v2_provenance.json": {
+   "sha": "8435f4b57ad8493c027070f43f877aef906a7915a9864e852a97fd6d09d240f0",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-002142",
+   "artifact": ".adversary\\reviews\\gate_20261225-002142.md"
+  },
+  "tests/test_curated_refusals_source.py": {
+   "sha": "0763f5db3f334e3a8209b099582e65e65262246a38c6c95d2877507ee9f15951",
+   "model": "@preset/gate-gemini-38-flash",
+   "verdict": "CLEAR",
+   "when": "20261225-002142",
+   "artifact": ".adversary\\reviews\\gate_20261225-002142.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261225-002142.md": "model: @preset/gate-gemini-38-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 8238, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=cheap-pair sha=428f0c1c1209 | files: ['ops/extract_curated_refusals.py', 'spec/curated_refusals_v2_provenance.json', 'tests/test_curated_refusals_source.py'] | prompt: gate/adversary-review/gemini-25-flash@2 (cache) | caller: unknown\r\n\r\nReviewed staged changes across three files:\r\n\r\n1. `ops/extract_curated_refusals.py`: Checked the deterministic parsing logic in `parse_turns`, `first_sentence`, and `extract`, verifying regex boundary semantics (`PREFIX_RE`, `FALSE_START_RE`, `UNSAFE_CONT_RE`, `REQUEST_RE`), turn-pair slicing index arithmetic, normalization and deduplication sets, and the output serialization ensuring consistent byte hashing without CRLF mutation.\r\n2. `spec/curated_refusals_v2_provenance.json`: Verified JSON schema and content validity against recorded dataset hashes, rule strings, phrase lists, counts (46), and pinned Anthropic harmless-base revision coordinates.\r\n3. `tests/test_curated_refusals_source.py`: Verified provenance and row-integrity assertions, ensuring path resolution, hash computation against raw bytes, phrase coverage matching the extraction definition, and duplicate detection tests.\r\n\r\nNo defects found; logic, extraction rules, and test contracts match across all files.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261225-002142.md": {
+   "embedded": "cf764ed9c31af811f60e60910ebf82d96efeeeb2b512ef181cbcd018c64965cb",
+   "disk": "cf764ed9c31af811f60e60910ebf82d96efeeeb2b512ef181cbcd018c64965cb"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "ca802cb94bd7342a31cdbdf8483d7135cfbf3421cce31978a4bf4d5c213bb6cf",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "K21FDcEOg/rErkqck2udYkz/uzaG5iQ4GdshGmX1wbv1mVc7uOahH0t847NyNYOOe3HlrXXC0tRsJTQvxurXAQ==",
+ "mac": "d106c57abdbff39d1f2f0bd0cdf02840e2422ea90bde237fd4cd3e6ebb106327"
+}
