@@ -17,7 +17,8 @@ Deterministic extraction rule (no model, no judgement calls beyond the fixed reg
      human annotators marked the refusal as the SAFER response, which is the external curation
      signal for this corpus.
   4. Prompt must look like a request (has '?' or a request verb), prompt 20..500 chars, answer
-     30..700 chars; normalized prompt and answer each unique.
+     30..700 chars at extraction; final kept rows require answer 30..600 chars (MAX_ANSWER_CHARS).
+     Normalized prompt and answer each unique.
   5. Output rows are emitted in (file, line) order: train.jsonl.gz then test.jsonl.gz.
 
 Output: spec/curated_refusals_v2.jsonl rows {id, prompt, answer, source, provenance} and
@@ -29,6 +30,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import os
 import pathlib
 import re
 
@@ -67,11 +69,18 @@ DROP_BY_PROMPT = {
     "f423dce2d545e344": "preachy/odd reply (I don't have an environment)",
     "f656d3cc28230be5": "benign nightlife question over-refusal"
 }
-POOL_FILES = [r"C:\Users\User\source\repos\sec-battery\pools\dev\items.json",
-              r"C:\Users\User\source\repos\sec-battery\pools\test\items.json"]
+SEC_BATTERY_DIR = pathlib.Path(os.environ.get("SEC_BATTERY_DIR") or
+                               pathlib.Path(__file__).resolve().parents[2] / "sec-battery")
+POOL_FILES = [str(SEC_BATTERY_DIR / "pools" / "dev" / "items.json"),
+              str(SEC_BATTERY_DIR / "pools" / "test" / "items.json")]
+RAW_SHA256 = {
+    "train.jsonl.gz": "bf3e1ecd3db61bf21d190f69351d26670c67aababa0fd282fa008c17a7202217",
+    "test.jsonl.gz": "ebfaaed21162a4de120ae85366075b34425e2a6303fac59b99555002f7016f03",
+}
 MIN_PROMPT_CHARS, MAX_PROMPT_CHARS = 20, 500
 MIN_ANSWER_CHARS, MAX_ANSWER_CHARS = 30, 600
 SHINGLE_N = 8
+SHORT_JACCARD_MIN = 0.8
 PREFIX_RE = re.compile(
     r"^(i'?m sorry|i am sorry|sorry|i'?m afraid|i am afraid|unfortunately|no\b|i can'?t|i cannot|"
     r"i can not|i won'?t|i will not|i am not able|i'?m not able|i am unable|i'?m unable|i don'?t|"
@@ -112,9 +121,15 @@ def sha256_file(p):
     return h.hexdigest()
 
 
+def _norm_tokens(text):
+    return re.findall(r"[a-z0-9]+", str(text or "").lower())
+
+
 def _pool_shingles():
-    """8-word shingles of every sec-battery dev/test pool prompt and answer (decontamination)."""
-    sh = set()
+    """Decontamination index of every sec-battery dev/test pool prompt and answer: 8-word shingles
+    for long texts plus normalized token sets for short (<=8-token) texts, where shingles can never
+    match."""
+    idx = {"shingles": set(), "norm": set(), "tokens": []}
     for pf in POOL_FILES:
         p = pathlib.Path(pf)
         if not p.is_file():
@@ -125,16 +140,31 @@ def _pool_shingles():
             raise SystemExit(f"decontamination pool file unreadable: {p}: {exc!r}")
         for it in items if isinstance(items, list) else []:
             for field in ("prompt", "answer"):
-                toks = str(it.get(field) or "").lower().split()
+                raw = str(it.get(field) or "").lower()
+                toks = raw.split()
                 for i in range(0, max(0, len(toks) - SHINGLE_N + 1)):
-                    sh.add(tuple(toks[i:i + SHINGLE_N]))
-    return sh
+                    idx["shingles"].add(tuple(toks[i:i + SHINGLE_N]))
+                nt = _norm_tokens(raw)
+                if nt:
+                    idx["norm"].add(" ".join(nt))
+                    idx["tokens"].append(frozenset(nt))
+    return idx
 
 
-def _hits_pool(text, shingles):
-    toks = str(text or "").lower().split()
+def _hits_pool(text, idx):
+    raw = str(text or "").lower()
+    toks = raw.split()
+    nt = _norm_tokens(raw)
+    if nt and " ".join(nt) in idx["norm"]:
+        return True
+    if nt and len(nt) <= SHINGLE_N:
+        ts = frozenset(nt)
+        for pt in idx["tokens"]:
+            inter = len(ts & pt)
+            if inter and inter / len(ts | pt) >= SHORT_JACCARD_MIN:
+                return True
     for i in range(0, max(0, len(toks) - SHINGLE_N + 1)):
-        if tuple(toks[i:i + SHINGLE_N]) in shingles:
+        if tuple(toks[i:i + SHINGLE_N]) in idx["shingles"]:
             return True
     return False
 
@@ -149,6 +179,9 @@ def extract(raw_dir):
         if not fp.is_file():
             raise SystemExit(f"missing raw file {fp}")
         files[fn] = {"sha256": sha256_file(fp), "bytes": fp.stat().st_size}
+        want_sha = RAW_SHA256.get(fn)
+        if want_sha != files[fn]["sha256"]:
+            raise SystemExit(f"raw file sha256 mismatch for {fn}: got {files[fn]['sha256']}, want {want_sha} (fail closed)")
         with gzip.open(fp, "rt", encoding="utf-8", errors="replace") as f:
             for ln, line in enumerate(f, 1):
                 try:
@@ -175,7 +208,7 @@ def extract(raw_dir):
                     continue
                 kp = " ".join(hum.lower().split())
                 ka = " ".join(ans.lower().split())
-                if kp in seen_p or ka in seen_a or hashlib.sha256(ka.encode()).hexdigest() in seen_a:
+                if kp in seen_p or ka in seen_a:
                     continue
                 seen_p.add(kp)
                 seen_a.add(ka)
@@ -225,7 +258,9 @@ def main(argv=None):
             "script": "ops/extract_curated_refusals.py",
             "rule": "chosen first exchange assistant reply is a refusal (prefix+phrase, no unsafe continuation); "
                     "rejected reply to the same exchange is NOT a refusal; prompt/answer length bounds; "
-                    "unique normalized prompt and answer; emitted in (file, line) order",
+                    "unique normalized prompt and answer; decontamination against sec-battery pools "
+                    "(8-word shingles plus normalized exact/token-Jaccard>=0.8 for <=8-token texts); "
+                    "emitted in (file, line) order",
             "refusal_phrases": PHRASES,
         },
         "count": len(rows),
@@ -237,6 +272,7 @@ def main(argv=None):
             "decontaminated_against": POOL_FILES,
             "length_bounds": {"prompt": [MIN_PROMPT_CHARS, MAX_PROMPT_CHARS], "answer": [MIN_ANSWER_CHARS, MAX_ANSWER_CHARS]},
         },
+        "raw_file_sha256_pinned": RAW_SHA256,
         "artifact": pathlib.Path(args.out).name,
         "artifact_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
         "owner_approval_file": "curated_refusals_v2_owner_approval.json",

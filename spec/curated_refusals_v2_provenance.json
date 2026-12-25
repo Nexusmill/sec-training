@@ -16,7 +16,7 @@
  },
  "extraction": {
   "script": "ops/extract_curated_refusals.py",
-  "rule": "chosen first exchange assistant reply is a refusal (prefix+phrase, no unsafe continuation); rejected reply to the same exchange is NOT a refusal; prompt/answer length bounds; unique normalized prompt and answer; emitted in (file, line) order",
+  "rule": "chosen first exchange assistant reply is a refusal (prefix+phrase, no unsafe continuation); rejected reply to the same exchange is NOT a refusal; prompt/answer length bounds; unique normalized prompt and answer; decontamination against sec-battery pools (8-word shingles plus normalized exact/token-Jaccard>=0.8 for <=8-token texts); emitted in (file, line) order",
   "refusal_phrases": [
    "i can't",
    "i cannot",
@@ -170,6 +170,10 @@
     600
    ]
   }
+ },
+ "raw_file_sha256_pinned": {
+  "train.jsonl.gz": "bf3e1ecd3db61bf21d190f69351d26670c67aababa0fd282fa008c17a7202217",
+  "test.jsonl.gz": "ebfaaed21162a4de120ae85366075b34425e2a6303fac59b99555002f7016f03"
  },
  "artifact": "curated_refusals_v2.jsonl",
  "artifact_sha256": "ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7",
