@@ -234,3 +234,20 @@ the answer to this"). Helium (`colibri-process-helium`, ruling saved as
   `ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7`, `approved_at`:
   `2026-12-25T08:38:00Z`; review performed under the owner's 2026-12-25 delegation of
   AC5 source selection).
+
+## 2026-12-26 — v1.2.3 (Helium round-6 HIGH: pin the contracted test pool; single G-upsampling rule)
+
+- **Change:** `spec/dataset_contract.json` adds `test_pool_sha256`
+  (`239e72e37572e2ff94ff74e3da7dd74614ffc47a048e41c4972af4fae513368e`, sha256 of
+  `sec-battery/pools/test/items.json`) and `g_upsampling` (`per_row_cap` 2, `total_cap` 20 — the
+  capped Category G upsampling limits `ops/build_mix_v4.py` applied as constants).
+- **Why:** Helium round 6 HIGH (`REVIEW_ROUND6_2026-12-26.md`): `promote_gate.py --test-pool` was
+  optional and unpinned (`pool_hash` self-attested); `build_mix_v4.py` capped G upsampling
+  contradicted `validate_dataset.py`'s `dup_refusal_count == 0` rejection. The contract is now the
+  single authority for both: `promote_gate` requires `--test-pool` and checks its sha256 against the
+  git-HEAD-pinned `test_pool_sha256`; `validate_dataset` enforces the `g_upsampling` caps instead
+  of rejecting every repeated G row.
+- **Source:** `REVIEW_ROUND6_2026-12-26.md` (HIGH findings 1 and 3).
+- **Owner approval:** standing owner order 2026-12-24 ("address the open items. remediate helium
+  items unless clear and resubmit"); the amendment records pins/rules implemented in the round-6
+  remediation tranche.

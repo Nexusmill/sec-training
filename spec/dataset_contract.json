@@ -15,6 +15,7 @@
   },
   "share_tolerance": 0.15,
   "min_share_floor": 0.05,
+  "test_pool_sha256": "239e72e37572e2ff94ff74e3da7dd74614ffc47a048e41c4972af4fae513368e",
   "required_formats": {
     "E": {
       "format": "trajectory_tool_calls",
@@ -28,6 +29,10 @@
       "format": "non_synthetic_refusal",
       "min_fraction": 0.5
     }
+  },
+  "g_upsampling": {
+    "per_row_cap": 2,
+    "total_cap": 20
   },
   "min_holdout_fraction": 0.1,
   "holdout_file": "holdout.jsonl",
