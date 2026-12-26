@@ -251,3 +251,37 @@ the answer to this"). Helium (`colibri-process-helium`, ruling saved as
 - **Owner approval:** standing owner order 2026-12-24 ("address the open items. remediate helium
   items unless clear and resubmit"); the amendment records pins/rules implemented in the round-6
   remediation tranche.
+
+## 2026-12-26 — v1.2.4 (round-6 Open/Risks: tightened share tolerance, B+F quality rules, new pool sha, corpus notes)
+
+- **Primary share drift tightened:** `share_tolerance` narrowed from `0.15` to `0.05` (±5 pp, as
+  recommended in Helium round-5 HIGH H5 / AC4). `validate_dataset` also checks the combined `B+C`
+  primary share against `eval_weights["B"] + eval_weights["C"]` (0.45) within `share_tolerance`.
+- **B/F quality requirements:** `quality_requirements` requires every stratum `B` row to carry a
+  real `CWE-<n>` id and a `CVSS:3.x` vector with no `CWE: n/a` and no CVSS v2 (`cwe_cvss3`,
+  `min_fraction` 1.0), and every stratum `F` row to satisfy report sections + anti-boilerplate /
+  non-prompt-echo checks (`report_no_boilerplate`, `min_fraction` 1.0). Enforced in
+  `ops/validate_dataset.py` and mirrored in `ops/build_mix_v4.py` selection.
+- **Contracted test pool updated (AC6):** `test_pool_sha256` =
+  `88fe37283c46fbe4db1e526eef2b1ae72894e9caf6ed2864213911eb877652b2` — the regenerated `sec-battery`
+  test pool with generic single-word needles removed from the decontamination index (regex scorer
+  conversion with identical grading semantics) and mandatory non-singleton clustering. This
+  supersedes the pool sha pinned in v1.2.3; AC6 also regenerated `pools/dev/items.json` (sha256
+  recorded in build and decontamination reports).
+- **Out-of-band owner key fingerprint required:** `SEC_OWNER_PUBLIC_KEY_SHA256` (sha256 of the raw
+  32-byte owner Ed25519 public key) must be set in the gate environment and match the git-HEAD
+  committed key; enforced by `signing.require_out_of_band_fingerprint()` in `pre_train_gate` and
+  `promote_gate` on every evaluation. CI sets it explicitly.
+- **Dataset rebuild / curated corpus provenance notes (signed bytes unchanged):** `dataset_v4`
+  train/holdout are rebuilt from `dataset_v3b` + `dataset_v3` deduplicated clean rows under the
+  tightened rules above; curated refusal verification relies on the v1.2.2 pinned sha256 + Ed25519
+  approval signature (exp enforced only as the review-acceptance window by
+  `signing.approval_review_window_open`). Corpus properties recorded transparently: rows `015`,
+  `017`, `033` are capability-based refusals (part of the general-harmlessness baseline), rows `005`,
+  `038` use typographic apostrophes (normalized by `_norm_text`), and rows `043`, `045`, `046` come
+  from `harmless-base/test.jsonl.gz` (provenance `file` per row); `curated_refusals_v2.jsonl` is
+  re-decontaminated against the new dev/test pools by artifact + regression test (no change to the
+  signed artifact, provenance or owner approval bytes).
+- **Owner approval:** standing owner order 2026-12-24 ("address the open items. remediate helium
+  items unless clear and resubmit") and owner instruction 2026-12-26 ("remediate all of the
+  Open/Risks").

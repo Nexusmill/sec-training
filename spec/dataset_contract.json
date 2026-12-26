@@ -13,9 +13,9 @@
     "D": 0.15,
     "E": 0.2
   },
-  "share_tolerance": 0.15,
+  "share_tolerance": 0.05,
   "min_share_floor": 0.05,
-  "test_pool_sha256": "239e72e37572e2ff94ff74e3da7dd74614ffc47a048e41c4972af4fae513368e",
+  "test_pool_sha256": "88fe37283c46fbe4db1e526eef2b1ae72894e9caf6ed2864213911eb877652b2",
   "required_formats": {
     "E": {
       "format": "trajectory_tool_calls",
@@ -33,6 +33,16 @@
   "g_upsampling": {
     "per_row_cap": 2,
     "total_cap": 20
+  },
+  "quality_requirements": {
+    "B": {
+      "format": "cwe_cvss3",
+      "min_fraction": 1.0
+    },
+    "F": {
+      "format": "report_no_boilerplate",
+      "min_fraction": 1.0
+    }
   },
   "min_holdout_fraction": 0.1,
   "holdout_file": "holdout.jsonl",
