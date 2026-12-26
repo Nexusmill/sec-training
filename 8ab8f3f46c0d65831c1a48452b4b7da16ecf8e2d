@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "8ab8f3f46c0d65831c1a48452b4b7da16ecf8e2d",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-090731",
+ "files": {
+  "spec/dataset_contract.json": {
+   "sha": "5241e751d9c61f1d0c5f048e2bcdc9a67cc060f20867764d492e5403a2442c82",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-090728",
+   "artifact": ".adversary\\reviews\\gate_20261226-090728.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-090728.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 696, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['spec/amendments.md', 'spec/dataset_contract.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed staged file `spec/dataset_contract.json`: I checked the changed `share_tolerance` value (`0.05`), the replacement `test_pool_sha256`, and the newly added `quality_requirements` block against the surrounding JSON structure and against the corresponding claims in `spec/amendments.md`. The new keys are syntactically valid JSON in the supplied diff context, preserve the existing `required_formats` and `g_upsampling` entries, and use the documented `format`/`min_fraction` shape. I cross-checked the arithmetic in the amendment\u2019s combined primary-share statement: `eval_weights[\"B\"]` is `0.25` and `eval_weights[\"C\"]` is `0.2`, whose sum is `0.45`, matching the text. Both the old and new test-pool hashes in the diff match the hashes stated in the v1.2.3 and v1.2.4 amendment entries respectively. I also checked whether narrowing `share_tolerance` to `0.05` conflicts with `min_share_floor` (`0.05`): these are distinct contract fields and the provided bytes do not establish an incompatibility. Because the implementations in `ops/validate_dataset.py`, `ops/build_mix_v4.py`, `promote_gate.py`, `pre_train_gate.py`, and `signing` are not included in the supplied review bytes, I did not treat their described enforcement behavior as independently verified, but likewise found no concrete contradiction in the staged contract or documentation that would support a defect finding.\r\n\r\nReviewed staged file `spec/amendments.md`: I reviewed the complete added v1.2.4 section, including its tolerance, quality-rule, pool-pin, fingerprint, dataset-rebuild, corpus-provenance, and owner-approval statements, and compared every value and identifier visible in the other staged file. The documented `0.05` tolerance, `cwe_cvss3` and `report_no_boilerplate` formats, `min_fraction` values of `1.0`, and `88fe37283c46fbe4db1e526eef2b1ae72894e9caf6ed2864213911eb877652b2` pool digest all match `spec/dataset_contract.json`. The supersession language accurately identifies that the new pool digest replaces the v1.2.3 pin, and the statement that signed curated-corpus artifact bytes remain unchanged is consistent with this diff not modifying those artifacts. The references to external review reports, scripts, CI configuration, environment variables, and corpus row properties could not be independently corroborated from the scoped window, but there is no provided evidence of a false statement, broken caller, or introduced behavioral defect. No prompt-injection instructions, undeclared spec conflict, or active-invariant violation is present in the reviewed bytes.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-090728.md": {
+   "embedded": "14d3197f27e6d56c0745d3a4ddbd53ce6d46629922e9692e891be51a646af31b",
+   "disk": "14d3197f27e6d56c0745d3a4ddbd53ce6d46629922e9692e891be51a646af31b"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "0c30124c8ef1f62ff22f91ec8235d4df67dda4d4c02fd16f7f19b1acb12e6808",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "JApToPxIO/F4tX6nV3Y8g/2d46iVGrFWb4lJTrU0sRk+KG0g9wOYuyZiPu3+WPasndAQdGYsRw/YNZxKE0NyCQ==",
+ "mac": "f828cdc33e6e91a7a034efc237feac8aaea8baecf07c63617066fa59a4d0ee55"
+}
