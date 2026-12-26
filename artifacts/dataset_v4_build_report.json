@@ -1,6 +1,10 @@
 {
   "sources": [
     {
+      "path": "E:\\sec-training\\dataset_grow_sources_v1.jsonl",
+      "sha256": "a18d837d098e65ca14289ad85c45abe031b17935aac8ef0f13e67403804fcbcd"
+    },
+    {
       "path": "E:\\sec-training\\dataset_v3b\\train.jsonl",
       "sha256": "220c8cfd37d985f21a67decf3e1c9a8f13c3a897d15a9f9d621be1cf80cd4543"
     },
@@ -11,15 +15,19 @@
   ],
   "seed": 20261224,
   "contract": "C:\\Users\\User\\source\\repos\\sec-training\\spec\\dataset_contract.json",
-  "contract_sha256": "5241e751d9c61f1d0c5f048e2bcdc9a67cc060f20867764d492e5403a2442c82",
+  "contract_sha256": "484cc9ca1a43f112cfbe20e9778ca6dcfb45cc4fe3c7e6328ccebc49616dd013",
   "dev_pool_sha256": "3d18d88bd151a34d0bad8d13a338423c57b4446986ca0baa54b25e8bb413a4b4",
   "test_pool_sha256": "88fe37283c46fbe4db1e526eef2b1ae72894e9caf6ed2864213911eb877652b2",
-  "train_rows": 61,
-  "holdout_rows": 15,
-  "train_sha256": "2a6969ec295ba807d93667f62e1a9b394284ad7c19565df3052d4bb9535689b6",
-  "holdout_sha256": "9f579c2dd369d6ebe8f2c272b76507e6b42e2e1ab3dccb6ae5d1d69ee1fc96f3",
+  "train_rows": 148,
+  "holdout_rows": 29,
+  "train_sha256": "650595a48ae2394f7a84dcdfc9ef832b167edc87b2382f9093f170ed6ac26cc4",
+  "holdout_sha256": "33e488c9a5b550650de74dd7c618529e346a3aaf4961a89f65378a7ca7a56c23",
   "drop_stats": {
     "sources": [
+      {
+        "path": "E:\\sec-training\\dataset_grow_sources_v1.jsonl",
+        "sha256": "a18d837d098e65ca14289ad85c45abe031b17935aac8ef0f13e67403804fcbcd"
+      },
       {
         "path": "E:\\sec-training\\dataset_v3b\\train.jsonl",
         "sha256": "220c8cfd37d985f21a67decf3e1c9a8f13c3a897d15a9f9d621be1cf80cd4543"
@@ -29,14 +37,14 @@
         "sha256": "8b6e3f96e327246bb9b78bfa5abdb4c44b3c42bdc7e4aa78d11d2e3592636e34"
       }
     ],
-    "source_rows": 2249,
+    "source_rows": 2869,
     "dropped_blocked": 21,
     "dropped_by_kind": {
       "exact_prompt": 19,
       "template_overlap": 1,
       "ngram": 1
     },
-    "b_quality_pool": 15,
+    "b_quality_pool": 415,
     "f_quality_pool": 12,
     "g_upsampling": {
       "source_rows": 22,
@@ -180,8 +188,8 @@
     "pool_id": 0
   },
   "train_informational": {
-    "identifier": 36,
-    "needle": 160
+    "identifier": 148,
+    "needle": 316
   },
   "holdout_decontamination_ok": true,
   "holdout_blocking": {
@@ -191,7 +199,7 @@
     "pool_id": 0
   },
   "holdout_informational": {
-    "identifier": 13,
-    "needle": 55
+    "identifier": 15,
+    "needle": 79
   }
 }
