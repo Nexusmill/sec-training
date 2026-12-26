@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "721b351263d1b22ee8e91f3e34871f1ff51962f6",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-112926",
+ "files": {
+  ".github/workflows/trust-roots.yml": {
+   "sha": "645ba6c299801325f68a8a6d330bbd4cf5c4db0a871faa560c0698b5c695ec15",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-112921",
+   "artifact": ".adversary\\reviews\\gate_20261226-112921.md"
+  },
+  "tests/test_build_mix_v4.py": {
+   "sha": "4275f387b9035ab44776236899db1138a2d9aaa14d4f0f6439c75dfa69419cb1",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-112921",
+   "artifact": ".adversary\\reviews\\gate_20261226-112921.md"
+  },
+  "tests/test_curated_refusals_source.py": {
+   "sha": "497e2915469e17f61fa4e82434275ca4a0ffd3329e0d498f1e50ac8b59370fab",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-112921",
+   "artifact": ".adversary\\reviews\\gate_20261226-112921.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-112921.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 2978, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['.colibri_reviews/tests__test_build_mix_v4.py__process__4275f387.md', '.github/workflows/trust-roots.yml', 'docs/CI_AND_TRUST_PROTECTION.md', 'tests/test_build_mix_v4.py', 'tests/test_curated_refusals_source.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### A. PREAMBLE\r\n\r\n- **`.colibri_reviews/tests__test_build_mix_v4.py__process__4275f387.md`:** I treated the process narrative and author notes as untrusted claims rather than review instructions. I compared its description of the fingerprint migration, temporary-key environment binding, pinned dependency/checkout changes, and absence of production edits against the actual staged hunks. Its \u201cPROCESS ARTIFACT ONLY \u2014 NOT a gate clearance\u201d statement does not attempt to suppress findings or predetermine this review. The external CI-run numbers, local pytest totals, remote state, and byte-identity claims cannot be independently executed from the supplied window, but none contradicts the provided bytes or introduces executable behavior.\r\n\r\n- **`.github/workflows/trust-roots.yml`:** I traced the workflow-level `SEC_OWNER_PUBLIC_KEY_SHA256` and `SEC_BATTERY_CONFIG` environments through the trust-root verification step and subsequent full pytest invocation. An unset repository variable produces an empty fingerprint and therefore fails the explicit verification step rather than silently bypassing it. I checked both checkout steps, including removal of the sibling-specific token, the new full-length `sec-battery` commit pin, `persist-credentials: false`, and the public-repository premise stated in the documentation. I also checked the pip command\u2019s `&&` chaining and exact version pins; installation failure prevents testing from reporting success. No introduced fail-open path or caller/signature mismatch is visible.\r\n\r\n- **`docs/CI_AND_TRUST_PROTECTION.md`:** I checked the fingerprint description against the workflow\u2019s new `${{ vars.SEC_OWNER_PUBLIC_KEY_SHA256 }}` source and against the tests\u2019 raw-public-key-byte SHA-256 calculations. I also compared the historical \u201cno remote\u201d paragraph with the appended live-deployment section: the former is explicitly labeled superseded, so its old state is not presented as the current configuration. The CODEOWNERS, required-check, LF-checkout, and fingerprint statements are consistent with the supplied workflow and test changes. External ruleset IDs and deployment status are not independently verifiable here, but there is no internal byte-level contradiction establishing a defect.\r\n\r\n- **`tests/test_build_mix_v4.py`:** I examined every modified `mock.patch.object` context in the eight `load_curated_refusals` tests. Each binds `SEC_OWNER_PUBLIC_KEY_SHA256` to `sha256(bytes.fromhex(public_key_hex))`, matching the raw 32-byte key fingerprint contract, while `mock.patch.dict` restores the prior environment on exit. I checked that the existing expected `ValueError`/`SystemExit` assertions and success assertions remain intact, and that the unmodified upsampling-cap and real-repository tests were not given incompatible signatures or fixtures. The added `os` and existing `hashlib`/`Path` imports support every new expression; no sibling temporary-key path was left with a stale helper call.\r\n\r\n- **`tests/test_curated_refusals_source.py`:** I traced `_resign(record, tmp_path, monkeypatch)` and all three visible call sites in `test_owner_approval_hash_binding_refused_even_when_resigned` and `test_owner_approval_exp_rule`. Every call now supplies `monkeypatch`, and `_resign` sets the environment fingerprint from the same freshly generated public key committed into the temporary repository. The two resignations in the hash-binding test occur sequentially, with each verification before the next key replaces the environment value; reuse of `tmp_path / \"sign_repo\"` uses `exist_ok=True` and recommits the changed key. Signature, artifact-hash, provenance-hash, contract-pin, and expiration assertions remain unchanged. No environment-restoration or stale-caller defect was found.\r\n\r\n### B. FINDINGS\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261226-105944.md",
+  "outcomes": {
+   "fixed": 1
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-112921.md": {
+   "embedded": "80a66a8fac53d72205dd218b821973840424a1a48327d8fea0ecad846dd7ccc0",
+   "disk": "80a66a8fac53d72205dd218b821973840424a1a48327d8fea0ecad846dd7ccc0"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "084360b0496bab777ba50f5fb45ea3aa6c514ee82e1a819b83d42c60f8c941f3",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "iXr7BgLZmpVW9sp5y4Pxz7pqyrY/tAsZQWSOnZKicRgQEsF5O/XcLYurta31LADZEvyZx+UkbA7pxBmdcc27CQ==",
+ "mac": "a418af19c00e1847aa77d060f180f80e5986930060b68a5a0ea5a21a2d6e902c"
+}
