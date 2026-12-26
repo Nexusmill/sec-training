@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "fe27d799b207534ad388961b7b4a4407827f4412",
+ "caller": "unknown",
+ "ladder": "ladder=local-pair sha=efb944d95ca6",
+ "when": "20261225-214626",
+ "files": {
+  "ops/build_mix_v4.py": {
+   "sha": "c08f1cae59c715f9bc7485ca309fd5e0b4a19f57ed95a4ee69a59994597f8f53",
+   "model": "local:nemochonk-compact-b70",
+   "verdict": "CLEAR",
+   "when": "20261225-214608",
+   "artifact": ".adversary/reviews/gate_20261225-214608.md"
+  },
+  "tests/test_build_mix_v4.py": {
+   "sha": "bf475bca9ea59449c914a74f560db650755780c2faa0f909040a7f35ded4af68",
+   "model": "local:nemochonk-compact-b70",
+   "verdict": "CLEAR",
+   "when": "20261225-214608",
+   "artifact": ".adversary/reviews/gate_20261225-214608.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261225-214608.md": "model: local:nemochonk-compact-b70 | provider: None | usage: {'prompt_tokens': 11506, 'completion_tokens': 25246, 'total_tokens': 36752, 'prompt_tokens_details': {'cached_tokens': 0}, 'completion_tokens_details': {'reasoning_tokens': 25053}, 'service_tier': 'standard'} | scrubbed: 0 | ladder=local-pair sha=efb944d95ca6 | files: ['ops/build_mix_v4.py', 'tests/test_build_mix_v4.py'] | caller: unknown\r\n\r\nI reviewed both staged files: `ops/build_mix_v4.py` and `tests/test_build_mix_v4.py`. In `ops/build_mix_v4.py`, I checked the v2 refusal-artifact path and source changes, the new HEAD/signature verification in `load_curated_refusals`, the capped G-row selection and holdout reservation logic in `select_g_rows`, and their integration into `build`/`main`, including cap arithmetic, zero-holdout handling, duplicate-row behavior, and report propagation. In `tests/test_build_mix_v4.py`, I checked the synthetic refusal fixtures, git trust-root setup, cap/upsampling expectations, tamper and malformed-artifact cases, and the real-repository v2 assertion. I found no defect that survives verification against the supplied diff and visible code; the omitted window regions do not justify alleging missing imports or syntax errors.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261225-214608.md": {
+   "embedded": "13352c7d2ebda83629d28e8c6797dae166fc68418ba5b6bf00795a67eeb76793",
+   "disk": "13352c7d2ebda83629d28e8c6797dae166fc68418ba5b6bf00795a67eeb76793"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "863bd4749355ef1e9b7d3992e3066c4096399214c56e113fcb4b7018cfb5438a",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "blVC8SfVTJoRISzGZ0kg+CwF7mHmyLVsemvVap3lOqv63F9RtGAxE7ZSRPM7NTpuJhcMNeI/pFsdIdxPpdx6BA==",
+ "mac": "788d0a1778e0cbc28ea3013a7f45c45b7a0e8463cc29663f25c6194dbb56e302"
+}
