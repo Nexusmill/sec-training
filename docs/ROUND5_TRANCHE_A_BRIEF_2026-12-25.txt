@@ -1,4 +1,4 @@
-<!-- brief: sec-training/round5-helium-remediation | pbi sha256:45d7b3b10677 | spec sha256:34154c69e0ab | built 2026-12-26T14:40:00+00:00 -->
+<!-- brief: sec-training/round5-helium-remediation | pbi sha256:c787108491b1 | spec sha256:34154c69e0ab | built 2026-12-26T14:40:00+00:00 -->
 <!-- STATUS 2026-12-26: TRANCHE A SCOPE COMPLETE (commits bb1049a caf58c5 fe27d79 efd9595 f8787e9 1c3efd8; sec-training 206 passed, sec-battery 150 passed). No Tranche A code work remains — do NOT relaunch a Tranche A run against this brief. AC4 (Tranche B) and AC6 (Tranche C) need a new brief whose scope matches the current bytes. -->
 
 ## Goal
@@ -21,19 +21,21 @@ post-run step). Per-run budget ceiling $3.00 (owner 2026-12-25; owner-signed app
 
 ## Acceptance criteria
 
-**Status 2026-12-26 (TRANCHE A COMPLETE):** AC1 LANDED (`1fcfe49`, `23eb6a9`, `f8787e9`,
-`1c3efd8`); AC2 LANDED (`eac0d36`, `bb1049a`, `1c3efd8`); AC3 LANDED (`f8787e9`, `1c3efd8`);
-AC5 LANDED (`d2968db`, `caf58c5`, `fe27d79`, `efd9595`, `1c3efd8`); AC7 LANDED (`52d32bd`);
-AC4 OPEN (Tranche B); AC6 OPEN (Tranche C); AC8 OPEN (Helium round 6 resubmission, orchestrator
-post-run step 2026-12-26). Fresh suites 2026-12-26: sec-training 206 passed, sec-battery 150 passed.
-No Tranche A work remains — do NOT relaunch a Tranche A run on this brief.
+**Status 2026-12-26 (TRANCHE A COMPLETE; Helium round 6 = NOT CLEAR, 4 HIGH / 5 MEDIUM / 1 LOW):**
+AC1 LANDED (`1fcfe49`, `23eb6a9`, `f8787e9`, `1c3efd8`); AC2 PARTIAL (`eac0d36`, `bb1049a`,
+`1c3efd8`; owner approval unverified, CI open); AC3 PARTIAL (`f8787e9`, `1c3efd8`; `--test-pool`
+optional/unpinned, `transient_errors` suppresses domain REJECTED); AC5 LANDED (`d2968db`,
+`caf58c5`, `fe27d79`, `efd9595`, `1c3efd8`; approval unverified, G upsampling vs duplicate-G
+conflict); AC7 LANDED (`52d32bd`); AC4 OPEN (Tranche B); AC6 OPEN (Tranche C); AC8 DONE (Helium
+round 6 submitted, `REVIEW_ROUND6_2026-12-26.md`). Fresh suites 2026-12-26: sec-training 206 passed,
+sec-battery 150 passed. No Tranche A work remains — do NOT relaunch a Tranche A run on this brief.
 
 - [x] AC1: `pre_train_gate.py`, `train_qwen35_v2.py` and `promote_gate.py` accept no `--registry`
       CLI flag; both gates always verify the registry anchor against the git-HEAD pinned anchor;
       a test shows a fresh temp registry cannot be used to retry a rejected tuple via CLI.
-- [x] AC2: Ed25519 public key, dataset contract and curated-refusal artifact are verified against
+- [ ] AC2: Ed25519 public key, dataset contract and curated-refusal artifact are verified against
       git HEAD (or an out-of-band fingerprint); a worktree-modified trust root is refused; tests cover.
-- [x] AC3: `promote_gate.py` binds `serving_hash` and `pool_hash`, requires a non-empty guardrails
+- [ ] AC3: `promote_gate.py` binds `serving_hash` and `pool_hash`, requires a non-empty guardrails
       object, enforces `min_tok_s`/probe floor, requires full sha256 digests (no 16-hex prefix), fails
       closed on a missing preset, keeps `bypass_used*` on every read path, and does not write
       `REJECTED` on transient/unreadable input errors; tests cover each.
