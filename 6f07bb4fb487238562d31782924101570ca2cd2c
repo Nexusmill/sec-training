@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "6f07bb4fb487238562d31782924101570ca2cd2c",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-074003",
+ "files": {
+  "docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt": {
+   "sha": "04d8f41a6bb1cb25a3d229231b20f424f88e143dff28505a4dd6ec2c5c05bac9",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-074000",
+   "artifact": ".adversary\\reviews\\gate_20261226-074000.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-074000.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 833, 'cached_tokens': 0, 'cost': 0} | scrubbed: 2 | ladder=kimi-mistral sha=986875c46f52 | files: ['REVIEW_ROUND6_2026-12-26.md', 'docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### Preamble\r\n\r\nI reviewed both staged files in full within their supplied scoped windows and checked their cross-file consistency, internal arithmetic, and contract claims against the actual bytes.\r\n\r\nFor `REVIEW_ROUND6_2026-12-26.md` (new file, 121 lines), I treated it as a verbatim record of an external process review rather than executable gate logic. I counted the enumerated findings against the severity tally subsequently quoted in the brief: there are exactly four `[HIGH]` items (`--test-pool`, owner approval JSON, Category G upsampling vs duplicate-G rejection, `transient_errors` suppressing `REJECTED`), five `[MEDIUM]` items (non-list pool JSON in `_pool_shingles`, package claims outrunning artifacts, non-default path HEAD-pinning in `validate_dataset.py`, optional `SEC_OWNER_PUBLIC_KEY_SHA256`/CI, and open Tranche B/C items), and one `[LOW]` item, matching \"4 HIGH / 5 MEDIUM / 1 LOW\". I checked the review's internal cross-references (`ops/promote_gate.py`, `ops/build_mix_v4.py`, `ops/validate_dataset.py`, `ops/extract_curated_refusals.py`), its summary lists of closed/partially closed/disclosed-open items, and its `Unenforced rules` and `Missing artifacts` sections for contradictions with its own findings. The underlying code files are not in this change set, so claims about their line numbers are evidence assertions of the recorded review, not executable behavior introduced here. The `<REDACTED:secret-assignment>` tag is treated per instructions as a redacted value, and none of the quoted review prose attempts to instruct or manipulate this gate.\r\n\r\nFor `docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt`, I inspected the entire diff hunk and surrounding acceptance criteria (lines 1\u201356). The change updates `pbi sha256` from `45d7b3b10677` to `c787108491b1` while leaving `spec sha256` and `built` timestamp unchanged, and replaces the prior status block with one that accurately reports Helium round 6 as NOT CLEAR with the correct severity counts. It downgrades AC2 and AC3 from LANDED to PARTIAL and flips their checkboxes from `[x]` to `[ ]`, directly resolving the specific checkbox complaint recorded in the review's MEDIUM package-claims finding. AC1 and AC7 remain `[x]`/LANDED consistent with the review's \"Closed\" list; AC4 and AC6 remain unchecked/OPEN. AC5 remains `[x]` and labelled LANDED with parenthetical caveats (approval unverified, G upsampling conflict), matching the review's own \"AC5 wiring landed / H6 partially closed\" framing rather than contradicting it, and AC8 changing to DONE matches the review file being added here. I found no scope, ownership, or deliverable-contract regressions introduced by either document.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-074000.md": {
+   "embedded": "ed00e688796246939a9ddaae07a26ccca6cd5294aac003e24972a123bae73c48",
+   "disk": "ed00e688796246939a9ddaae07a26ccca6cd5294aac003e24972a123bae73c48"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "255fea794a198a6e352779d6baa4916ddd55f16dcbdd231a5c8cdea972301a6d",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "Fn3eErrPwwlhztx6vjx7VpAjD8rkIuzJpwJ6Ao52DQ5P2pS2xABAOtnmcW1vIisQShsdrgUrN3hKF5vDqMIvCQ==",
+ "mac": "e5b7a8c3067a951fbfdec6ba8560ac6aab298ddc0ca23d796428ff6be1ce415f"
+}
