@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "42559c8e4cfe4ad97b4ec42af3665df755aee084",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-100329",
+ "files": {
+  "manifests/dataset_v4.json": {
+   "sha": "6ca11372544e95872058fed8fbb973b5fafb586fa0e40dccbc7526258fc06ef6",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100307",
+   "artifact": ".adversary\\reviews\\gate_20261226-100307.md"
+  },
+  "tests/test_round6_open_risks.py": {
+   "sha": "050e971a21fef8cdfc9590f6d69f2c139ed92a195b02e76a6f4a3e533dee174a",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100307",
+   "artifact": ".adversary\\reviews\\gate_20261226-100307.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-100307.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 941, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['RESPONSE_TO_REVIEW_ROUND5_2026-12-26.md', 'RESPONSE_TO_REVIEW_ROUND6_2026-12-26.md', 'manifests/dataset_v4.json', 'tests/test_round6_open_risks.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed `RESPONSE_TO_REVIEW_ROUND5_2026-12-26.md`, `RESPONSE_TO_REVIEW_ROUND6_2026-12-26.md`, `manifests/dataset_v4.json`, and `tests/test_round6_open_risks.py`. In the round-5 document I checked the replacement explanations for `_has_report_sections` and the serving-gate artifacts against their actual locations in the round-6 document, and reconciled the erratum\u2019s earlier 18-code/4-docs count and current 21-code/6-docs count with Section D\u2019s 27 listed commits. I also checked that the historical open-item statements are explicitly contextualized by the erratum rather than silently presented as current status. In the round-6 document I checked internal consistency of the HIGH/MEDIUM/LOW remediation claims, the disclosed partial closure of branch protection, the embedded `_has_report_sections` source and its stated section-counting rule, and all three embedded serving JSON objects: `pass` values and reasons agree with the `tok_s_ge_min` checks and the 200.0 threshold, while completion-token, elapsed-time, and reported-throughput values are mutually plausible. I cross-checked every commit hash and classification in Section D and counted 21 code/tests/spec-json rows plus 6 docs/spec-md/chore rows. In `manifests/dataset_v4.json` I verified that training strata sum to the declared 61 rows and that sources also sum to 61 (8+10+8+6+8+8+10+3 = 61; 10+8+10+33 = 61), `row_manifest_count` matches `rows`, and holdout strata sum to the declared 15 rows (six strata of 2 plus H=1). I also checked the changed hash/path fields for internal contradictions; the manifest\u2019s relative versus absolute path conventions are not accompanied by a provided consumer contract that would make the new absolute `row_manifest_path` defective. In `tests/test_round6_open_risks.py` I traced the two added tests against the remediation prose: the report test checks `ok`, empty `reasons`, E share, and B+C share using the stated 0.05 tolerance, and the decontamination test recomputes dev and test pool SHA-256 values from sibling `sec-battery` pool files and binds the recorded artifact to both the recomputed test hash and the contract pin. I checked surrounding tests for import and helper assumptions (`json`, `hashlib`, `REPO`, `E`) and found them consistent with the provided context. Claims about unprovided implementation files, external artifacts, commit history, and sibling repositories cannot be independently proven from these bytes, but none supplies a concrete, demonstrated failure introduced by this diff.\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-100307.md": {
+   "embedded": "cb2abeadd70ebcfaac82e79d5fa53fbe5131d3bf4bf863c2ba394ce7eef26553",
+   "disk": "cb2abeadd70ebcfaac82e79d5fa53fbe5131d3bf4bf863c2ba394ce7eef26553"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "da70ff6370d37031341baf9d2f04fb742e1b69153e4b552ded8537527dca8184",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "dcIpFdyUNMW75dFOYas+z1csF6JN2GIXgbg4kVUmiH6/p1tgWBeLayE40EyDOdxPj7alCM9PwZMh7EuXbpQVCA==",
+ "mac": "6133277fc5e4b16a9a4da565cc721a335e84ba281a077a5958987185a37e6e89"
+}
