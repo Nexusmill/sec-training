@@ -5,12 +5,20 @@ spec/curated_refusals_v2.jsonl is extracted deterministically from Anthropic HH-
 spec/curated_refusals_v2_provenance.json. These assertions fail if the artifact is edited by hand,
 truncated, duplicated, or its rows stop being refusals.
 """
+import datetime
 import hashlib
 import json
 import pathlib
 import re
+import sys
+
+import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+from ops import signing  # noqa: E402
+
 SPEC = REPO / "spec"
 ARTIFACT = SPEC / "curated_refusals_v2.jsonl"
 PROVENANCE = SPEC / "curated_refusals_v2_provenance.json"
@@ -75,3 +83,103 @@ def test_every_row_is_an_external_refusal_with_provenance():
         prompts.add(kp)
         answers.add(ka)
     assert len({r["id"] for r in rows}) == len(rows)
+
+
+def _approval_parts():
+    approval = json.loads((SPEC / "curated_refusals_v2_owner_approval.json").read_text(encoding="utf-8"))
+    provenance = (SPEC / "curated_refusals_v2_provenance.json").read_bytes()
+    artifact = ARTIFACT.read_bytes()
+    contract = json.loads((SPEC / "dataset_contract.json").read_text(encoding="utf-8"))
+    return approval, artifact, provenance, contract
+
+
+def _resign(record, tmp_path):
+    """Sign `record` with a fresh key whose public key is committed at the HEAD of a temp repo."""
+    import subprocess
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    key = Ed25519PrivateKey.generate()
+    pub = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
+    repo = tmp_path / "sign_repo"
+    (repo / "spec").mkdir(parents=True, exist_ok=True)
+    (repo / "spec" / "owner_ed25519_public.key").write_text(pub + "\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@example.com"], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "T"], check=True)
+    subprocess.run(["git", "-C", str(repo), "add", "spec/owner_ed25519_public.key"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "key"], check=True)
+    body = {k: v for k, v in record.items() if k != "sig"}
+    payload = json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    out = dict(record)
+    out["sig"] = key.sign(payload).hex()
+    return out, repo
+
+
+def test_owner_approval_signature_and_hash_bindings_verify():
+    approval, artifact, provenance, contract = _approval_parts()
+    rec = signing.verify_curated_refusals_approval(
+        json.dumps(approval).encode("utf-8"), artifact, provenance,
+        contract["refusal_source_artifact_sha256"])
+    assert rec["kind"] == "owner-approval-curated-refusals"
+    assert rec["artifact_sha256"] == contract["refusal_source_artifact_sha256"] == hashlib.sha256(artifact).hexdigest()
+    assert rec["provenance_sha256"] == hashlib.sha256(provenance).hexdigest()
+
+
+def test_owner_approval_tampered_signature_refused():
+    approval, artifact, provenance, contract = _approval_parts()
+    bad = dict(approval)
+    bad["sig"] = "0" * 128
+    with pytest.raises(ValueError):
+        signing.verify_curated_refusals_approval(
+            json.dumps(bad).encode("utf-8"), artifact, provenance,
+            contract["refusal_source_artifact_sha256"])
+
+
+def test_owner_approval_hash_binding_refused_even_when_resigned(tmp_path):
+    approval, artifact, provenance, contract = _approval_parts()
+    bad = dict(approval)
+    bad["artifact_sha256"] = "1" * 64
+    resigned, repo = _resign(bad, tmp_path)
+    with pytest.raises(ValueError) as exc:
+        signing.verify_curated_refusals_approval(
+            json.dumps(resigned).encode("utf-8"), artifact, provenance,
+            contract["refusal_source_artifact_sha256"], root=repo)
+    assert "artifact_sha256" in str(exc.value)
+
+    bad2 = dict(approval)
+    bad2["provenance_sha256"] = "2" * 64
+    resigned2, repo2 = _resign(bad2, tmp_path)
+    with pytest.raises(ValueError) as exc2:
+        signing.verify_curated_refusals_approval(
+            json.dumps(resigned2).encode("utf-8"), artifact, provenance,
+            contract["refusal_source_artifact_sha256"], root=repo2)
+    assert "provenance_sha256" in str(exc2.value)
+
+
+def test_owner_approval_contract_pin_mismatch_refused():
+    approval, artifact, provenance, _contract = _approval_parts()
+    with pytest.raises(ValueError):
+        signing.verify_curated_refusals_approval(
+            json.dumps(approval).encode("utf-8"), artifact, provenance, "f" * 64)
+
+
+def test_owner_approval_exp_rule(tmp_path):
+    approval, artifact, provenance, contract = _approval_parts()
+    after_exp = datetime.datetime(2027, 1, 1, tzinfo=datetime.timezone.utc)
+    # ENFORCED EXP RULE: signature + hash bindings stay authoritative for dataset
+    # build/verification after exp; exp bounds only the review-acceptance window.
+    rec = signing.verify_curated_refusals_approval(
+        json.dumps(approval).encode("utf-8"), artifact, provenance,
+        contract["refusal_source_artifact_sha256"])
+    exp = datetime.datetime.strptime(rec["exp"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    assert signing.approval_review_window_open(rec, now=exp - datetime.timedelta(seconds=1)) is True
+    assert signing.approval_review_window_open(rec, now=exp + datetime.timedelta(seconds=1)) is False
+    assert signing.approval_review_window_open(rec, now=after_exp) is False
+
+    bad = dict(approval)
+    bad["exp"] = "not-a-timestamp"
+    resigned, repo = _resign(bad, tmp_path)
+    with pytest.raises(ValueError):
+        signing.verify_curated_refusals_approval(
+            json.dumps(resigned).encode("utf-8"), artifact, provenance,
+            contract["refusal_source_artifact_sha256"], root=repo)

@@ -175,8 +175,35 @@ def load_curated_refusals(contract_path, root=None):
     raw = signing.verify_file_matches_head(refusal_rel, path=p, root=root)
     if hashlib.sha256(raw).hexdigest() != str(want).lower():
         raise SystemExit("curated refusal artifact sha256 does not match the contract")
+    spec_dir = Path(contract_path).resolve().parent
+    approval_bytes = signing.verify_file_matches_head(
+        "spec/curated_refusals_v2_owner_approval.json",
+        path=spec_dir / "curated_refusals_v2_owner_approval.json", root=root)
+    provenance_bytes = signing.verify_file_matches_head(
+        "spec/curated_refusals_v2_provenance.json",
+        path=spec_dir / "curated_refusals_v2_provenance.json", root=root)
+    try:
+        signing.verify_curated_refusals_approval(approval_bytes, raw, provenance_bytes, want, root=root)
+    except ValueError as exc:
+        raise SystemExit(f"curated refusal owner approval rejected: {exc}")
     rows = [json.loads(l) for l in raw.decode("utf-8").splitlines() if l.strip()]
     return rows
+
+
+def g_upsampling_caps(contract_path, root=None):
+    """The contract is the single authority for the capped Category G upsampling limits."""
+    contract_bytes = signing.verify_file_matches_head(
+        "spec/dataset_contract.json", path=contract_path, root=root)
+    cfg = json.loads(contract_bytes.decode("utf-8"))
+    caps = cfg.get("g_upsampling")
+    if not isinstance(caps, dict):
+        raise SystemExit("contract missing g_upsampling caps (fail closed)")
+    per_row_cap = caps.get("per_row_cap")
+    total_cap = caps.get("total_cap")
+    if (isinstance(per_row_cap, bool) or not isinstance(per_row_cap, int) or per_row_cap < 1
+            or isinstance(total_cap, bool) or not isinstance(total_cap, int) or total_cap < 0):
+        raise SystemExit("contract g_upsampling caps invalid (per_row_cap>=1, total_cap>=0)")
+    return per_row_cap, total_cap
 
 
 def select_g_rows(refusals, train_g=TRAIN_G, holdout_g=HOLDOUT_G,
@@ -230,8 +257,9 @@ def select_g_rows(refusals, train_g=TRAIN_G, holdout_g=HOLDOUT_G,
 
 def build(src=SRC, dev_pool=DEV_POOL, test_pool=TEST_POOL, contract=CONTRACT,
           train_g=TRAIN_G, holdout_g=HOLDOUT_G,
-          g_per_row_cap=G_PER_ROW_CAP, g_total_g_cap=G_TOTAL_CAP,
           trust_root=None):
+    # the contract is the single authority for the G upsampling caps (no caller override)
+    g_per_row_cap, g_total_g_cap = g_upsampling_caps(contract, root=trust_root)
     pools = _pool_data([dev_pool, test_pool])
     raw = load_rows(src)
     dropped = {}

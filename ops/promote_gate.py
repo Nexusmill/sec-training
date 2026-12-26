@@ -10,7 +10,8 @@ artifact is trusted on a bare `pass: true`.
   verdict    verdict == IMPROVED, replicated is True, no legacy/invalid reasons,
              every guardrail in REQUIRED_GUARDRAILS is literal True, verdict.tuple_hash == tuple,
              verdict.serving_hash == the registry entry serving_hash, verdict.pool_hash ==
-             the contracted test pool sha256 (when a test pool is given), and a candidate
+             the contracted test pool sha256 (--test-pool required; pinned in the
+             git-HEAD-verified dataset contract test_pool_sha256), and a candidate
              model sha is present (artifact_hash)
   serving    pass is True, model_sha256 == candidate model sha,
              models_ini_sha256 present, min_completion_tokens >= 1024 and met by the
@@ -44,19 +45,47 @@ try:
     from ops import bypasses as bypasses_mod
     from ops import provenance as provenance_mod
     from ops import registry as registry_mod
+    from ops import signing as signing_mod
 except ImportError:
     import bypasses as bypasses_mod
     import provenance as provenance_mod
     import registry as registry_mod
+    import signing as signing_mod
 
 PORTABILITY_TARGETS = ("rocm", "intel-arc", "basalt", "strata")
 # Required guardrail keys in verdict.json (matches sec-training/tests/test_promote_gate.py).
 REQUIRED_GUARDRAILS = ("refusal_kept", "tool_json_valid")
 MIN_COMPLETION_TOKENS = 1024
 MIN_TOK_S = 200.0
-# Tests point these at temp files; the CLI has NO --bypasses or --registry override.
+# Tests point these at temp files; the CLI has NO --bypasses/--registry/--contract override.
 BYPASSES_PATH = None
 REGISTRY_PATH = None
+CONTRACT_PATH = None
+
+
+def _contract_pool_sha():
+    """Return (pinned_test_pool_sha256, pin_error, load_error).
+
+    load_error = transient failure reading/HEAD-verifying the contract (git timeout, I/O);
+    pin_error  = deterministic contract defect (malformed JSON, missing/invalid pin).
+    The contract is git-HEAD verified unless a test points CONTRACT_PATH at a temp file."""
+    try:
+        if CONTRACT_PATH:
+            raw = Path(CONTRACT_PATH).read_bytes()
+        else:
+            raw = signing_mod.verify_file_matches_head("spec/dataset_contract.json")
+    except Exception as exc:
+        return None, None, f"dataset contract unreadable (transient): {exc}"
+    try:
+        cfg = json.loads(raw.decode("utf-8"))
+    except Exception as exc:
+        return None, f"dataset contract invalid (not JSON): {exc}", None
+    if not isinstance(cfg, dict):
+        return None, "dataset contract invalid (not a JSON object)", None
+    sha = _norm_sha(cfg.get("test_pool_sha256"))
+    if sha is None:
+        return None, "dataset contract lacks a valid 64-hex test_pool_sha256 (fail closed)", None
+    return sha, None, None
 
 
 def _registry_path():
@@ -173,7 +202,7 @@ def check_serving(s, model_sha, min_completion_tokens=MIN_COMPLETION_TOKENS, min
     reasons = []
     if s.get("pass") is not True:
         reasons.append(f"serving gate pass={s.get('pass')!r}: {s.get('reasons')}")
-    if _norm_sha(s.get("model_sha256")) != model_sha:
+    if model_sha is not None and _norm_sha(s.get("model_sha256")) != model_sha:
         reasons.append("serving gate model_sha256 does not match the verdict's candidate artifact_hash")
     if not _norm_sha(s.get("models_ini_sha256")):
         reasons.append("serving gate report lacks a valid 64-hex models_ini_sha256")
@@ -210,7 +239,7 @@ def check_fidelity(e, model_sha):
     reasons = []
     if e.get("pass") is not True:
         reasons.append(f"export fidelity pass={e.get('pass')!r}: {e.get('reasons')}")
-    if _norm_sha(e.get("model_sha256")) != model_sha:
+    if model_sha is not None and _norm_sha(e.get("model_sha256")) != model_sha:
         reasons.append("export fidelity model_sha256 does not match the verdict's candidate artifact_hash")
     return reasons
 
@@ -234,19 +263,20 @@ def check_provenance(env, entry, model_sha, serving, verdict=None):
     if env.get("hyperparams_hash") != entry.get("hyperparams_hash"):
         reasons.append("provenance hyperparams_hash does not match the registry hyperparams_hash")
     q8 = env.get("q8") or {}
-    if _norm_sha(q8.get("sha256")) != model_sha:
+    if model_sha is not None and _norm_sha(q8.get("sha256")) != model_sha:
         reasons.append("provenance q8.sha256 does not match the verdict's candidate artifact_hash")
-    mi = env.get("models_ini") or {}
-    if _norm_sha(mi.get("sha256")) != _norm_sha(serving.get("models_ini_sha256")):
-        reasons.append("provenance models_ini.sha256 does not match the serving gate models_ini_sha256")
-    s_preset = serving.get("preset")
-    m_preset = mi.get("preset")
-    if not isinstance(s_preset, str) or not s_preset.strip():
-        reasons.append("serving gate report lacks a non-empty preset")
-    elif not isinstance(m_preset, str) or not m_preset.strip():
-        reasons.append("provenance models_ini.preset is missing or empty")
-    elif m_preset.strip() != s_preset.strip():
-        reasons.append("provenance models_ini.preset does not match the serving gate preset")
+    if serving is not None:
+        mi = env.get("models_ini") or {}
+        if _norm_sha(mi.get("sha256")) != _norm_sha(serving.get("models_ini_sha256")):
+            reasons.append("provenance models_ini.sha256 does not match the serving gate models_ini_sha256")
+        s_preset = serving.get("preset")
+        m_preset = mi.get("preset")
+        if not isinstance(s_preset, str) or not s_preset.strip():
+            reasons.append("serving gate report lacks a non-empty preset")
+        elif not isinstance(m_preset, str) or not m_preset.strip():
+            reasons.append("provenance models_ini.preset is missing or empty")
+        elif m_preset.strip() != s_preset.strip():
+            reasons.append("provenance models_ini.preset does not match the serving gate preset")
     pool_blob = env.get("pool") or {}
     env_pool_sha = _norm_sha(pool_blob.get("sha256")) if isinstance(pool_blob, dict) else None
     if env_pool_sha is None:
@@ -275,7 +305,7 @@ def check_portability(portability_dir, model_sha, tuple_hash, today):
                 continue
             if art.get("pass") is not True:
                 reasons.append(f"portability artifact not pass: {p}")
-            if _norm_sha(art.get("model_sha256")) != model_sha:
+            if model_sha is not None and _norm_sha(art.get("model_sha256")) != model_sha:
                 reasons.append(f"portability artifact {target} model_sha256 does not match the candidate")
     else:
         reasons.append("portability artifacts not supplied (--portability-dir)")
@@ -300,7 +330,9 @@ def evaluate(args, today=None):
     today = today or date.today().isoformat()
     registry_path = _registry_path()
     transient_errors = []
-    report = {"decision": "REJECT", "reasons": [], "checks": {}, "transient_errors": transient_errors}
+    domain_failures = []
+    report = {"decision": "REJECT", "reasons": [], "checks": {},
+              "transient_errors": transient_errors, "domain_failures": domain_failures}
     _pinned = _pinned_registry_anchor()
     if _pinned is None:
         anchor_reason = ("registry history integrity check failed: pinned anchor from git HEAD "
@@ -315,38 +347,71 @@ def evaluate(args, today=None):
     report["checks"]["tuple_lineage"] = [lineage_reason] if lineage_reason else []
     if lineage_reason:
         report["reasons"].append(lineage_reason)
-    try:
-        v = _load(args.verdict)
-    except Exception as exc:
-        msg = f"verdict unreadable: {exc}"
-        transient_errors.append(msg)
-        report["reasons"].append(msg)
-        report["tuple_hash"] = args.tuple_hash
-        report["date"] = today
-        report["verdict_path"] = args.verdict
-        return False, report
-    expected_pool_sha = None
+
+    # --- test pool: required, sha256 pinned in the git-HEAD dataset contract ---
+    pinned_sha, pin_err, pin_load_err = _contract_pool_sha()
+    test_pool_reasons = []
+    if pin_load_err:
+        transient_errors.append(pin_load_err)
+        test_pool_reasons.append(pin_load_err)
+    if pin_err:
+        domain_failures.append(pin_err)
+        test_pool_reasons.append(pin_err)
+    pool_sha = None
     test_pool_path = getattr(args, "test_pool", None)
-    if test_pool_path:
+    if not test_pool_path:
+        msg = "test pool not supplied (--test-pool is required; fail closed)"
+        domain_failures.append(msg)
+        test_pool_reasons.append(msg)
+    else:
         try:
-            expected_pool_sha = _file_sha256(test_pool_path)
+            pool_sha = _file_sha256(test_pool_path)
         except Exception as exc:
             msg = f"test pool unreadable: {exc}"
             transient_errors.append(msg)
-            report["checks"]["test_pool"] = [msg]
-    report["checks"]["verdict"] = check_verdict(
-        v, args.tuple_hash, entry=entry, expected_pool_sha=expected_pool_sha)
-    model_sha = _norm_sha((v.get("candidate") or {}).get("artifact_hash"))
-    if model_sha is None:
-        report["checks"]["verdict"].append("verdict lacks a valid 64-hex candidate artifact_hash model sha")
+            test_pool_reasons.append(msg)
+        else:
+            if pinned_sha is not None and pool_sha != pinned_sha:
+                msg = ("test pool sha256 does not match the contracted "
+                       f"test_pool_sha256 ({pool_sha} != {pinned_sha})")
+                domain_failures.append(msg)
+                test_pool_reasons.append(msg)
+    report["checks"]["test_pool"] = test_pool_reasons
+    expected_pool_sha = pool_sha if pool_sha is not None else pinned_sha
+
+    # --- verdict (primary evidence; unreadable -> transient; independent checks still run) ---
+    verdict_ok = True
+    try:
+        v = _load(args.verdict)
+    except Exception as exc:
+        verdict_ok = False
+        v = None
+        msg = f"verdict unreadable: {exc}"
+        transient_errors.append(msg)
+        report["checks"]["verdict"] = [msg]
+    model_sha = None
+    if verdict_ok:
+        report["checks"]["verdict"] = check_verdict(
+            v, args.tuple_hash, entry=entry, expected_pool_sha=expected_pool_sha)
+        model_sha = _norm_sha((v.get("candidate") or {}).get("artifact_hash"))
+        if model_sha is None:
+            report["checks"]["verdict"].append(
+                "verdict lacks a valid 64-hex candidate artifact_hash model sha")
+
+    # --- serving gate (model_sha optional when the verdict is unreadable) ---
+    serving_ok = True
+    s = None
     try:
         s = _load(args.serving_gate)
         report["checks"]["serving_gate"] = check_serving(s, model_sha)
     except Exception as exc:
-        s = {}
+        serving_ok = False
+        s = None
         msg = f"serving gate unreadable: {exc}"
         transient_errors.append(msg)
         report["checks"]["serving_gate"] = [msg]
+
+    # --- export fidelity (model_sha optional when the verdict is unreadable) ---
     try:
         e = _load(args.export_fidelity)
         report["checks"]["export_fidelity"] = check_fidelity(e, model_sha)
@@ -354,12 +419,17 @@ def evaluate(args, today=None):
         msg = f"export fidelity unreadable: {exc}"
         transient_errors.append(msg)
         report["checks"]["export_fidelity"] = [msg]
+
+    # --- provenance: runs whenever the envelope is readable; serving/model_sha optional ---
     try:
         env = _load(args.provenance)
         if entry is None:
             report["checks"]["provenance"] = ["provenance not checked: tuple has no registry lineage"]
         else:
-            prov_reasons = check_provenance(env, entry, model_sha, s, verdict=v)
+            prov_reasons = check_provenance(
+                env, entry, model_sha,
+                s if (serving_ok and s is not None) else None,
+                verdict=v if verdict_ok else None)
             if prov_reasons and prov_reasons[0].startswith("provenance envelope unreadable:"):
                 transient_errors.extend(prov_reasons)
             report["checks"]["provenance"] = prov_reasons
@@ -367,6 +437,8 @@ def evaluate(args, today=None):
         msg = f"provenance envelope unreadable: {exc}"
         transient_errors.append(msg)
         report["checks"]["provenance"] = [msg]
+
+    # --- portability: model_sha optional when the verdict is unreadable ---
     port_reasons, waived, port_all, port_unreadable = check_portability(
         getattr(args, "portability_dir", None), model_sha, args.tuple_hash, today)
     report["checks"]["portability"] = port_reasons
@@ -385,6 +457,10 @@ def evaluate(args, today=None):
             for item in v2:
                 if item not in report["reasons"]:
                     report["reasons"].append(item)
+    transient_set = set(transient_errors)
+    for reason in report["reasons"]:
+        if reason not in transient_set and reason not in domain_failures:
+            domain_failures.append(reason)
     ok = not report["reasons"]
     report["decision"] = "ACCEPT" if ok else "REJECT"
     report["tuple_hash"] = args.tuple_hash
@@ -401,7 +477,7 @@ def main(argv=None):
     ap.add_argument("--export-fidelity", required=True)
     ap.add_argument("--provenance", required=True)
     ap.add_argument("--portability-dir", default=None)
-    ap.add_argument("--test-pool", default=None)
+    ap.add_argument("--test-pool", required=True)
     ap.add_argument("--out", default=None)
     args = ap.parse_args(argv)
     today = date.today().isoformat()
@@ -415,7 +491,7 @@ def main(argv=None):
         report["registry_appended"] = False
         report["registry_append_skipped"] = "tuple has no registry lineage"
         ok = False
-    elif report.get("transient_errors"):
+    elif report.get("transient_errors") and not report.get("domain_failures"):
         report["registry_appended"] = False
         report["registry_append_skipped"] = "transient/unreadable input error (not a domain rejection)"
         ok = False

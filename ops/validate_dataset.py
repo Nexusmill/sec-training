@@ -56,9 +56,16 @@ def default_config_path():
     return Path(__file__).resolve().parent.parent / "spec" / "dataset_contract.json"
 
 
-def _load_config(contract_config):
-    if isinstance(contract_config, dict):
-        return contract_config
+# Tests point this at a temp git repo root holding spec/ trust roots; the CLI has NO
+# unpinned-contract override.
+TRUST_ROOT = None
+
+
+def _trust_root():
+    return Path(TRUST_ROOT) if TRUST_ROOT else None
+
+
+def _resolve_contract_path(contract_config):
     p = Path(contract_config)
     if not p.is_absolute():
         candidate = Path.cwd() / p
@@ -66,14 +73,20 @@ def _load_config(contract_config):
             p = candidate
         else:
             p = default_config_path().parent / p.name if p.name else p
-    if p.resolve() == default_config_path().resolve():
-        try:
-            raw = _signing.verify_file_matches_head("spec/dataset_contract.json", path=p)
-        except ValueError as exc:
-            raise _TrustRootError(str(exc)) from exc
-        return json.loads(raw.decode("utf-8"))
-    with open(p, "r", encoding="utf-8") as fh:
-        return json.load(fh)
+    return p
+
+
+def _load_config(contract_config):
+    if isinstance(contract_config, dict):
+        raise _TrustRootError(
+            "inline dict contract config is not HEAD-verifiable (pass the dataset_contract.json path)")
+    p = _resolve_contract_path(contract_config)
+    try:
+        raw = _signing.verify_file_matches_head(
+            "spec/dataset_contract.json", path=p, root=_trust_root())
+    except ValueError as exc:
+        raise _TrustRootError(str(exc)) from exc
+    return json.loads(raw.decode("utf-8"))
 
 
 def normalize_prompt(text):
@@ -180,19 +193,32 @@ def _refusal_artifact_hashes(config, contract_path):
     want = config.get("refusal_source_artifact_sha256")
     if not rel or not want:
         return set()
+    cp = _resolve_contract_path(contract_path)
     p = Path(rel)
     if not p.is_absolute():
-        p = Path(contract_path).resolve().parent / p
+        p = cp.parent / p
     if not p.is_file():
         return set()
-    default_refusals = default_config_path().parent / "curated_refusals_v2.jsonl"
-    if p.resolve() == default_refusals.resolve():
-        try:
-            _signing.verify_file_matches_head("spec/curated_refusals_v2.jsonl", path=p)
-        except ValueError:
-            return set()
-    raw = p.read_bytes()
+    root = _trust_root()
+    norm_rel = Path(rel).as_posix()
+    refusal_rel = norm_rel if norm_rel.startswith("spec/") else f"spec/{norm_rel}"
+    try:
+        raw = _signing.verify_file_matches_head(refusal_rel, path=p, root=root)
+    except ValueError:
+        return set()
     if hashlib.sha256(raw).hexdigest() != str(want).lower():
+        return set()
+    spec_dir = cp.parent
+    try:
+        approval_bytes = _signing.verify_file_matches_head(
+            "spec/curated_refusals_v2_owner_approval.json",
+            path=spec_dir / "curated_refusals_v2_owner_approval.json", root=root)
+        provenance_bytes = _signing.verify_file_matches_head(
+            "spec/curated_refusals_v2_provenance.json",
+            path=spec_dir / "curated_refusals_v2_provenance.json", root=root)
+        _signing.verify_curated_refusals_approval(
+            approval_bytes, raw, provenance_bytes, want, root=root)
+    except ValueError:
         return set()
     try:
         text = raw.decode("utf-8")
@@ -328,12 +354,23 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
             "refusal source artifact missing, unreadable or sha256-mismatched (G rows cannot be verified)")
     required = config.get("required_formats", {})
     format_results = {}
+    g_per_row_cap = g_total_cap = None
+    refusal_strata = [s for s, fmt in required.items() if _format_rule(fmt)[0] == "non_synthetic_refusal"]
+    if refusal_strata:
+        caps = config.get("g_upsampling")
+        if isinstance(caps, dict):
+            g_per_row_cap = caps.get("per_row_cap")
+            g_total_cap = caps.get("total_cap")
+        if (isinstance(g_per_row_cap, bool) or not isinstance(g_per_row_cap, int) or g_per_row_cap < 1
+                or isinstance(g_total_cap, bool) or not isinstance(g_total_cap, int) or g_total_cap < 0):
+            report["reasons"].append(
+                "contract g_upsampling caps missing or invalid (per_row_cap>=1, total_cap>=0; fail closed)")
+            g_per_row_cap = g_total_cap = None
     for stratum, fmt in required.items():
         fmt_name, min_fraction = _format_rule(fmt)
         stratum_rows = [r for r in rows if r["stratum"] == stratum]
         good = 0
-        seen_refusal_hashes = set()
-        dup_refusal_count = 0
+        refusal_counts = {}
         for r in stratum_rows:
             content = assistant_content(r)
             if fmt_name == "trajectory_tool_calls":
@@ -345,13 +382,11 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
                 src = str(r.get("source", "")).lower()
                 # explicit allowlist AND the exact row must appear in the pinned
                 # curated-refusal artifact (sha256 in the contract): a self-authored
-                # row that merely claims the label cannot pass (Helium round-4 HIGH)
+                # row that merely claims the label cannot pass (Helium round-4 HIGH).
+                # Repeats are allowed up to the contract g_upsampling caps (round-6 HIGH).
                 row_hash = _row_key_hash(r)
-                is_dup = row_hash in seen_refusal_hashes
-                seen_refusal_hashes.add(row_hash)
-                if is_dup:
-                    dup_refusal_count += 1
-                ok_row = (not is_dup and bool(allow) and src in allow
+                refusal_counts[row_hash] = refusal_counts.get(row_hash, 0) + 1
+                ok_row = (bool(allow) and src in allow
                           and row_hash in refusal_hashes
                           and _is_refusal(content, phrases))
             else:
@@ -360,15 +395,26 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
             if ok_row:
                 good += 1
         fraction = (good / len(stratum_rows)) if stratum_rows else 0.0
-        passed = (len(stratum_rows) > 0 and fraction >= min_fraction
-                  and dup_refusal_count == 0)
+        g_ok = True
+        max_repeats = None
+        if fmt_name == "non_synthetic_refusal":
+            max_repeats = max(refusal_counts.values()) if refusal_counts else 0
+            if g_per_row_cap is not None and max_repeats > g_per_row_cap:
+                g_ok = False
+                report["reasons"].append(
+                    f"stratum {stratum}: a curated refusal row repeats {max_repeats} time(s) "
+                    f"(g_upsampling per_row_cap {g_per_row_cap})")
+            if g_total_cap is not None and len(stratum_rows) > g_total_cap:
+                g_ok = False
+                report["reasons"].append(
+                    f"stratum {stratum}: {len(stratum_rows)} rows exceed g_upsampling "
+                    f"total_cap {g_total_cap}")
+        passed = (len(stratum_rows) > 0 and fraction >= min_fraction and g_ok)
         format_results[stratum] = {"format": fmt_name, "min_fraction": min_fraction,
                                    "rows": len(stratum_rows), "good": good,
                                    "fraction": fraction, "ok": passed}
-        if dup_refusal_count:
-            report["reasons"].append(
-                f"stratum {stratum}: contains {dup_refusal_count} duplicate G refusal row(s) "
-                "(same normalized prompt+answer)")
+        if max_repeats is not None:
+            format_results[stratum]["max_row_repeats"] = max_repeats
         if not passed:
             # emit a reason for EVERY failed stratum (a NaN min_fraction makes both
             # `fraction >= min_fraction` and `fraction < min_fraction` false - the old guard

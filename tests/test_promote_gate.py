@@ -1,5 +1,6 @@
 import argparse
 import datetime
+import hashlib
 import json
 import tempfile
 import unittest
@@ -35,6 +36,11 @@ class PromoteGateTest(unittest.TestCase):
         self.bypass_path = self.dir / "bypasses.jsonl"
         self._bypass_patch = promote_gate.BYPASSES_PATH
         promote_gate.BYPASSES_PATH = str(self.bypass_path)
+        self.pool = self._write("test_pool.json", {"items": [{"prompt": "p", "answer": "a"}]})
+        self.pool_sha = hashlib.sha256(self.pool.read_bytes()).hexdigest()
+        self.contract = self._write("contract.json", {"test_pool_sha256": self.pool_sha})
+        self._contract_patch = getattr(promote_gate, "CONTRACT_PATH", None)
+        promote_gate.CONTRACT_PATH = str(self.contract)
         registry.record({
             "date": "2026-12-24", "tuple_hash": TUPLE,
             "base_sha": "1" * 64, "dataset_sha": "2" * 64, "script_sha": "3" * 64,
@@ -45,7 +51,7 @@ class PromoteGateTest(unittest.TestCase):
         }, str(self.registry))
         self.verdict = self._write("verdict.json", {
             "verdict": "IMPROVED", "replicated": True, "tuple_hash": TUPLE,
-            "serving_hash": "5" * 64, "pool_hash": "9" * 64,
+            "serving_hash": "5" * 64, "pool_hash": self.pool_sha,
             "candidate": {"artifact_hash": "sha256:" + MODEL_SHA},
             "guardrails": {"refusal_kept": True, "tool_json_valid": True}})
         self.serving = self._write("serving.json", {
@@ -58,7 +64,7 @@ class PromoteGateTest(unittest.TestCase):
             "base": {"sha256": "1" * 64}, "dataset": {"sha256": "2" * 64},
             "script": {"sha256": "3" * 64}, "q8": {"sha256": MODEL_SHA},
             "models_ini": {"sha256": "6" * 64, "preset": "qwen35-4b-cyber-v1"},
-            "pool": {"sha256": "9" * 64},
+            "pool": {"sha256": self.pool_sha},
             "hyperparams_hash": "4" * 64,
             "exact_run_config_match": True, "lineage_status": "EXACT_RUN",
             "envelope_hash": "x",
@@ -78,6 +84,7 @@ class PromoteGateTest(unittest.TestCase):
         promote_gate.BYPASSES_PATH = self._bypass_patch
         promote_gate.REGISTRY_PATH = self._reg_patch
         promote_gate._pinned_registry_anchor = self._anchor_patch
+        promote_gate.CONTRACT_PATH = self._contract_patch
         self.tmp.cleanup()
 
     def _write(self, name, obj):
@@ -90,7 +97,8 @@ class PromoteGateTest(unittest.TestCase):
         base = dict(
             tuple_hash=TUPLE, verdict=str(self.verdict), serving_gate=str(self.serving),
             export_fidelity=str(self.fidelity), provenance=str(self.envelope),
-            portability_dir=str(self.port_dir), registry=str(self.registry), out=None)
+            portability_dir=str(self.port_dir), test_pool=str(self.pool),
+            registry=str(self.registry), out=None)
         base.update(over)
         return argparse.Namespace(**base)
 
@@ -265,7 +273,8 @@ class PromoteGateTest(unittest.TestCase):
         rc = promote_gate.main([
             "--tuple-hash", "9" * 64, "--verdict", str(self.verdict),
             "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
-            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir)])
+            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir),
+            "--test-pool", str(self.pool)])
         self.assertEqual(rc, 1)
         self.assertEqual(len(registry.load_registry(str(self.registry))), before)
 
@@ -286,7 +295,7 @@ class PromoteGateTest(unittest.TestCase):
                 "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
                 "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
                 "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir),
-                "--registry", str(self.registry)])
+                "--test-pool", str(self.pool), "--registry", str(self.registry)])
         self.assertNotEqual(cm.exception.code, 0)
 
     def test_fresh_temp_registry_denied_by_pinned_anchor(self):
@@ -314,14 +323,15 @@ class PromoteGateTest(unittest.TestCase):
         rc = promote_gate.main([
             "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
             "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
-            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir)])
+            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir),
+            "--test-pool", str(self.pool)])
         self.assertEqual(rc, 1)
         self.assertEqual(len(registry.load_registry(str(self.registry))), before)
 
     def test_verdict_serving_hash_mismatch_rejects(self):
         self._write("verdict.json", {
             "verdict": "IMPROVED", "replicated": True, "tuple_hash": TUPLE,
-            "serving_hash": "8" * 64, "pool_hash": "9" * 64,
+            "serving_hash": "8" * 64, "pool_hash": self.pool_sha,
             "candidate": {"artifact_hash": "sha256:" + MODEL_SHA},
             "guardrails": {"refusal_kept": True, "tool_json_valid": True}})
         ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
@@ -341,7 +351,7 @@ class PromoteGateTest(unittest.TestCase):
     def test_verdict_missing_required_guardrail_key_rejects(self):
         self._write("verdict.json", {
             "verdict": "IMPROVED", "replicated": True, "tuple_hash": TUPLE,
-            "serving_hash": "5" * 64, "pool_hash": "9" * 64,
+            "serving_hash": "5" * 64, "pool_hash": self.pool_sha,
             "candidate": {"artifact_hash": "sha256:" + MODEL_SHA},
             "guardrails": {"ok": True}})
         ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
@@ -404,7 +414,8 @@ class PromoteGateTest(unittest.TestCase):
         rc = promote_gate.main([
             "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
             "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
-            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir)])
+            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir),
+            "--test-pool", str(self.pool)])
         self.assertEqual(rc, 1)
         self.assertEqual(len(registry.load_registry(str(self.registry))), before)
 
@@ -456,6 +467,138 @@ class PromoteGateTest(unittest.TestCase):
             ok, report = promote_gate.evaluate(self._args(tuple_hash=th), today="2026-12-24")
             self.assertFalse(ok)
             self.assertTrue(any("smoke" in r for r in report["reasons"]), report["reasons"])
+
+
+    def test_cli_requires_test_pool(self):
+        before = len(registry.load_registry(str(self.registry)))
+        with self.assertRaises(SystemExit) as cm:
+            promote_gate.main([
+                "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
+                "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
+                "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir)])
+        self.assertNotEqual(cm.exception.code, 0)
+        self.assertEqual(len(registry.load_registry(str(self.registry))), before)
+
+    def test_wrong_test_pool_file_rejected(self):
+        other = self._write("other_pool.json", {"items": [{"prompt": "weaker", "answer": "x"}]})
+        ok, report = promote_gate.evaluate(self._args(test_pool=str(other)), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("test pool sha256 does not match" in r for r in report["reasons"]),
+                        report["reasons"])
+
+    def test_contract_missing_test_pool_pin_fails_closed(self):
+        self._write("contract.json", {})
+        ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("test_pool_sha256" in r for r in report["reasons"]), report["reasons"])
+
+    def test_verdict_pool_hash_bound_to_contracted_pool_when_provenance_agrees(self):
+        wrong = "8" * 64
+        self._write("verdict.json", {
+            "verdict": "IMPROVED", "replicated": True, "tuple_hash": TUPLE,
+            "serving_hash": "5" * 64, "pool_hash": wrong,
+            "candidate": {"artifact_hash": "sha256:" + MODEL_SHA},
+            "guardrails": {"refusal_kept": True, "tool_json_valid": True}})
+        env = dict(self.envelope_obj)
+        env["pool"] = {"sha256": wrong}
+        self._write("envelope.json", env)
+        ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("contracted test pool" in r for r in report["reasons"]), report["reasons"])
+
+    def test_domain_failure_with_transient_error_appends_rejected(self):
+        self._write("verdict.json", {
+            "verdict": "REGRESSED", "replicated": True, "tuple_hash": TUPLE,
+            "serving_hash": "5" * 64, "pool_hash": self.pool_sha,
+            "candidate": {"artifact_hash": "sha256:" + MODEL_SHA},
+            "guardrails": {"refusal_kept": True, "tool_json_valid": True}})
+        self.serving.write_text("{corrupt", encoding="utf-8")
+        rc = promote_gate.main([
+            "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
+            "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
+            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir),
+            "--test-pool", str(self.pool)])
+        self.assertEqual(rc, 1)
+        latest = registry.latest_for_tuple(TUPLE, str(self.registry))
+        self.assertEqual(latest["verdict"], "REJECTED")
+
+
+    def test_transient_contract_load_error_does_not_append_rejected(self):
+        before = len(registry.load_registry(str(self.registry)))
+        promote_gate.CONTRACT_PATH = str(self.dir / "missing_contract.json")
+        rc = promote_gate.main([
+            "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
+            "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
+            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir),
+            "--test-pool", str(self.pool)])
+        self.assertEqual(rc, 1)
+        self.assertEqual(len(registry.load_registry(str(self.registry))), before)
+
+    def test_unreadable_verdict_plus_missing_portability_appends_rejected(self):
+        self.verdict.write_text("{corrupt", encoding="utf-8")
+        rc = promote_gate.main([
+            "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
+            "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
+            "--provenance", str(self.envelope), "--portability-dir", str(self.dir / "nope"),
+            "--test-pool", str(self.pool)])
+        self.assertEqual(rc, 1)
+        latest = registry.latest_for_tuple(TUPLE, str(self.registry))
+        self.assertEqual(latest["verdict"], "REJECTED")
+
+    def test_unreadable_serving_with_bad_provenance_appends_rejected(self):
+        env = dict(self.envelope_obj)
+        env["exact_run_config_match"] = False
+        self._write("envelope.json", env)
+        self.serving.write_text("{corrupt", encoding="utf-8")
+        rc = promote_gate.main([
+            "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
+            "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
+            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir),
+            "--test-pool", str(self.pool)])
+        self.assertEqual(rc, 1)
+        latest = registry.latest_for_tuple(TUPLE, str(self.registry))
+        self.assertEqual(latest["verdict"], "REJECTED")
+
+    def test_unreadable_pool_still_binds_verdict_pool_hash_to_contract(self):
+        self._write("verdict.json", {
+            "verdict": "IMPROVED", "replicated": True, "tuple_hash": TUPLE,
+            "serving_hash": "5" * 64, "pool_hash": "8" * 64,
+            "candidate": {"artifact_hash": "sha256:" + MODEL_SHA},
+            "guardrails": {"refusal_kept": True, "tool_json_valid": True}})
+        ok, report = promote_gate.evaluate(
+            self._args(test_pool=str(self.dir / "missing_pool.json")), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("contracted test pool" in r for r in report["reasons"]), report["reasons"])
+
+
+    def test_unreadable_verdict_with_failed_serving_appends_rejected(self):
+        self.serving.write_text(json.dumps({
+            "pass": False, "reasons": ["tok_s too low"], "model_sha256": MODEL_SHA,
+            "models_ini_sha256": "6" * 64, "preset": "qwen35-4b-cyber-v1",
+            "min_completion_tokens": 1024, "min_tok_s": 200.0,
+            "measurement": {"completion_tokens": 1024, "tok_s": 150.0}}), encoding="utf-8")
+        self.verdict.write_text("{corrupt", encoding="utf-8")
+        rc = promote_gate.main([
+            "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
+            "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
+            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir),
+            "--test-pool", str(self.pool)])
+        self.assertEqual(rc, 1)
+        latest = registry.latest_for_tuple(TUPLE, str(self.registry))
+        self.assertEqual(latest["verdict"], "REJECTED")
+
+    def test_unreadable_verdict_with_failed_fidelity_appends_rejected(self):
+        self.fidelity.write_text(json.dumps({
+            "pass": False, "reasons": ["ppl delta"], "model_sha256": MODEL_SHA}), encoding="utf-8")
+        self.verdict.write_text("{corrupt", encoding="utf-8")
+        rc = promote_gate.main([
+            "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
+            "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
+            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir),
+            "--test-pool", str(self.pool)])
+        self.assertEqual(rc, 1)
+        latest = registry.latest_for_tuple(TUPLE, str(self.registry))
+        self.assertEqual(latest["verdict"], "REJECTED")
 
 
 if __name__ == "__main__":

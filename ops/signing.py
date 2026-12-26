@@ -12,8 +12,10 @@ PUBLIC_KEY_PATH to a non-default path in-process.
 """
 from __future__ import annotations
 
+import datetime
 import hashlib
 import hmac
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -57,6 +59,8 @@ def _git_head_public_key_hex(root: Path, rel_path: str = "spec/owner_ed25519_pub
 TRUST_ROOT_FILES = (
     "spec/dataset_contract.json",
     "spec/curated_refusals_v2.jsonl",
+    "spec/curated_refusals_v2_owner_approval.json",
+    "spec/curated_refusals_v2_provenance.json",
 )
 
 
@@ -155,6 +159,89 @@ def verify(message: bytes, signature_hex) -> bool:
         return True
     except Exception:
         return False
+
+
+def canonical_record_bytes(record: dict) -> bytes:
+    """Canonical JSON payload (sorted keys, compact separators) used for owner record signatures."""
+    return json.dumps(record, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def _parse_utc_timestamp(value, field="exp"):
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"approval record {field} must be an ISO-8601 UTC timestamp")
+    try:
+        return datetime.datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=datetime.timezone.utc)
+    except ValueError as exc:
+        raise ValueError(f"approval record {field} must be an ISO-8601 UTC timestamp: {exc}") from exc
+
+
+def _verify_with_head_key(message: bytes, signature_hex, root=None) -> bool:
+    """Verify under the git-HEAD committed owner public key (independent of the test
+    PUBLIC_KEY_PATH override); fail closed on any error."""
+    if not isinstance(signature_hex, str) or len(signature_hex) != 128:
+        return False
+    try:
+        base = Path(root) if root is not None else ROOT
+        hex_ = _git_head_public_key_hex(base)
+        _check_out_of_band_fingerprint(bytes.fromhex(hex_))
+        key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(hex_))
+        key.verify(bytes.fromhex(signature_hex), message)
+        return True
+    except Exception:
+        return False
+
+
+def verify_curated_refusals_approval(record_bytes: bytes, artifact_bytes: bytes,
+                                     provenance_bytes: bytes,
+                                     contract_artifact_sha256: str, root=None) -> dict:
+    """Verify the owner-signed curated-refusals approval record (fail closed).
+
+    Ed25519 signature over the canonical JSON of the record minus `sig`, plus the sha256
+    bindings: approval.artifact_sha256 == sha256(artifact) == contract pin ==
+    provenance.artifact_sha256; approval.provenance_sha256 == sha256(provenance bytes).
+
+    ENFORCED EXP RULE: the signature + hash bindings are the authority for dataset
+    build/verification at any time; `exp` (valid ISO-8601 UTC) bounds only the
+    review-acceptance window, enforced by approval_review_window_open(record, now).
+    """
+    try:
+        record = json.loads(record_bytes.decode("utf-8"))
+    except Exception as exc:
+        raise ValueError(f"owner approval record unreadable: {exc}") from exc
+    if not isinstance(record, dict):
+        raise ValueError("owner approval record must be a JSON object")
+    if record.get("kind") != "owner-approval-curated-refusals":
+        raise ValueError(f"unexpected owner approval kind: {record.get('kind')!r}")
+    payload = {k: v for k, v in record.items() if k != "sig"}
+    if not _verify_with_head_key(canonical_record_bytes(payload), record.get("sig"), root=root):
+        raise ValueError("owner approval signature invalid")
+    art_sha = hashlib.sha256(artifact_bytes).hexdigest()
+    prov_sha = hashlib.sha256(provenance_bytes).hexdigest()
+    if str(record.get("artifact_sha256") or "").lower() != art_sha:
+        raise ValueError("owner approval artifact_sha256 does not match the artifact bytes")
+    if str(contract_artifact_sha256 or "").lower() != art_sha:
+        raise ValueError("owner approval artifact_sha256 does not match the contract pin")
+    try:
+        prov = json.loads(provenance_bytes.decode("utf-8"))
+    except Exception as exc:
+        raise ValueError(f"curated refusal provenance unreadable: {exc}") from exc
+    if not isinstance(prov, dict) or str(prov.get("artifact_sha256") or "").lower() != art_sha:
+        raise ValueError("curated refusal provenance artifact_sha256 does not match the artifact")
+    if str(record.get("provenance_sha256") or "").lower() != prov_sha:
+        raise ValueError("owner approval provenance_sha256 does not match the provenance bytes")
+    _parse_utc_timestamp(record.get("exp"))
+    return record
+
+
+def approval_review_window_open(record: dict, now=None) -> bool:
+    """ENFORCED exp rule: True while now <= exp; exp bounds only the review-acceptance window."""
+    exp = _parse_utc_timestamp(record.get("exp"))
+    if now is None:
+        now = datetime.datetime.now(datetime.timezone.utc)
+    elif isinstance(now, str):
+        now = _parse_utc_timestamp(now, field="now")
+    return now <= exp
 
 
 def load_private_key(path=None):

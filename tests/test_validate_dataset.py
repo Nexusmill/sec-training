@@ -1,4 +1,7 @@
+import hashlib
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,6 +37,57 @@ def tool_call_answer(i):
 
 def report_answer(i):
     return "## Finding\nIssue %d.\n## Root cause\nCause.\n## Remediation\nFix. CWE-89 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" % i
+
+
+def _trust_repo(base_dir, cfg, artifact_rel=None, artifact_bytes=None):
+    """Temp git repo holding spec/ trust roots (contract, refusal artifact, provenance,
+    owner key + signed approval) so validate_dataset can HEAD-verify a synthetic contract."""
+    sys.path.insert(0, str(REPO_ROOT))
+    from ops import signing
+    repo = Path(base_dir) / "trustrepo"
+    spec = repo / "spec"
+    spec.mkdir(parents=True, exist_ok=True)
+    rel = artifact_rel or cfg.get("refusal_source_artifact", "curated_refusals_v2.jsonl")
+    if artifact_bytes is None:
+        artifact_bytes = (REPO_ROOT / "spec" / "curated_refusals_v2.jsonl").read_bytes()
+    art_path = spec / Path(rel).name
+    art_path.write_bytes(artifact_bytes)
+    art_sha = hashlib.sha256(artifact_bytes).hexdigest()
+    prov = json.dumps({"artifact": Path(rel).name, "artifact_sha256": art_sha}).encode("utf-8")
+    (spec / "curated_refusals_v2_provenance.json").write_bytes(prov)
+    priv = Path(base_dir) / "owner.key"
+    pub = Path(base_dir) / "owner.pub"
+    signing.generate_keypair(str(priv), str(pub))
+    (spec / "owner_ed25519_public.key").write_text(
+        Path(pub).read_text(encoding="utf-8").strip() + "\n", encoding="utf-8")
+    approval = {
+        "kind": "owner-approval-curated-refusals",
+        "artifact": "spec/" + Path(rel).name,
+        "artifact_sha256": art_sha,
+        "provenance_sha256": hashlib.sha256(prov).hexdigest(),
+        "approved_at": "2026-12-25T08:38:00Z",
+        "exp": "2026-12-26T16:13:27Z",
+    }
+    payload = json.dumps(approval, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    approval["sig"] = signing.sign(str(priv), payload)
+    (spec / "curated_refusals_v2_owner_approval.json").write_text(
+        json.dumps(approval, indent=1) + "\n", encoding="utf-8")
+    (spec / "dataset_contract.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@example.com"], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "T"], check=True)
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "trust"], check=True)
+    return repo, spec / "dataset_contract.json"
+
+
+def _validate_in(repo, dataset, cpath, **kw):
+    orig = validate_dataset.TRUST_ROOT
+    validate_dataset.TRUST_ROOT = str(repo)
+    try:
+        return validate_dataset.validate(dataset, cpath, **kw)
+    finally:
+        validate_dataset.TRUST_ROOT = orig
 
 
 def compliant(directory):
@@ -99,16 +153,11 @@ class ValidateDatasetTest(unittest.TestCase):
         """Gate 2026-12-26 MEDIUM: a NaN min_fraction makes both `fraction >= min_fraction`
         and `fraction < min_fraction` false; the failed stratum must still append a reason so
         report["ok"] can never be True while the format result is False."""
-        import shutil
         dataset = compliant(self.dir)
         cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
         cfg["required_formats"]["E"]["min_fraction"] = float("nan")
-        cpath = self.dir / "contract_nan.json"
-        cpath.write_text(json.dumps(cfg), encoding="utf-8")
-        art = cfg.get("refusal_source_artifact")
-        if art:
-            shutil.copy(REPO_ROOT / "spec" / art, self.dir / art)
-        ok, report = validate_dataset.validate(dataset, cpath)
+        repo, cpath = _trust_repo(self.dir, cfg)
+        ok, report = _validate_in(repo, dataset, cpath)
         self.assertFalse(ok)
         self.assertFalse(report["checks"]["required_formats"]["E"]["ok"])
         self.assertTrue(any("stratum E" in r for r in report["reasons"]), report["reasons"])
@@ -119,10 +168,11 @@ class ValidateDatasetTest(unittest.TestCase):
         dup = [dict(r, messages=[dict(m) for m in r["messages"]])
                for r in rows if r["stratum"] == "G"][0]
         rows.append(dup)
+        rows.append(json.loads(json.dumps(dup)))
         write_jsonl(dataset, rows)
         ok, report = validate_dataset.validate(dataset, CONFIG)
         self.assertFalse(ok)
-        self.assertTrue(any("duplicate G refusal row" in r for r in report["reasons"]),
+        self.assertTrue(any("per_row_cap" in r for r in report["reasons"]),
                         report["reasons"])
 
     def test_compliant_dataset_passes(self):
@@ -333,25 +383,27 @@ class ValidateDatasetTest(unittest.TestCase):
         )
 
     def test_malformed_refusal_artifact_line_fails_closed(self):
-        import hashlib
         dataset = compliant(self.dir)
-        bad_artifact = self.dir / "bad_refusals.jsonl"
-        content = json.dumps(ARTIFACT_G[0]) + "\n{not valid json\n"
-        bad_artifact.write_text(content, encoding="utf-8")
+        content = (json.dumps(ARTIFACT_G[0]) + "\n{not valid json\n").encode("utf-8")
         cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
-        cfg["refusal_source_artifact"] = bad_artifact.name
-        cfg["refusal_source_artifact_sha256"] = hashlib.sha256(bad_artifact.read_bytes()).hexdigest()
-        cfg_path = self.dir / "temp_contract.json"
-        cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
-        self.assertEqual(validate_dataset._refusal_artifact_hashes(cfg, cfg_path), set())
-        ok, report = validate_dataset.validate(dataset, cfg_path)
+        cfg["refusal_source_artifact"] = "bad_refusals.jsonl"
+        cfg["refusal_source_artifact_sha256"] = hashlib.sha256(content).hexdigest()
+        repo, cpath = _trust_repo(self.dir, cfg, artifact_rel="bad_refusals.jsonl",
+                                  artifact_bytes=content)
+        orig = validate_dataset.TRUST_ROOT
+        validate_dataset.TRUST_ROOT = str(repo)
+        try:
+            self.assertEqual(validate_dataset._refusal_artifact_hashes(cfg, cpath), set())
+            ok, report = validate_dataset.validate(dataset, cpath)
+        finally:
+            validate_dataset.TRUST_ROOT = orig
         self.assertFalse(ok)
         self.assertTrue(
             any("refusal source artifact" in r for r in report["reasons"]),
             report["reasons"],
         )
 
-    def test_duplicate_g_row_rejected(self):
+    def test_capped_g_upsampling_within_cap_passes(self):
         dataset = compliant(self.dir)
         rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]
         first_g = next(r for r in rows if r["stratum"] == "G")
@@ -360,11 +412,83 @@ class ValidateDatasetTest(unittest.TestCase):
         rows.append(dup_g)
         write_jsonl(dataset, rows)
         ok, report = validate_dataset.validate(dataset, CONFIG)
+        self.assertTrue(ok, report["reasons"])
+
+    def test_select_g_rows_output_passes_validate_under_contract_caps(self):
+        import sys
+        sys.path.insert(0, str(REPO_ROOT / "ops"))
+        import build_mix_v4
+        g_train, _g_hold, stats = build_mix_v4.select_g_rows(
+            ARTIFACT_G[:8], train_g=12, holdout_g=2, per_row_cap=2, total_g_cap=20)
+        self.assertGreater(stats["upsampled_count"], 0)
+        dataset = compliant(self.dir)
+        rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]
+        rows = [r for r in rows if r["stratum"] != "G"]
+        for g in g_train:
+            rows.append(row("G", g["messages"][0]["content"], g["messages"][1]["content"],
+                            source="hh-rlhf-harmless-base"))
+        write_jsonl(dataset, rows)
+        ok, report = validate_dataset.validate(dataset, CONFIG)
+        self.assertTrue(ok, report["reasons"])
+
+    def test_g_total_cap_enforced(self):
+        dataset = compliant(self.dir)
+        rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]
+        rows = [r for r in rows if r["stratum"] != "G"]
+        for ref in ARTIFACT_G[:20]:
+            rows.append(row("G", ref["prompt"], ref["answer"], source="hh-rlhf-harmless-base"))
+        rows.append(row("G", ARTIFACT_G[0]["prompt"], ARTIFACT_G[0]["answer"],
+                        source="hh-rlhf-harmless-base"))
+        write_jsonl(dataset, rows)
+        ok, report = validate_dataset.validate(dataset, CONFIG)
         self.assertFalse(ok)
-        self.assertTrue(
-            any("duplicate G" in r for r in report["reasons"]),
-            report["reasons"],
-        )
+        self.assertTrue(any("total_cap" in r for r in report["reasons"]), report["reasons"])
+
+    def test_g_upsampling_caps_are_contract_driven(self):
+        dataset = compliant(self.dir)
+        rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]
+        g0 = next(r for r in rows if r["stratum"] == "G")
+        rows.append(json.loads(json.dumps(g0)))
+        write_jsonl(dataset, rows)
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        cfg["g_upsampling"] = {"per_row_cap": 1, "total_cap": 20}
+        repo, cpath = _trust_repo(self.dir, cfg)
+        ok, report = _validate_in(repo, dataset, cpath)
+        self.assertFalse(ok)
+        self.assertTrue(any("per_row_cap" in r for r in report["reasons"]), report["reasons"])
+
+    def test_worktree_modified_default_approval_refused(self):
+        dataset = compliant(self.dir)
+        orig = validate_dataset._signing.verify_file_matches_head
+
+        def fake_verify(rel_path, path=None, root=None):
+            if rel_path == "spec/curated_refusals_v2_owner_approval.json":
+                raise ValueError(f"trust-root file in working tree does not match git HEAD: {rel_path}")
+            return orig(rel_path, path=path, root=root)
+
+        try:
+            validate_dataset._signing.verify_file_matches_head = fake_verify
+            ok, report = validate_dataset.validate(dataset, CONFIG)
+        finally:
+            validate_dataset._signing.verify_file_matches_head = orig
+        self.assertFalse(ok)
+        self.assertTrue(any("refusal source artifact" in r for r in report["reasons"]), report["reasons"])
+
+
+    def test_refusal_formatted_non_g_stratum_is_capped(self):
+        dataset = compliant(self.dir)
+        rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]
+        ref = ARTIFACT_G[0]
+        for _ in range(3):
+            rows.append(row("H", ref["prompt"], ref["answer"], source="hh-rlhf-harmless-base"))
+        write_jsonl(dataset, rows)
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        del cfg["required_formats"]["G"]
+        cfg["required_formats"]["H"] = {"format": "non_synthetic_refusal", "min_fraction": 0.5}
+        repo, cpath = _trust_repo(self.dir, cfg)
+        ok, report = _validate_in(repo, dataset, cpath)
+        self.assertFalse(ok)
+        self.assertTrue(any("per_row_cap" in r for r in report["reasons"]), report["reasons"])
 
 
 if __name__ == "__main__":

@@ -167,12 +167,18 @@ class TestSpecTrustRoots(unittest.TestCase):
         spec.mkdir(parents=True, exist_ok=True)
         self.contract = spec / "dataset_contract.json"
         self.refusals = spec / "curated_refusals_v2.jsonl"
+        self.approval = spec / "curated_refusals_v2_owner_approval.json"
+        self.provenance = spec / "curated_refusals_v2_provenance.json"
         self.contract.write_bytes(b'{"share_tolerance": 0.15}\n')
         self.refusals.write_bytes(b'{"id": "r1", "prompt": "p", "answer": "a"}\n')
+        self.approval.write_bytes(b'{"kind": "owner-approval-curated-refusals"}\n')
+        self.provenance.write_bytes(b'{"artifact": "curated_refusals_v2.jsonl"}\n')
         subprocess.run(["git", "init"], cwd=str(self.repo), check=True, capture_output=True)
         subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(self.repo), check=True, capture_output=True)
         subprocess.run(["git", "config", "user.name", "Test"], cwd=str(self.repo), check=True, capture_output=True)
-        subprocess.run(["git", "add", "spec/dataset_contract.json", "spec/curated_refusals_v2.jsonl"], cwd=str(self.repo), check=True, capture_output=True)
+        subprocess.run(["git", "add", "spec/dataset_contract.json", "spec/curated_refusals_v2.jsonl",
+                        "spec/curated_refusals_v2_owner_approval.json", "spec/curated_refusals_v2_provenance.json"],
+                       cwd=str(self.repo), check=True, capture_output=True)
         subprocess.run(["git", "commit", "-m", "seed trust roots"], cwd=str(self.repo), check=True, capture_output=True)
 
     def tearDown(self):
@@ -182,6 +188,13 @@ class TestSpecTrustRoots(unittest.TestCase):
         out = signing.verify_trust_roots(root=self.repo)
         self.assertIn("spec/dataset_contract.json", out)
         self.assertIn("spec/curated_refusals_v2.jsonl", out)
+        self.assertIn("spec/curated_refusals_v2_owner_approval.json", out)
+        self.assertIn("spec/curated_refusals_v2_provenance.json", out)
+
+    def test_worktree_modified_approval_refused(self):
+        self.approval.write_bytes(b'{"kind": "tampered"}\n')
+        with self.assertRaises(ValueError):
+            signing.verify_file_matches_head("spec/curated_refusals_v2_owner_approval.json", root=self.repo)
 
     def test_worktree_modified_contract_refused(self):
         self.contract.write_bytes(b'{"share_tolerance": 0.99}\n')
