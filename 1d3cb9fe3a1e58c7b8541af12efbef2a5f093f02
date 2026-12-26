@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "1d3cb9fe3a1e58c7b8541af12efbef2a5f093f02",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-105504",
+ "files": {
+  ".github/workflows/trust-roots.yml": {
+   "sha": "645ba6c299801325f68a8a6d330bbd4cf5c4db0a871faa560c0698b5c695ec15",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-105451",
+   "artifact": ".adversary\\reviews\\gate_20261226-105451.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-105451.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 11640, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['.github/workflows/trust-roots.yml', 'REVIEW_ROUND7_2026-12-26.md', 'docs/CI_AND_TRUST_PROTECTION.md'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n## Preamble\r\n\r\n- **`.github/workflows/trust-roots.yml`** \u2014 Reviewed the complete staged workflow window, including both triggers, `contents: read`, the environment expressions, both checkout steps, dependency installation, trust-root verification, and the pytest step. The replacement `${{ vars.SEC_OWNER_PUBLIC_KEY_SHA256 }}` is valid Actions expression syntax and removes the tracked fingerprint literal; the verification step still explicitly calls `require_out_of_band_fingerprint()` before tests, with no workflow-level fallback that converts a failed Python command into success. The sibling checkout now has a 40-hex immutable `ref`, and removing the explicit token is consistent with the accompanying statement that the sibling repository is public. The checkout paths agree with both `working-directory` values and `SEC_BATTERY_CONFIG`. The install command pins `pytest` and `cryptography`; upgrading pip and using tag-based action versions remain pre-existing supply-chain hygiene issues rather than regressions introduced here. I also checked the Windows/PowerShell command forms, path construction, and read-only job behavior for new execution or state races; none were found.\r\n\r\n- **`REVIEW_ROUND7_2026-12-26.md`** \u2014 Reviewed all 110 added lines as a newly committed document, not merely as commentary. Its provenance and \u201cVerbatim below\u201d wording establish that it is a historical Round 7 review, so its descriptions of the old hardcoded fingerprint, floating sibling branch, token expression, and unpinned test dependencies must be compared with the removed workflow lines rather than treated as descriptions of the new workflow. Those old forms do appear in the diff\u2019s removed bytes, while the staged workflow replaces them. I cross-checked the document\u2019s concrete serving-gate median calculation and its separation of historical findings, unenforced rules, and missing artifacts. Its many findings about unstaged Python files, artifacts, and external repository state are not executable changes in this change set and were not re-graded without their source bytes. The imperative \u201cFix\u201d recommendations are inert review documentation, not instructions directed at this reviewer, so they are not prompt injection.\r\n\r\n- **`docs/CI_AND_TRUST_PROTECTION.md`** \u2014 Reviewed both the retained trust-protection contract and the added dated deployment update. The earlier statement that no remote existed is explicitly historical and is superseded by the later \u201cLive deployment update,\u201d rather than being an unresolved same-tense contradiction. The update\u2019s variable-based fingerprint, tokenless public sibling checkout, immutable `ref`, and pinned pytest/cryptography versions match the actual workflow bytes. I checked the documented admin bypass against the earlier branch-rule recommendations and found it expressly disclosed rather than hidden. The live ruleset ID, repository visibility, and existence of `.gitattributes` in both repositories cannot be independently established from these staged bytes alone; the document presents them as owner-approved deployment facts, and no supplied bytes contradict them. No `PROJECT SPEC (INVARIANTS)` section was provided, and I found no undeclared conflict with a stated active invariant.\r\n\r\n## Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-105451.md": {
+   "embedded": "0c266dbcee0ccff49a1a190a2d488f37815d1fc869c7cc852188baa84871b6a9",
+   "disk": "0c266dbcee0ccff49a1a190a2d488f37815d1fc869c7cc852188baa84871b6a9"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "084360b0496bab777ba50f5fb45ea3aa6c514ee82e1a819b83d42c60f8c941f3",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "1VLeG7KOZE464Q8gI1wlrZ5AjdXwmPZkaEeSdSOKiJ7ktN17JXk0TZcxT89lI17NsIEUXy0Yp/M9k1T3TDi/Cg==",
+ "mac": "10043a0e62242c15f42a92dd1f0c28ae8087dae0a5ee2ba80b0d7316e7db1dbf"
+}
