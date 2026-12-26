@@ -91,3 +91,23 @@ def test_atomic_write_leaves_no_temp_files(tmp_path):
     E._atomic_write_bytes(target, b"two")
     assert target.read_bytes() == b"two"
     assert [p.name for p in tmp_path.iterdir()] == ["out.json"]
+
+def test_rebuilt_dataset_contract_report_and_shares_pass():
+    rep = json.loads((REPO / "artifacts" / "dataset_contract_report.json").read_text(encoding="utf-8"))
+    assert rep["ok"] is True and rep["reasons"] == []
+    sh = rep["checks"]["shares"]["shares"]
+    assert abs(sh["E"] - 0.20) <= 0.05
+    bc = rep["checks"]["shares"]["b_c_share"]
+    assert abs(bc - 0.45) <= 0.05
+
+
+def test_curated_redecontamination_bound_to_current_pools():
+    red = json.loads((REPO / "artifacts" / "refusal_curated_v2_decontamination.json").read_text(encoding="utf-8"))
+    sb = REPO.parent / "sec-battery"
+    dev_sha = hashlib.sha256((sb / "pools" / "dev" / "items.json").read_bytes()).hexdigest()
+    test_sha = hashlib.sha256((sb / "pools" / "test" / "items.json").read_bytes()).hexdigest()
+    contract = json.loads((REPO / "spec" / "dataset_contract.json").read_text(encoding="utf-8"))
+    assert red["ok"] is True and red["blocking_hits_total"] == 0
+    assert red["dev_pool_sha256"] == dev_sha
+    assert red["test_pool_sha256"] == test_sha == contract["test_pool_sha256"]
+

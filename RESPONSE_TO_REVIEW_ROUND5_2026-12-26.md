@@ -138,13 +138,14 @@ Fresh suites at HEAD (2026-12-26): `sec-training` 206 passed (exit 0), `sec-batt
 ## Missing artifacts - addressed in this package
 - Passing pytest output at HEAD: included (SECTION E).
 - Full `spec/dataset_contract.json`: included (SECTION F).
-- Diff of `_has_report_sections` in `ops/validate_dataset.py`: included in the full diff
-  (SECTION B).
+- `_has_report_sections` in `ops/validate_dataset.py`: landed BEFORE `3c00322` (commit history below),
+  so the `3c00322..HEAD` diff could not contain its hunk - its full current source and commit history
+  are supplied verbatim in `RESPONSE_TO_REVIEW_ROUND6_2026-12-26.md` (Section B).
 - Curated-refusal external provenance: `spec/curated_refusals_v2_provenance.json`,
   `spec/curated_refusals_v2_owner_approval.json`, `spec/curated_refusals_v2.jsonl` included
   (SECTION F).
 - 3 serving-gate rerun JSON reports: `artifacts/serving_gate_v1_r1.json`, `_r2.json`, `_r3.json`
-  are in the repo (listed, not dumped).
+  are dumped verbatim in `RESPONSE_TO_REVIEW_ROUND6_2026-12-26.md` (Section C).
 - Still OPEN: full `tools/gen_test_pool_tables.json` cluster audit (Tranche C), CI config.
 
 ## STATE / ARTIFACTS
@@ -154,3 +155,15 @@ Fresh suites at HEAD (2026-12-26): `sec-training` 206 passed (exit 0), `sec-batt
 - Fresh suites (2026-12-26): sec-training 206 passed (exit 0); sec-battery 150 passed (exit 0).
 - Work item `sec-training/round5-helium-remediation` (work repo `10e4824`): Tranche A recorded
   done; AC4, AC6, AC8 still open.
+
+## Erratum (2026-12-26) — commit-count reconciliation for `3c00322..HEAD`
+
+Earlier Section A listed 18 code/spec commits; the range `3c00322..HEAD` at the time contained 22
+commits (18 code/spec + 4 docs/chore omitted from the prose list without saying so: `0d73289`,
+`9bbdd07`, `466281b`, `789c9ab`). Status update: the previously deferred AC4 (Tranche B dataset_v4 rebuild), AC6 (Tranche C sec-battery
+pool), CI workflow + CODEOWNERS and remaining round-6 MEDIUM/LOW items listed above as open were
+subsequently remediated and landed after this document was first written — see
+`RESPONSE_TO_REVIEW_ROUND6_2026-12-26.md` and `artifacts/test_runs_2026-12-26.txt` for current truth.
+As of `51a3a0e`, `3c00322..HEAD` contains **27 commits**
+(21 code/tests/spec-json commits + 6 docs/spec-md/chore commits). The complete
+per-commit table with explicit classification is in `RESPONSE_TO_REVIEW_ROUND6_2026-12-26.md` (Section D).

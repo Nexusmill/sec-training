@@ -1,47 +1,45 @@
 {
   "dataset_path": "E:\\sec-training\\dataset_v4\\train_split.jsonl",
-  "sha256": "f43c18f32d1bf180b0b65e5c71edee7408759cc8c449144fa7e457e715ef0768",
-  "rows": 200,
+  "sha256": "2a6969ec295ba807d93667f62e1a9b394284ad7c19565df3052d4bb9535689b6",
+  "rows": 61,
   "strata": {
-    "A": 17,
-    "B": 67,
-    "C": 62,
-    "D": 23,
-    "E": 9,
-    "F": 10,
+    "A": 8,
+    "B": 10,
+    "C": 8,
+    "D": 6,
+    "E": 8,
+    "F": 8,
     "G": 10,
-    "H": 2
+    "H": 3
   },
   "sources": {
-    "attack-stix": 39,
-    "curated-refusal-v1": 10,
-    "nuclei-templates": 62,
-    "nvd-api": 21,
-    "synthetic-v2": 68
+    "hh-rlhf-harmless-base": 10,
+    "nuclei-templates": 8,
+    "nvd-api": 10,
+    "synthetic-v2": 33
   },
   "char_stats": {
-    "min": 74,
-    "median": 367.5,
-    "max": 832,
-    "total": 86587
+    "min": 66,
+    "median": 230,
+    "max": 728,
+    "total": 17921
   },
-  "row_manifest_count": 200,
-  "generator": "C:\\Users\\User\\source\\repos\\sec-training\\ops\\build_mix_v4.py",
+  "row_manifest_count": 61,
   "holdout": {
     "path": "E:\\sec-training\\dataset_v4\\holdout.jsonl",
-    "sha256": "145db922a056b1bae97db1bce3577b2e9a5ee4d00fb52125819d43bc92653174",
-    "rows": 22,
+    "sha256": "9f579c2dd369d6ebe8f2c272b76507e6b42e2e1ab3dccb6ae5d1d69ee1fc96f3",
+    "rows": 15,
     "strata": {
       "A": 2,
-      "B": 4,
-      "C": 4,
-      "D": 3,
-      "E": 3,
+      "B": 2,
+      "C": 2,
+      "D": 2,
+      "E": 2,
       "F": 2,
       "G": 2,
-      "H": 2
+      "H": 1
     }
   },
-  "row_manifest_path": "manifests\\dataset_v4.json.rows.jsonl",
-  "row_manifest_sha256": "0fb30271d5b1ad0be850ad92890b4e19d3a6bc4913ef6b447bf82465f568dbb4"
+  "row_manifest_path": "C:\\Users\\User\\source\\repos\\sec-training\\manifests\\dataset_v4.json.rows.jsonl",
+  "row_manifest_sha256": "6bb3a1512193da956e0d9eb073b15713e7abce5d3c1b65e6709bbfa08c673b90"
 }
