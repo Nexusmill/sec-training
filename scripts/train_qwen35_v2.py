@@ -147,6 +147,12 @@ def main(argv=None):
         args.patience = int(hp.get("patience", 2))
         args.min_lr_ratio = float(hp.get("min_lr_ratio", 0.1))
         args.max_steps = int(hp.get("max_steps", 0))
+        args.curriculum = hp.get("curriculum", "random")
+        args.curriculum_buckets = int(hp.get("curriculum_buckets", 4))
+        args.kg_hub_count = int(hp.get("kg_hub_count", 50))
+        args.kg_align_weight = float(hp.get("kg_align_weight", 0.0))
+        args.kg_manifest = hp.get("kg_manifest")
+        args.kg_manifest_sha256 = hp.get("kg_manifest_sha256")
         lora_r = int(hp.get("lora_r", 16))
         lora_alpha = int(hp.get("lora_alpha", 32))
         lora_dropout = float(hp.get("lora_dropout", 0.05))
@@ -175,6 +181,25 @@ def main(argv=None):
         print(line, flush=True)
 
     log("PRETRAIN GATE ALLOW tuple=%s" % tuple_hash)
+    # Resolve and verify ALL KG artifacts BEFORE registry.record and BEFORE model load (fail fast:
+    # a bad manifest/source/embedding config must not write a PENDING entry or load the base model).
+    train_bytes = open(args.train, "rb").read()
+    if hashlib.sha256(train_bytes).hexdigest() != gate_report["checks"]["dataset_sha"]:
+        print("TRAIN FILE CHANGED AFTER GATE HASH (refusing before registry/model)", flush=True)
+        return 1
+    train_rows = [json.loads(l) for l in train_bytes.decode("utf-8").splitlines() if l.strip()]
+    use_kg = (args.curriculum == "kg" or args.kg_align_weight > 0)
+    kg_man, emb_arr, kg_anchors, kg_scores = None, None, None, None
+    if use_kg:
+        try:
+            import kg_curriculum as kgc
+            kg_man, emb_arr = kgc.verify_and_load_embeddings(str(args.kg_manifest), str(args.kg_manifest_sha256))
+            kg_anchors, kg_scores = kgc.row_anchors_and_scores(
+                train_rows, kg_man["nodes"], emb_arr, kg_man["node_names"],
+                hub_count=args.kg_hub_count, node_degrees=kg_man.get("node_degrees"))
+        except Exception as exc:
+            print("KG ARTIFACT CONFIG ERROR (pre-registry, pre-model-load): %r" % (exc,), flush=True)
+            return 2
     # record a PENDING registry entry on start
     try:
         registry.record({
@@ -202,7 +227,6 @@ def main(argv=None):
 
     torch.manual_seed(args.seed)
     random.seed(args.seed)
-    train_rows = [json.loads(l) for l in open(args.train, encoding="utf-8") if l.strip()]
     hold_rows = [json.loads(l) for l in open(args.holdout, encoding="utf-8") if l.strip()]
     if not train_rows or not hold_rows:
         log("train and holdout splits must both be non-empty")
@@ -224,6 +248,21 @@ def main(argv=None):
 
     examples = build_examples(tok, train_rows, args.maxlen)
     eval_examples = build_examples(tok, hold_rows, args.maxlen)
+    use_kg = (args.curriculum == "kg" or args.kg_align_weight > 0)
+    if len(examples) != len(train_rows) or (use_kg and (len(kg_scores) != len(train_rows)
+                                                        or len(kg_anchors) != len(train_rows))):
+        log("KG INDEX CONTRACT ERROR: examples/train_rows/scores/anchors lengths differ "
+            "(%d, %d, %s, %s)" % (len(examples), len(train_rows),
+                                  len(kg_scores) if kg_scores is not None else -1,
+                                  len(kg_anchors) if kg_anchors is not None else -1))
+        return 1
+    row_target_vecs = None
+    if use_kg and args.kg_align_weight > 0:
+        import kg_curriculum as kgc
+        row_target_vecs = kgc.target_vectors_for_rows(
+            kg_anchors, kg_man["nodes"], kg_man["node_names"],
+            lambda s: tok.encode(s, add_special_tokens=False),
+            model.get_input_embeddings().weight.detach())
     import math
     steps_per_epoch = math.ceil(len(examples) / args.batch)
     total_steps = steps_per_epoch * args.epochs
@@ -246,20 +285,43 @@ def main(argv=None):
     tracker = train_helpers.EarlyStopTracker(args.patience)
     stopped_early = False
     cur_lr = args.lr
+    epoch0_order = None
+    kg_loss_sum = 0.0
+    kg_loss_steps = 0
     for ep in range(args.epochs):
-        order = list(range(len(examples)))
-        rng.shuffle(order)
+        if args.curriculum == "kg":
+            order = kgc.order_from_scores(kg_scores, ep, args.seed, args.curriculum_buckets)
+        else:
+            order = list(range(len(examples)))
+            rng.shuffle(order)
+        if ep == 0:
+            epoch0_order = list(order)
         for i in range(0, len(order), args.batch):
             if step >= total_steps:
                 break
             cur_lr = train_helpers.lr_for_step(args.lr, step, total_steps, args.min_lr_ratio)
             for g in opt.param_groups:
                 g["lr"] = cur_lr
-            batch = [examples[j] for j in order[i:i + args.batch]]
+            bidx = order[i:i + args.batch]
+            batch = [examples[j] for j in bidx]
             ids, lab, att = collate(batch, tok.pad_token_id)
-            out = model(input_ids=ids, attention_mask=att, labels=lab)
-            out.loss.backward()
-            losses.append(float(out.loss))
+            if args.kg_align_weight > 0:
+                out = model(input_ids=ids, attention_mask=att, labels=lab, output_hidden_states=True)
+                if not out.hidden_states:
+                    log("KG ALIGN ERROR: hidden_states unavailable with current model settings")
+                    return 1
+                w_t = torch.ones(len(bidx), dtype=torch.float32)
+                l_kg = kgc.kg_alignment_loss(out.hidden_states[-1], lab, row_target_vecs[bidx], w_t)
+                ce_val = float(out.loss.detach())
+                kg_loss_sum += float(l_kg.detach())
+                kg_loss_steps += 1
+                total_loss = out.loss + args.kg_align_weight * l_kg
+                total_loss.backward()
+            else:
+                out = model(input_ids=ids, attention_mask=att, labels=lab)
+                out.loss.backward()
+                ce_val = float(out.loss)
+            losses.append(ce_val)
             torch.nn.utils.clip_grad_norm_(params, clip_grad)
             opt.step()
             opt.zero_grad()
@@ -311,8 +373,12 @@ def main(argv=None):
         "mean_train_loss": sum(losses) / len(losses) if losses else None,
         "eval_history": eval_history, "best_eval_loss": best_eval,
         "stopped_early": stopped_early, "elapsed_s": round(time.time() - t0, 1),
+        "curriculum": args.curriculum,
+        "mean_kg_align_loss": (kg_loss_sum / kg_loss_steps) if kg_loss_steps else 0.0,
+        "kg_manifest_sha256": args.kg_manifest_sha256 if use_kg else None,
+        "curriculum_epoch0_order": epoch0_order,
         "tuple_hash": tuple_hash,
-        "dataset_sha256": file_sha256(args.train),
+        "dataset_sha256": hashlib.sha256(train_bytes).hexdigest(),
         "holdout_sha256": file_sha256(args.holdout),
         "script_sha256": file_sha256(pathlib.Path(__file__).resolve()),
         "template_mask_report_sha256": (file_sha256(args.template_mask_report)

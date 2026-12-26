@@ -201,6 +201,24 @@ def validate_hyperparams(hp):
         raise ValueError(f"hyperparam min_lr_ratio must be in [0, 1], got {hp['min_lr_ratio']!r}")
     if "lora_dropout" in hp and not (0 <= float(hp["lora_dropout"]) <= 1):
         raise ValueError(f"hyperparam lora_dropout must be in [0, 1], got {hp['lora_dropout']!r}")
+    curriculum = hp.get("curriculum", "random")
+    if curriculum not in ("random", "kg"):
+        raise ValueError(f"hyperparam curriculum must be 'random' or 'kg', got {curriculum!r}")
+    if "curriculum_buckets" in hp:
+        _positive_int(hp["curriculum_buckets"], "curriculum_buckets", 1)
+    if "kg_hub_count" in hp:
+        _positive_int(hp["kg_hub_count"], "kg_hub_count", 1)
+    kg_align_weight = _finite_number(hp["kg_align_weight"], "kg_align_weight") if "kg_align_weight" in hp else 0.0
+    if kg_align_weight < 0:
+        raise ValueError(f"hyperparam kg_align_weight must be >= 0, got {kg_align_weight!r}")
+    if curriculum == "kg" or kg_align_weight > 0:
+        mpath = hp.get("kg_manifest")
+        msha = hp.get("kg_manifest_sha256")
+        if not isinstance(mpath, str) or not mpath.strip():
+            raise ValueError("hyperparam kg_manifest (non-empty path string) is required for KG curriculum/alignment")
+        if (not isinstance(msha, str) or len(msha) != 64
+                or any(c not in "0123456789abcdef" for c in msha)):
+            raise ValueError("hyperparam kg_manifest_sha256 must be 64 lowercase hex chars for KG curriculum/alignment")
     return hp
 
 
