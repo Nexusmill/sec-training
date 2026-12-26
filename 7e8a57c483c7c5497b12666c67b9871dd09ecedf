@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "7e8a57c483c7c5497b12666c67b9871dd09ecedf",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-100822",
+ "files": {
+  "docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt": {
+   "sha": "811531658eec73b27897be9bab3e2fbacec63f2d375dda83765d5f1bebf51238",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100817",
+   "artifact": ".adversary\\reviews\\gate_20261226-100817.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-100817.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 425, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed the sole staged file, `docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt`, as a status-documentation update rather than executable code. I traced the modified header comment, the status summary under `## Acceptance criteria`, and the `AC4` and `AC6` checklist entries, then compared them against the unchanged surrounding lines in the supplied scoped window. Specifically, I checked whether marking AC4 and AC6 landed or checked conflicts with the explicit Tranche A scope boundary, the deferral paragraph, the AC8 submission status, or the instruction not to relaunch Tranche A. Those statements remain distinguishable: Tranche A is closed, while AC4 (Tranche B) and AC6 (Tranche C) are separately identified as landed on 2026-12-26 with commit identifiers. I also checked the checkbox changes against the criterion text and found no newly introduced claim that AC4 or AC6 satisfies AC8\u2019s fresh-test-run requirement; AC8 itself remains unchecked in the checklist. The pre-existing tension between the prose saying `AC8 DONE` and the unchecked AC8 box is outside the changed lines and is not introduced or worsened by this diff. The PBI hash and timestamp changes are metadata updates for which the supplied bytes provide no contrary evidence, and the unchanged specification hash and scope statements do not contradict the staged edits. I found no executable callers, arithmetic, interval logic, concurrency behavior, validation boundary, security sink, or project-spec invariant section applicable to this document-only change.\r\n\r\n## Findings\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-100817.md": {
+   "embedded": "7de752cf2a062e842fb71f5bdb3453046719ba20977dac78ab30b0a19e17baf6",
+   "disk": "7de752cf2a062e842fb71f5bdb3453046719ba20977dac78ab30b0a19e17baf6"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "4fd8e4ae2c2f53db7670a4363a1a1702807957a658f2157ec1597d69acca6e1e",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "Ik/fRUE8CwYbXWmtyO4Vz2EQK+jkXEhcZFayvyW1GTbHhmHohele7a5vhVEHlApK2or4T1PpIq9rWwH8mwNjDQ==",
+ "mac": "084360b0496bab777ba50f5fb45ea3aa6c514ee82e1a819b83d42c60f8c941f3"
+}
