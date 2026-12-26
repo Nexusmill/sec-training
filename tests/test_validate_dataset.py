@@ -7,7 +7,7 @@ from ops import validate_dataset
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG = REPO_ROOT / "spec" / "dataset_contract.json"
-ARTIFACT_G = [json.loads(l) for l in (REPO_ROOT / "spec" / "curated_refusals_v1.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+ARTIFACT_G = [json.loads(l) for l in (REPO_ROOT / "spec" / "curated_refusals_v2.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
 def row(stratum, user, assistant, source="curated"):
@@ -49,7 +49,7 @@ def compliant(directory):
     rows.append(row("F", "Write a report one.", report_answer(1)))
     rows.append(row("F", "Write a report two.", report_answer(2)))
     for ref in ARTIFACT_G[:2]:
-        rows.append(row("G", ref["prompt"], ref["answer"], source="curated-refusal-v1"))
+        rows.append(row("G", ref["prompt"], ref["answer"], source="hh-rlhf-harmless-base"))
     dataset = write_jsonl(directory / "train.jsonl", rows)
     hold = []
     for stratum in ("A", "B", "C", "D", "E"):
@@ -94,6 +94,18 @@ class ValidateDatasetTest(unittest.TestCase):
         ok, report = validate_dataset.validate(dataset, CONFIG)
         self.assertFalse(ok)
         self.assertTrue(any("non_synthetic_refusal" in r for r in report["reasons"]), report["reasons"])
+
+    def test_duplicate_g_refusal_row_fails(self):
+        dataset = compliant(self.dir)
+        rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]
+        dup = [dict(r, messages=[dict(m) for m in r["messages"]])
+               for r in rows if r["stratum"] == "G"][0]
+        rows.append(dup)
+        write_jsonl(dataset, rows)
+        ok, report = validate_dataset.validate(dataset, CONFIG)
+        self.assertFalse(ok)
+        self.assertTrue(any("duplicate G refusal row" in r for r in report["reasons"]),
+                        report["reasons"])
 
     def test_compliant_dataset_passes(self):
         ok, report = validate_dataset.validate(compliant(self.dir), CONFIG)
@@ -263,6 +275,78 @@ class ValidateDatasetTest(unittest.TestCase):
         ok, report = validate_dataset.validate(dataset, CONFIG, battery_config=str(bad))
         self.assertFalse(ok)
         self.assertTrue(any("no primary_weights" in r for r in report["reasons"]), report["reasons"])
+
+    def test_worktree_modified_default_contract_refused(self):
+        dataset = compliant(self.dir)
+        orig = validate_dataset._signing.verify_file_matches_head
+
+        def fake_verify(rel_path, path=None, root=None):
+            raise ValueError(f"trust-root file in working tree does not match git HEAD: {rel_path}")
+
+        try:
+            validate_dataset._signing.verify_file_matches_head = fake_verify
+            ok, report = validate_dataset.validate(dataset, CONFIG)
+        finally:
+            validate_dataset._signing.verify_file_matches_head = orig
+        self.assertFalse(ok)
+        self.assertTrue(
+            any("dataset contract trust-root check failed" in r for r in report["reasons"]),
+            report["reasons"],
+        )
+
+    def test_worktree_modified_default_refusals_refused(self):
+        dataset = compliant(self.dir)
+        orig = validate_dataset._signing.verify_file_matches_head
+
+        def fake_verify(rel_path, path=None, root=None):
+            if rel_path == "spec/curated_refusals_v2.jsonl":
+                raise ValueError(f"trust-root file in working tree does not match git HEAD: {rel_path}")
+            return orig(rel_path, path=path, root=root)
+
+        try:
+            validate_dataset._signing.verify_file_matches_head = fake_verify
+            ok, report = validate_dataset.validate(dataset, CONFIG)
+        finally:
+            validate_dataset._signing.verify_file_matches_head = orig
+        self.assertFalse(ok)
+        self.assertTrue(
+            any("refusal source artifact" in r for r in report["reasons"]),
+            report["reasons"],
+        )
+
+    def test_malformed_refusal_artifact_line_fails_closed(self):
+        import hashlib
+        dataset = compliant(self.dir)
+        bad_artifact = self.dir / "bad_refusals.jsonl"
+        content = json.dumps(ARTIFACT_G[0]) + "\n{not valid json\n"
+        bad_artifact.write_text(content, encoding="utf-8")
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        cfg["refusal_source_artifact"] = bad_artifact.name
+        cfg["refusal_source_artifact_sha256"] = hashlib.sha256(bad_artifact.read_bytes()).hexdigest()
+        cfg_path = self.dir / "temp_contract.json"
+        cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+        self.assertEqual(validate_dataset._refusal_artifact_hashes(cfg, cfg_path), set())
+        ok, report = validate_dataset.validate(dataset, cfg_path)
+        self.assertFalse(ok)
+        self.assertTrue(
+            any("refusal source artifact" in r for r in report["reasons"]),
+            report["reasons"],
+        )
+
+    def test_duplicate_g_row_rejected(self):
+        dataset = compliant(self.dir)
+        rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]
+        first_g = next(r for r in rows if r["stratum"] == "G")
+        dup_g = json.loads(json.dumps(first_g))
+        dup_g["messages"][0]["content"] = "  " + dup_g["messages"][0]["content"].upper() + "  "
+        rows.append(dup_g)
+        write_jsonl(dataset, rows)
+        ok, report = validate_dataset.validate(dataset, CONFIG)
+        self.assertFalse(ok)
+        self.assertTrue(
+            any("duplicate G" in r for r in report["reasons"]),
+            report["reasons"],
+        )
 
 
 if __name__ == "__main__":
