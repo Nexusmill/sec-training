@@ -1,0 +1,94 @@
+{
+ "type": "CLEAR",
+ "commit": "9ebefb121dc10b30a1d44b12fda5f15c3a12c09f",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-143715",
+ "files": {
+  "config/kg_curriculum.json": {
+   "sha": "2f1ff397a29b1c3f0445e2a6f0909e63ceea4d10c1c68ec4c4684701c12c9e74",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-143707",
+   "artifact": ".adversary\\reviews\\gate_20261226-143707.md"
+  },
+  "manifests/kg/kg_embeddings_manifest.json": {
+   "sha": "fc5469e50f8eba9855704324817fa7c2b48ab039af838ee70481567a01c50f8a",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-143707",
+   "artifact": ".adversary\\reviews\\gate_20261226-143707.md"
+  },
+  "manifests/kg/kg_source.json": {
+   "sha": "5dafa50cd57d8742ee4e8d599492fc430c98770758dd14bc9341ee4bf1eb5168",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-143707",
+   "artifact": ".adversary\\reviews\\gate_20261226-143707.md"
+  },
+  "ops/build_kg_embeddings.py": {
+   "sha": "3fa16b3f0e8c8f23a78252a474e6856ec0141549674c4759e9bb1cb70e32bae2",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-143707",
+   "artifact": ".adversary\\reviews\\gate_20261226-143707.md"
+  },
+  "ops/pre_train_gate.py": {
+   "sha": "93335b2b236a4838d9f9cfbb55255b24e22fa346cd2cb57adc8ecbbbebfd8b95",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-143707",
+   "artifact": ".adversary\\reviews\\gate_20261226-143707.md"
+  },
+  "scripts/kg_curriculum.py": {
+   "sha": "4647026942adce8abd13a5be4c8004ed97f705d0ed82b9aa849df6e7c7f80f6b",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-143707",
+   "artifact": ".adversary\\reviews\\gate_20261226-143707.md"
+  },
+  "scripts/train_qwen35_v2.py": {
+   "sha": "133693a8da1b923afc3ce55bcd874714b45317f607abe6a0784f51eae8a87ecf",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-143707",
+   "artifact": ".adversary\\reviews\\gate_20261226-143707.md"
+  },
+  "tests/test_kg_curriculum_loss.py": {
+   "sha": "afe816235f8d8e74e7af801491928f3eb3cac08ee8db34e957fe10f9856901e6",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-143707",
+   "artifact": ".adversary\\reviews\\gate_20261226-143707.md"
+  },
+  "tests/test_kg_embeddings.py": {
+   "sha": "bcf121662078624ecf8c2f35b699a283f16d9bc9b8008cd512a42578de2eb95e",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-143707",
+   "artifact": ".adversary\\reviews\\gate_20261226-143707.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-143707.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 8226, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['.colibri_reviews/ops__build_kg_embeddings.py__process__3fa16b3f.md', 'config/kg_curriculum.json', 'manifests/kg/kg_embeddings_manifest.json', 'manifests/kg/kg_source.json', 'ops/build_kg_embeddings.py', 'ops/pre_train_gate.py', 'scripts/kg_curriculum.py', 'scripts/train_qwen35_v2.py', 'tests/test_kg_curriculum_loss.py', 'tests/test_kg_embeddings.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### A. PREAMBLE\r\n\r\n- **`.colibri_reviews/ops__build_kg_embeddings.py__process__3fa16b3f.md`** \u2014 I checked each rebuttal against the staged implementation rather than treating the artifact as clearance. The F1 interval is lines 11\u201394 inclusive, which is 84 entries and agrees with `effective_dim: 84`; F2\u2019s `re.finditer(r\"[^.]+\\.\", seg)` only emits period-terminated matches; F3 really performs two `html.unescape` calls and retains the residual-entity filter; and F4\u2019s `eff_b = min(buckets, n)` bounds both `divmod` and `range(eff_b)`. The document explicitly says it is not a gate clearance and contains no instruction that overrides this review.\r\n\r\n- **`config/kg_curriculum.json`** \u2014 I compared every builder-related value with the embedded configuration in `kg_source.json`: `dim`, `band_tolerance`, self-loop weight, default relation weight, and all nine relation weights agree. The requested `dim: 64` is not inconsistent with `effective_dim: 84`, because cutoff band completion can expand the selected spectrum. I also traced `curriculum_buckets`, `kg_hub_count`, and the two alignment-weight settings into validation and trainer defaults; no contradictory units, negative weights, or missing conditional manifest setting is implied by this standalone configuration file.\r\n\r\n- **`manifests/kg/kg_embeddings_manifest.json`** \u2014 I counted the eigenvalue entries directly, checked them against `shape: [1600, 84]` and `effective_dim: 84`, and examined the cutoff arithmetic: the listed leading band is approximately one, while the recorded positive `boundary_gap` separates it from the next eigenvalue. I traced `source_file`, `source_sha256`, `builder_script_sha256`, and provenance-only `embeddings_sha256` through `verify_and_load_embeddings`. The source filename is bare, the attribution fields are data rather than executable instructions, and no absolute-path manifest-key doctrine issue applies here.\r\n\r\n- **`manifests/kg/kg_source.json`** \u2014 I checked the canonical representation\u2019s sorted node ordering, aligned `nodes`/`names` arrays, relation table, and integer-indexed edge schema against `expand_kg_source`. Edge indices are consumed with explicit lower and upper bounds, and the embedded configuration matches `config/kg_curriculum.json`. The 1600-node ordering is consistent with the manifest\u2019s first dimension. I found no external file reference or traversal payload in this data; relation and node strings remain graph data, and self-loop weighting ensures positive degrees for otherwise isolated nodes.\r\n\r\n- **`ops/build_kg_embeddings.py`** \u2014 I traced `compute_basis_and_evals` from validated weights through symmetric normalization, descending eigenvalue ordering, `cut - band_tol` band completion, boundary-gap validation, canonical signs, zero-row rejection, and float32 row normalization. I also checked `build_kg_source_dict`/`expand_kg_source`/`serialize_kg_source` as a round-trip symmetry pair, `_atomic_write` cleanup on exceptions, and `main`\u2019s hash provenance. For `_license_only_excerpt`, I exercised marker absence, DISCLAIMERS truncation, incomplete clauses, entity decoding, and `max_chars` boundaries mentally against the exact branches; no period fabrication or mid-word truncation remains.\r\n\r\n- **`ops/pre_train_gate.py`** \u2014 I reviewed the complete added validation block and its caller in the trainer. Legacy configurations default to `curriculum=\"random\"` and zero alignment weight without newly requiring KG files. KG curriculum or positive alignment conditionally requires a non-empty manifest path and exactly 64 lowercase hexadecimal characters. Bucket and hub counts use the existing positive-integer helper, alignment weight uses finite-number validation and rejects negatives, and invalid curriculum values fail before training. I found no alternate added branch that bypasses these checks or disagrees with the trainer\u2019s subsequent conversions.\r\n\r\n- **`scripts/kg_curriculum.py`** \u2014 I swept exact-ID anchoring, keyword fallback, zero-overlap fallback, hub selection, score computation, and `order_from_scores`, including empty input, one bucket, buckets greater than `n`, and permutation preservation. I checked `target_vectors_for_rows` and `kg_alignment_loss` for empty token lookups, all-masked labels, zero total weight, device/dtype movement, and graph-connected zero loss. In `verify_and_load_embeddings`, I traced manifest/source/builder hashes, bare-source-name validation, shape and norm checks, null and NaN/Inf boundary gaps, eigenvalue dimensionality, and finite-spectrum comparisons; the fail-closed branches agree with their callers.\r\n\r\n- **`scripts/train_qwen35_v2.py`** \u2014 I traced all four modes: random/no alignment, KG/no alignment, random/alignment, and KG/alignment. `kgc` is imported whenever either KG mode needs it; `bidx` simultaneously selects examples, target vectors, and loss weights; and the examples/rows/scores/anchors length contract prevents silent index misalignment. KG verification precedes `registry.record` and model loading, the training bytes are rehashed against the gate result, and the summary uses those same bytes. I also checked early returns, empty splits, hidden-state failure, zero alignment weight, and the unchanged best-adapter restore/merge paths for new inconsistent state.\r\n\r\n- **`tests/test_kg_curriculum_loss.py`** \u2014 I compared the tests with the actual public functions rather than relying on their names. Coverage includes exact and fallback anchors, deterministic bucket permutations, huge bucket counts, invalid hyperparameters, masked and zero-weight torch losses, target-vector construction, traversal and tamper refusal, NaN/Inf gaps, eigenvalue shape probes, stale builders, and committed-artifact verification. The F1-named test directly asserts eigenvalue-count/effective-dimension consistency, while the separate real-manifest verification recomputes the spectrum and shape. The source-order fail-fast tests correspond to the trainer\u2019s actual call ordering.\r\n\r\n- **`tests/test_kg_embeddings.py`** \u2014 I checked the spectral tests against the implementation\u2019s invariants: isolated nodes, complete identity bands, degenerate cutoff expansion, canonical signs, relation-weight validation, source round-trips, and repeated CLI byte determinism. The license tests cover missing markers, incomplete pre-DISCLAIMERS clauses, double-encoded hexadecimal entities, complete-sentence endings, and small character budgets. I also checked that the CLI test\u2019s snapshot and output paths are temporary and self-contained. These tests exercise the changed behavior without introducing a production caller, bypass, or contradictory expected result.\r\n\r\n### B. FINDINGS\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261226-133315.md",
+  "outcomes": {
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-143707.md": {
+   "embedded": "dcb24b07d865292a71e918733590a5e6235149913ea9a911c776de83a3410fe4",
+   "disk": "dcb24b07d865292a71e918733590a5e6235149913ea9a911c776de83a3410fe4"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "e7a1fc1786c20da5dc544692dc1394ca4c97b469624f397712eba8b6465c3050",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "9LHycB8To3UdGvWPla6s3dhpthT/5qmJgXrnl5Tfe8OBo9XL0ezKFpkDSbw9e3x0OwY9bLXrrkxYR3tRLeh9BQ==",
+ "mac": "869f743d78e8cd743c19ce5d995a3269f6635fdf5734ce8b995ac551c65a5629"
+}
