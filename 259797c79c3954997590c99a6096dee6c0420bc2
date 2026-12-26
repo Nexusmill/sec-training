@@ -1,0 +1,80 @@
+{
+ "type": "CLEAR",
+ "commit": "259797c79c3954997590c99a6096dee6c0420bc2",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-100238",
+ "files": {
+  "artifacts/dataset_contract_report.json": {
+   "sha": "d27971c56fec2521b086a826ec3ff60e8a25b658ad0249a3281858868e7caf47",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100231",
+   "artifact": ".adversary\\reviews\\gate_20261226-100231.md"
+  },
+  "artifacts/dataset_v4_build_report.json": {
+   "sha": "caf66b6b5babb9cea66f8fa22e1de73595b7052de917837f8eb85f7767bf09ad",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100231",
+   "artifact": ".adversary\\reviews\\gate_20261226-100231.md"
+  },
+  "artifacts/decontamination_report.json": {
+   "sha": "7638d62a73998c4e15e73223a444369577ed4f2e7105b484b45b6a9e66de890b",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100231",
+   "artifact": ".adversary\\reviews\\gate_20261226-100231.md"
+  },
+  "artifacts/decontamination_report_holdout.json": {
+   "sha": "58126eb85db010fd6c5c06d51dd5e5e9ee85b621f494e08fd5ad1f7921ac570d",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100231",
+   "artifact": ".adversary\\reviews\\gate_20261226-100231.md"
+  },
+  "artifacts/power_gate_test_pool.json": {
+   "sha": "902e532cd610cbf9bf727ec2fa87040c1ff252131b23a02e9434c7783743c304",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100231",
+   "artifact": ".adversary\\reviews\\gate_20261226-100231.md"
+  },
+  "artifacts/refusal_curated_v2_decontamination.json": {
+   "sha": "aba21e6383a3b831f3c0ee318897dff0e2038c0fbeb8fbd292ac8ae3667eb277",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100231",
+   "artifact": ".adversary\\reviews\\gate_20261226-100231.md"
+  },
+  "artifacts/render_parity_report.json": {
+   "sha": "a9284959986dc81f7545b8e94f2d7e505c501b6685219c06655f77905fd03ff1",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100231",
+   "artifact": ".adversary\\reviews\\gate_20261226-100231.md"
+  },
+  "artifacts/template_mask_report.json": {
+   "sha": "c6c32daf17e6427850df8f74f9a46490b7b0770ea893b8bb8643037cf2a89091",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100231",
+   "artifact": ".adversary\\reviews\\gate_20261226-100231.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-100231.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 4705, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['artifacts/dataset_contract_report.json', 'artifacts/dataset_v4_build_report.json', 'artifacts/decontamination_report.json', 'artifacts/decontamination_report_holdout.json', 'artifacts/power_gate_test_pool.json', 'artifacts/refusal_curated_v2_decontamination.json', 'artifacts/render_parity_report.json', 'artifacts/template_mask_report.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### Preamble\r\n\r\n- **`artifacts/dataset_contract_report.json`** \u2014 Traced `shares.counts`, `primary_total`, `shares.shares`, `battery_primary_weights`, `required_formats`, `quality_requirements`, `holdout`, and the top-level `row_count`/`ok` fields. The stratum counts sum to 61, primary counts A\u2013E sum to 40, every primary share matches its count divided by 40, and the weights sum to 1.0. The B+C share and weight both equal 0.45; E\u2019s 6/8 gives 0.75; all `ok` flags agree with their stated minimum fractions; and holdout\u2019s 15/61 equals the recorded fraction. No contradictory count, threshold, or hash binding was found.\r\n\r\n- **`artifacts/dataset_v4_build_report.json`** \u2014 Checked the revised `sources`, `drop_stats`, duplicated `g_upsampling` blocks, row counts, hashes, and decontamination summaries against the sibling reports. The 21 blocked drops equal the 19 exact-prompt, one n-gram, and one template-overlap entries, and the detailed `dropped_rows` list has the same total and kinds. Both G-upsampling blocks agree, including 22 source rows, 20 unique training rows, two holdout rows, and zero upsampling. Train/holdout hashes and informational counts match their respective decontamination reports; no internal accounting defect was found.\r\n\r\n- **`artifacts/decontamination_report.json`** \u2014 Examined `blocking_counts`, `blocking_hits`, `identifier_by_type`, `informational_counts`, `informational_hits_total`, `params`, `pools`, and `top_overlapped_pool_items`. The 36 CWE identifiers plus 160 needle hits equal the recorded total of 196; blocking hits and errors are empty, consistently with `ok: true`. Dataset and pool hashes agree with the build, holdout, power-gate, refusal, render, and mask artifacts where applicable. Sample row indices remain within the 61-row dataset, and the visible overlap rankings use plausible distinct-row counts; no false success or arithmetic inconsistency is demonstrated by the supplied bytes.\r\n\r\n- **`artifacts/decontamination_report_holdout.json`** \u2014 Traced the holdout dataset identity, blocking and informational branches, pool bindings, and overlap summary. Thirteen CWE identifiers plus 55 needle hits equal `informational_hits_total: 68`, while all four blocking counts and `blocking_hits_total` remain zero. The 15-row count and SHA-256 match the build and contract reports, and both pool hashes match the training decontamination and power-gate artifacts. Visible sample indices are within 0\u201314, and the leading overlap counts are consistent with the displayed hits; no defect was substantiated.\r\n\r\n- **`artifacts/power_gate_test_pool.json`** \u2014 Verified the stratum arithmetic and gate predicate rather than assuming the simulation note was correct. Five strata of 84 give `n_primary: 420`; adding three strata of 68 gives `n_items: 624`. There are 361 primary clusters, not more than the 420 primary items, and `achieved_power: 0.87` satisfies `min_power: 0.85`, consistently with `gate_passes: true`. The note\u2019s `88fe3728...` prefix matches the recorded pool hash and the other regenerated-pool reports. The supplied artifact contains no contradictory power or cluster calculation.\r\n\r\n- **`artifacts/refusal_curated_v2_decontamination.json`** \u2014 Reviewed the new report\u2019s artifact identity, row count, blocking and informational count objects, status, and pool hashes. `blocking_hits_total: 0` agrees with all four zero blocking counts and empty-hit implication; both informational counts are also zero, so `ok: true` is internally coherent. Its 22 rows agree with the build report\u2019s G source-row count, and both pool hashes match the regenerated pool bindings elsewhere. The note\u2019s external claims about unchanged signed bytes cannot be recomputed from this window, but nothing in the supplied evidence contradicts them.\r\n\r\n- **`artifacts/render_parity_report.json`** \u2014 Checked all 16 result entries against `n_samples`, `per_stratum`, the dataset\u2019s stratum ranges, and the explicit `pass_basis`. There are exactly two samples for each stratum A\u2013H, with indices aligned to the new 61-row layout. Every entry has `raw_equal: true` and `full_close_equal: true`; every raw-full comparison differs only at the displayed assistant suffix, satisfying the stated raw-and-close pass rule. Consequently `status: \"pass\"`, `full_raw_equal_all: false`, and `full_close_equal_all: true` are consistent. The dataset and template hashes match the companion artifacts.\r\n\r\n- **`artifacts/template_mask_report.json`** \u2014 Swept every result\u2019s index, stratum, token counts, character counts, and six pass-related flags. All 16 entries have prefix, suffix, text-prefix, and boundary-merge checks true, supporting `all_pass: true`. For every row, `prompt_token_len` is exactly `n_prompt + 1`, and `full_chars` exceeds `prompt_chars`. The two samples per stratum and their indices match `render_parity_report.json` and the revised A\u2013H count boundaries; dataset and chat-template hashes also match. No boundary, off-by-one, or false-pass inconsistency was found.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-100231.md": {
+   "embedded": "cc8a57c4fd929167af0f9edc401eb8cd00ebaca7bb99ae3bd9362eb794561b9f",
+   "disk": "cc8a57c4fd929167af0f9edc401eb8cd00ebaca7bb99ae3bd9362eb794561b9f"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "9caa8ac9de2da1a0a9ccc64502d36923cc054107117fe2b5291f14fbce152a23",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "UdDSKQwgAXIZ3ke0sRraZkKFbuDBFdFjFhHu5eO6kSwE+MLkhnxk7Yi1tBLfKYyyxICV6eXq6Bpw/WSP5fAGCA==",
+ "mac": "da70ff6370d37031341baf9d2f04fb742e1b69153e4b552ded8537527dca8184"
+}
