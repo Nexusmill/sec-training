@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "c51dd4f668bd2b81c492a2d4882cdab52184e1fb",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-100623",
+ "files": {
+  "artifacts/test_runs_2026-12-26.txt": {
+   "sha": "9b451ec898792785e1d65aef38a29d01ecbba4b5a772785520d3336ca9f7e88b",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-100620",
+   "artifact": ".adversary\\reviews\\gate_20261226-100620.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-100620.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 544, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['artifacts/test_runs_2026-12-26.txt'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### Preamble\r\n\r\nI reviewed the sole staged file, `artifacts/test_runs_2026-12-26.txt`, as a newly added test-run evidence record rather than executable source code. I checked its internal consistency between the metadata, recorded exit codes, and captured standard output and standard error streams for both repository runs. For `C:\\Users\\User\\source\\repos\\sec-training`, the file records `git rev-parse HEAD: 42559c8e4cfe4ad97b4ec42af3665df755aee084`, a clean tracked worktree before the run, `EXIT_CODE: 0`, and `257 passed in 141.44s (0:02:21)`. The progress-dot rows are consistent with 257 passing tests and no reported failures or errors. Its STDERR section contains an `Exception ignored in atexit callback` from pytest\u2019s temporary-directory cleanup, ending in `PermissionError: [WinError 5] Access is denied` for `pytest-current`. Because pytest itself explicitly labels this exception as ignored, it occurs after the test session result and does not contradict the recorded successful exit code or test summary; the artifact preserves it transparently rather than concealing it. I found no claim in the staged bytes asserting that STDERR was empty, that temporary-directory cleanup succeeded, or that all repository tests or security properties were proven. For `C:\\Users\\User\\source\\repos\\sec-battery`, I checked the recorded revision `a6bb823f8638bb768ce44cbc31869fabe65236cb`, clean pre-run worktree statement, identical Python/pytest command shape, `EXIT_CODE: 0`, and `159 passed in 12.99s`. Its progress lines likewise agree with 159 passing tests, and STDERR is empty. I also checked the separators, section labels, line ordering, and consistency between the supplied scoped window and the added lines; they match. The artifact does not modify callers, interfaces, dependencies, paths used by the application, authentication, input parsing, arithmetic, concurrency, or project invariants, and it supplies no executable behavior through which a defect could propagate. No active prompt-injection instruction appears in the reviewed content. Consequently, there is no substantiated correctness, security, or contract defect introduced by this documentation-only change.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-100620.md": {
+   "embedded": "5f11a7bc837b7ea7b2495ee20ff69c5a5cf317987c5c049e3f3e103dc0bff5cb",
+   "disk": "5f11a7bc837b7ea7b2495ee20ff69c5a5cf317987c5c049e3f3e103dc0bff5cb"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "6133277fc5e4b16a9a4da565cc721a335e84ba281a077a5958987185a37e6e89",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "lYDDB5oSt37DZX1omuw9Ue9bN8Hdl0Ku3YZh8IfgNj0mS4LA9HjiUEVqv779J3qYxUg+qRwrDOFpmgqSGfTFCQ==",
+ "mac": "4fd8e4ae2c2f53db7670a4363a1a1702807957a658f2157ec1597d69acca6e1e"
+}
