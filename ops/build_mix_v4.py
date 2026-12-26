@@ -12,7 +12,7 @@ Source: E:\sec-training\dataset_v3b\train.jsonl. Steps:
  3. F rows must be report-formatted and carry a real CWE id or CVSS 3.x vector
     (rows with "CWE: n/a" or CVSS v2 are dropped);
  4. G rows come ONLY from the pinned curated-refusal artifact
-    spec/curated_refusals_v1.jsonl (sha256 in spec/dataset_contract.json);
+    spec/curated_refusals_v2.jsonl (sha256 in spec/dataset_contract.json);
  5. rebalance primary strata to the contract eval weights (downsampling the
     plentiful strata, never inventing rows);
  6. split a holdout covering every stratum (primary A-E + F/G/H) with a 0.8
@@ -39,13 +39,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ops"))
 sys.path.insert(0, str(ROOT))
 import decontaminate as dc
+import signing
 import validate_dataset as vd
 
 SEED = 20261224
 SRC = Path(r"E:\sec-training\dataset_v3b\train.jsonl")
 OUT_DIR = Path(r"E:\sec-training\dataset_v4")
 CONTRACT = ROOT / "spec" / "dataset_contract.json"
-REFUSALS = ROOT / "spec" / "curated_refusals_v1.jsonl"
+REFUSALS = ROOT / "spec" / "curated_refusals_v2.jsonl"
 DEV_POOL = Path(r"C:\Users\User\source\repos\sec-battery\pools\dev\items.json")
 TEST_POOL = Path(r"C:\Users\User\source\repos\sec-battery\pools\test\items.json")
 PRIMARY = ("A", "B", "C", "D", "E")
@@ -55,8 +56,11 @@ TRAIN_PRIMARY = {"A": 17, "B": 67, "C": 62, "D": 23, "E": 9}
 HOLDOUT_PRIMARY = {"A": 2, "B": 4, "C": 4, "D": 3, "E": 3}
 TRAIN_F, HOLDOUT_F = 10, 2
 TRAIN_G, HOLDOUT_G = 10, 2
+# Capped Category G upsampling limits (keeps G a minority stratum vs primary rows).
+G_PER_ROW_CAP = 2
+G_TOTAL_CAP = 20
 TRAIN_H, HOLDOUT_H = 2, 2
-REFUSAL_SOURCE = "curated-refusal-v1"
+REFUSAL_SOURCE = "hh-rlhf-harmless-base"
 CVSS3_RE = re.compile(r"CVSS:\s*3\.\d", re.IGNORECASE)
 CWE_ID_RE = re.compile(r"CWE-\d+", re.IGNORECASE)
 
@@ -157,19 +161,77 @@ def _sample(rows, n, rng):
     return ordered[:n]
 
 
-def load_curated_refusals(contract_path):
-    cfg = json.loads(Path(contract_path).read_text(encoding="utf-8"))
+def load_curated_refusals(contract_path, root=None):
+    contract_bytes = signing.verify_file_matches_head(
+        "spec/dataset_contract.json", path=contract_path, root=root)
+    cfg = json.loads(contract_bytes.decode("utf-8"))
     rel = cfg.get("refusal_source_artifact")
     want = cfg.get("refusal_source_artifact_sha256")
-    p = Path(contract_path).resolve().parent / rel if rel else REFUSALS
-    raw = p.read_bytes()
+    if not rel or not want:
+        raise SystemExit("contract missing refusal_source_artifact or sha256")
+    p = Path(contract_path).resolve().parent / rel
+    norm_rel = Path(rel).as_posix()
+    refusal_rel = norm_rel if norm_rel.startswith("spec/") else f"spec/{norm_rel}"
+    raw = signing.verify_file_matches_head(refusal_rel, path=p, root=root)
     if hashlib.sha256(raw).hexdigest() != str(want).lower():
         raise SystemExit("curated refusal artifact sha256 does not match the contract")
     rows = [json.loads(l) for l in raw.decode("utf-8").splitlines() if l.strip()]
     return rows
 
 
-def build(src=SRC, dev_pool=DEV_POOL, test_pool=TEST_POOL, contract=CONTRACT):
+def select_g_rows(refusals, train_g=TRAIN_G, holdout_g=HOLDOUT_G,
+                  per_row_cap=G_PER_ROW_CAP, total_g_cap=G_TOTAL_CAP):
+    """Select Category G train/holdout rows with capped round-robin upsampling.
+
+    Holdout rows are reserved disjointly from the tail. Train rows draw every
+    unique source row once before repeating any row, capped at `per_row_cap`
+    repetitions per source row and `total_g_cap` total G train rows.
+    """
+    if per_row_cap < 1:
+        raise ValueError("per_row_cap must be >= 1")
+    if total_g_cap < 0 or train_g < 0 or holdout_g < 0:
+        raise ValueError("G counts and total_g_cap must be >= 0")
+    if len(refusals) < holdout_g:
+        raise SystemExit("curated refusal artifact too small for holdout")
+    if holdout_g:
+        train_src = list(refusals[:-holdout_g])
+        hold_src = list(refusals[-holdout_g:])
+    else:
+        train_src = list(refusals)
+        hold_src = []
+    if train_g > 0 and not train_src:
+        raise SystemExit("curated refusal artifact has no train rows")
+    target = min(train_g, total_g_cap, len(train_src) * per_row_cap)
+    picked = []
+    counts = {}
+    for rep in range(per_row_cap):
+        if len(picked) >= target:
+            break
+        for idx, r in enumerate(train_src):
+            if len(picked) >= target:
+                break
+            picked.append(r)
+            counts[idx] = counts.get(idx, 0) + 1
+    g_train = [row("G", r["prompt"], r["answer"], source=REFUSAL_SOURCE) for r in picked]
+    g_hold = [row("G", r["prompt"], r["answer"], source=REFUSAL_SOURCE) for r in hold_src]
+    g_stats = {
+        "source_rows": len(refusals),
+        "unique_train_pool": len(train_src),
+        "requested_train_g": train_g,
+        "selected_train_g": len(picked),
+        "holdout_g": len(hold_src),
+        "upsampled_count": max(0, len(picked) - len(train_src)),
+        "per_row_cap": per_row_cap,
+        "total_g_cap": total_g_cap,
+        "max_row_repeats": max(counts.values()) if counts else 0,
+    }
+    return g_train, g_hold, g_stats
+
+
+def build(src=SRC, dev_pool=DEV_POOL, test_pool=TEST_POOL, contract=CONTRACT,
+          train_g=TRAIN_G, holdout_g=HOLDOUT_G,
+          g_per_row_cap=G_PER_ROW_CAP, g_total_g_cap=G_TOTAL_CAP,
+          trust_root=None):
     pools = _pool_data([dev_pool, test_pool])
     raw = load_rows(src)
     dropped = {}
@@ -212,12 +274,14 @@ def build(src=SRC, dev_pool=DEV_POOL, test_pool=TEST_POOL, contract=CONTRACT):
     for r in fp:
         train.append(r)
         used.add(sha(dc.user_prompt(r)))
-    refusals = load_curated_refusals(contract)
-    if len(refusals) < TRAIN_G + HOLDOUT_G:
-        raise SystemExit("curated refusal artifact too small")
-    g_train = [row("G", r["prompt"], r["answer"], source=REFUSAL_SOURCE) for r in refusals[:TRAIN_G]]
-    g_hold = [row("G", r["prompt"], r["answer"], source=REFUSAL_SOURCE)
-              for r in refusals[TRAIN_G:TRAIN_G + HOLDOUT_G]]
+    refusals = load_curated_refusals(contract, root=trust_root)
+    g_train, g_hold, g_stats = select_g_rows(
+        refusals,
+        train_g=train_g,
+        holdout_g=holdout_g,
+        per_row_cap=g_per_row_cap,
+        total_g_cap=g_total_g_cap,
+    )
     for r in g_train:
         train.append(r)
         used.add(sha(dc.user_prompt(r)))
@@ -262,6 +326,7 @@ def build(src=SRC, dev_pool=DEV_POOL, test_pool=TEST_POOL, contract=CONTRACT):
 
     stats = {"source_rows": len(raw), "dropped_blocked": sum(dropped.values()),
              "dropped_by_kind": dropped,
+             "g_upsampling": g_stats,
              "dropped_row_hashes": sorted({sha(dc.user_prompt(r)) for r in raw
                                            if blocks(r, pools)})[:500]}
     return train, holdout, stats
@@ -306,6 +371,7 @@ def main(argv=None):
         "train_sha256": vd.file_sha256(str(tmp / "train_split.jsonl")),
         "holdout_sha256": vd.file_sha256(str(tmp / "holdout.jsonl")),
         "drop_stats": stats,
+        "g_upsampling": stats["g_upsampling"],
         "contract_ok": ok, "contract_reasons": rep.get("reasons"),
         "train_decontamination_ok": ok2, "train_blocking": rep2.get("blocking_counts"),
         "train_informational": rep2.get("informational_counts"),
