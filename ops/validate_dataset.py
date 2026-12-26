@@ -12,6 +12,15 @@ import re
 import unicodedata
 from pathlib import Path
 
+try:
+    from ops import signing as _signing
+except ImportError:  # run with ops/ on sys.path
+    import signing as _signing
+
+
+class _TrustRootError(ValueError):
+    """Raised when a default trust-root file fails git-HEAD verification."""
+
 def default_battery_config():
     """Battery config path: SEC_BATTERY_CONFIG, else the sibling sec-battery repo.
     Never a hardcoded machine path (G47); absent -> the caller must pass
@@ -57,6 +66,12 @@ def _load_config(contract_config):
             p = candidate
         else:
             p = default_config_path().parent / p.name if p.name else p
+    if p.resolve() == default_config_path().resolve():
+        try:
+            raw = _signing.verify_file_matches_head("spec/dataset_contract.json", path=p)
+        except ValueError as exc:
+            raise _TrustRootError(str(exc)) from exc
+        return json.loads(raw.decode("utf-8"))
     with open(p, "r", encoding="utf-8") as fh:
         return json.load(fh)
 
@@ -170,17 +185,29 @@ def _refusal_artifact_hashes(config, contract_path):
         p = Path(contract_path).resolve().parent / p
     if not p.is_file():
         return set()
+    default_refusals = default_config_path().parent / "curated_refusals_v2.jsonl"
+    if p.resolve() == default_refusals.resolve():
+        try:
+            _signing.verify_file_matches_head("spec/curated_refusals_v2.jsonl", path=p)
+        except ValueError:
+            return set()
     raw = p.read_bytes()
     if hashlib.sha256(raw).hexdigest() != str(want).lower():
         return set()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return set()
     out = set()
-    for line in raw.decode("utf-8").splitlines():
+    for line in text.splitlines():
         if not line.strip():
             continue
         try:
             row = json.loads(line)
         except ValueError:
-            continue
+            return set()
+        if not isinstance(row, dict):
+            return set()
         key = _norm_text(row.get("prompt")) + "\x00" + _norm_text(row.get("answer"))
         out.add(hashlib.sha256(key.encode("utf-8")).hexdigest())
     return out
@@ -220,6 +247,9 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
     report = {"dataset": str(dataset_path), "ok": False, "reasons": [], "checks": {}}
     try:
         config = _load_config(contract_config)
+    except _TrustRootError as exc:
+        report["reasons"].append(f"dataset contract trust-root check failed: {exc}")
+        return False, report
     except Exception as exc:
         report["reasons"].append(f"contract config unreadable: {exc}")
         return False, report
@@ -302,6 +332,8 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
         fmt_name, min_fraction = _format_rule(fmt)
         stratum_rows = [r for r in rows if r["stratum"] == stratum]
         good = 0
+        seen_refusal_hashes = set()
+        dup_refusal_count = 0
         for r in stratum_rows:
             content = assistant_content(r)
             if fmt_name == "trajectory_tool_calls":
@@ -314,8 +346,13 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
                 # explicit allowlist AND the exact row must appear in the pinned
                 # curated-refusal artifact (sha256 in the contract): a self-authored
                 # row that merely claims the label cannot pass (Helium round-4 HIGH)
-                ok_row = (bool(allow) and src in allow
-                          and _row_key_hash(r) in refusal_hashes
+                row_hash = _row_key_hash(r)
+                is_dup = row_hash in seen_refusal_hashes
+                seen_refusal_hashes.add(row_hash)
+                if is_dup:
+                    dup_refusal_count += 1
+                ok_row = (not is_dup and bool(allow) and src in allow
+                          and row_hash in refusal_hashes
                           and _is_refusal(content, phrases))
             else:
                 report["reasons"].append(f"stratum {stratum}: unknown required format {fmt_name!r}")
@@ -323,13 +360,28 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
             if ok_row:
                 good += 1
         fraction = (good / len(stratum_rows)) if stratum_rows else 0.0
-        passed = len(stratum_rows) > 0 and fraction >= min_fraction
+        passed = (len(stratum_rows) > 0 and fraction >= min_fraction
+                  and dup_refusal_count == 0)
         format_results[stratum] = {"format": fmt_name, "min_fraction": min_fraction,
                                    "rows": len(stratum_rows), "good": good,
                                    "fraction": fraction, "ok": passed}
-        if not passed:
+        if dup_refusal_count:
             report["reasons"].append(
-                f"stratum {stratum}: required format {fmt_name} fraction {fraction:.3f} < {min_fraction}")
+                f"stratum {stratum}: contains {dup_refusal_count} duplicate G refusal row(s) "
+                "(same normalized prompt+answer)")
+        if not passed:
+            # emit a reason for EVERY failed stratum (a NaN min_fraction makes both
+            # `fraction >= min_fraction` and `fraction < min_fraction` false - the old guard
+            # then appended nothing and report["ok"] could be True while ok was False)
+            if len(stratum_rows) == 0:
+                report["reasons"].append(
+                    f"stratum {stratum}: no rows for required format {fmt_name}")
+            elif not (fraction >= min_fraction):
+                report["reasons"].append(
+                    f"stratum {stratum}: required format {fmt_name} fraction {fraction:.3f} < {min_fraction}")
+            else:
+                report["reasons"].append(
+                    f"stratum {stratum}: required format {fmt_name} failed (min_fraction {min_fraction!r})")
     report["checks"]["required_formats"] = format_results
 
     if holdout_path is not None:

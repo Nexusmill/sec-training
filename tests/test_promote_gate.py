@@ -20,6 +20,13 @@ class PromoteGateTest(unittest.TestCase):
         self.registry = self.dir / "registry.jsonl"
         self.registry.write_text("", encoding="utf-8")
         registry.write_genesis(str(self.registry))
+        genesis_entry = registry.load_registry(str(self.registry))[0]
+        self._reg_patch = promote_gate.REGISTRY_PATH
+        promote_gate.REGISTRY_PATH = str(self.registry)
+        self._anchor_patch = promote_gate._pinned_registry_anchor
+        promote_gate._pinned_registry_anchor = lambda: {
+            "count": 1, "head": genesis_entry["entry_hash"]
+        }
         self.priv = self.dir / "owner.key"
         self.pub = self.dir / "owner.pub"
         signing.generate_keypair(str(self.priv), str(self.pub))
@@ -38,17 +45,20 @@ class PromoteGateTest(unittest.TestCase):
         }, str(self.registry))
         self.verdict = self._write("verdict.json", {
             "verdict": "IMPROVED", "replicated": True, "tuple_hash": TUPLE,
+            "serving_hash": "5" * 64, "pool_hash": "9" * 64,
             "candidate": {"artifact_hash": "sha256:" + MODEL_SHA},
             "guardrails": {"refusal_kept": True, "tool_json_valid": True}})
         self.serving = self._write("serving.json", {
             "pass": True, "model_sha256": MODEL_SHA, "models_ini_sha256": "6" * 64,
-            "preset": "qwen35-4b-cyber-v1", "min_completion_tokens": 512,
-            "measurement": {"completion_tokens": 1024}})
+            "preset": "qwen35-4b-cyber-v1", "min_completion_tokens": 1024,
+            "min_tok_s": 200.0,
+            "measurement": {"completion_tokens": 1024, "tok_s": 225.0}})
         self.fidelity = self._write("fidelity.json", {"pass": True, "model_sha256": MODEL_SHA})
         self.envelope_obj = {
             "base": {"sha256": "1" * 64}, "dataset": {"sha256": "2" * 64},
             "script": {"sha256": "3" * 64}, "q8": {"sha256": MODEL_SHA},
             "models_ini": {"sha256": "6" * 64, "preset": "qwen35-4b-cyber-v1"},
+            "pool": {"sha256": "9" * 64},
             "hyperparams_hash": "4" * 64,
             "exact_run_config_match": True, "lineage_status": "EXACT_RUN",
             "envelope_hash": "x",
@@ -66,6 +76,8 @@ class PromoteGateTest(unittest.TestCase):
         self.patcher.stop()
         signing.PUBLIC_KEY_PATH = self._pub_patch
         promote_gate.BYPASSES_PATH = self._bypass_patch
+        promote_gate.REGISTRY_PATH = self._reg_patch
+        promote_gate._pinned_registry_anchor = self._anchor_patch
         self.tmp.cleanup()
 
     def _write(self, name, obj):
@@ -253,8 +265,7 @@ class PromoteGateTest(unittest.TestCase):
         rc = promote_gate.main([
             "--tuple-hash", "9" * 64, "--verdict", str(self.verdict),
             "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
-            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir),
-            "--registry", str(self.registry)])
+            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir)])
         self.assertEqual(rc, 1)
         self.assertEqual(len(registry.load_registry(str(self.registry))), before)
 
@@ -268,6 +279,183 @@ class PromoteGateTest(unittest.TestCase):
         ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
         self.assertFalse(ok)
         self.assertTrue(any("PENDING" in r for r in report["reasons"]), report["reasons"])
+
+    def test_cli_rejects_registry_flag(self):
+        with self.assertRaises(SystemExit) as cm:
+            promote_gate.main([
+                "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
+                "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
+                "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir),
+                "--registry", str(self.registry)])
+        self.assertNotEqual(cm.exception.code, 0)
+
+    def test_fresh_temp_registry_denied_by_pinned_anchor(self):
+        other = self.dir / "fresh_reg.jsonl"
+        other.write_text("", encoding="utf-8")
+        registry.write_genesis(str(other))
+        registry.record({
+            "date": "2026-12-24", "tuple_hash": TUPLE,
+            "base_sha": "1" * 64, "dataset_sha": "2" * 64, "script_sha": "3" * 64,
+            "hyperparams": {}, "hyperparams_hash": "4" * 64, "serving_hash": "5" * 64,
+            "max_steps": 0, "smoke": False, "verdict": "PENDING",
+            "verdict_path": "", "change_spec": "", "note": "fresh",
+        }, str(other))
+        promote_gate.REGISTRY_PATH = str(other)
+        # Exercise the real git-HEAD pinned anchor, not the setUp patch (whose
+        # pinned head equals this fresh registry's deterministic genesis hash).
+        promote_gate._pinned_registry_anchor = self._anchor_patch
+        ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("pinned anchor" in r for r in report["reasons"]), report["reasons"])
+
+    def test_pinned_anchor_unavailable_fails_closed(self):
+        before = len(registry.load_registry(str(self.registry)))
+        promote_gate._pinned_registry_anchor = lambda: None
+        rc = promote_gate.main([
+            "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
+            "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
+            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir)])
+        self.assertEqual(rc, 1)
+        self.assertEqual(len(registry.load_registry(str(self.registry))), before)
+
+    def test_verdict_serving_hash_mismatch_rejects(self):
+        self._write("verdict.json", {
+            "verdict": "IMPROVED", "replicated": True, "tuple_hash": TUPLE,
+            "serving_hash": "8" * 64, "pool_hash": "9" * 64,
+            "candidate": {"artifact_hash": "sha256:" + MODEL_SHA},
+            "guardrails": {"refusal_kept": True, "tool_json_valid": True}})
+        ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("serving_hash" in r for r in report["reasons"]), report["reasons"])
+
+    def test_verdict_pool_hash_mismatch_rejects(self):
+        self._write("verdict.json", {
+            "verdict": "IMPROVED", "replicated": True, "tuple_hash": TUPLE,
+            "serving_hash": "5" * 64, "pool_hash": "8" * 64,
+            "candidate": {"artifact_hash": "sha256:" + MODEL_SHA},
+            "guardrails": {"refusal_kept": True, "tool_json_valid": True}})
+        ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("pool_hash" in r for r in report["reasons"]), report["reasons"])
+
+    def test_verdict_missing_required_guardrail_key_rejects(self):
+        self._write("verdict.json", {
+            "verdict": "IMPROVED", "replicated": True, "tuple_hash": TUPLE,
+            "serving_hash": "5" * 64, "pool_hash": "9" * 64,
+            "candidate": {"artifact_hash": "sha256:" + MODEL_SHA},
+            "guardrails": {"ok": True}})
+        ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("missing required key" in r for r in report["reasons"]), report["reasons"])
+
+    def test_serving_min_completion_tokens_below_1024_rejects(self):
+        self._write("serving.json", {
+            "pass": True, "model_sha256": MODEL_SHA, "models_ini_sha256": "6" * 64,
+            "preset": "qwen35-4b-cyber-v1", "min_completion_tokens": 512,
+            "min_tok_s": 200.0, "measurement": {"completion_tokens": 1024, "tok_s": 225.0}})
+        ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("1024" in r for r in report["reasons"]), report["reasons"])
+
+    def test_serving_tok_s_below_min_rejects(self):
+        self._write("serving.json", {
+            "pass": True, "model_sha256": MODEL_SHA, "models_ini_sha256": "6" * 64,
+            "preset": "qwen35-4b-cyber-v1", "min_completion_tokens": 1024,
+            "min_tok_s": 200.0, "measurement": {"completion_tokens": 1024, "tok_s": 150.0}})
+        ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("tok_s" in r for r in report["reasons"]), report["reasons"])
+
+    def test_short_16_hex_sha_rejected(self):
+        self.assertIsNone(promote_gate._norm_sha("a" * 16))
+        self.assertIsNone(promote_gate._norm_sha("sha256:" + "a" * 16))
+        self.assertEqual(promote_gate._norm_sha("sha256:" + MODEL_SHA), MODEL_SHA)
+
+    def test_missing_preset_fails_closed(self):
+        self._write("serving.json", {
+            "pass": True, "model_sha256": MODEL_SHA, "models_ini_sha256": "6" * 64,
+            "min_completion_tokens": 1024, "min_tok_s": 200.0,
+            "measurement": {"completion_tokens": 1024, "tok_s": 225.0}})
+        ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("preset" in r for r in report["reasons"]), report["reasons"])
+
+    def test_bypass_used_kept_without_second_read(self):
+        today = datetime.date.today()
+        bypasses.record({
+            "date": today.isoformat(), "owner_token": "owner-1", "reason": "portability later",
+            "scope": "portability", "expiry": (today + datetime.timedelta(days=5)).isoformat(),
+            "tuple_hash": TUPLE},
+            path=self.bypass_path, private_key_path=str(self.priv))
+        entry = bypasses.check("portability", today.isoformat(), path=self.bypass_path, subject=TUPLE)
+        with mock.patch.object(promote_gate.bypasses_mod, "check",
+                               side_effect=[entry, RuntimeError("unexpected second read")]) as m:
+            ok, report = promote_gate.evaluate(
+                self._args(portability_dir=str(self.dir / "nope")), today=today.isoformat())
+        self.assertTrue(ok, report["reasons"])
+        self.assertEqual(m.call_count, 1)
+        self.assertEqual(report.get("bypass_used"), entry[0]["id"])
+        self.assertEqual(report.get("bypass_used_entry_hash"), entry[0]["entry_hash"])
+        self.assertEqual(report.get("bypass_scope_type"), "tuple_bound")
+
+    def test_unreadable_input_does_not_append_rejected(self):
+        before = len(registry.load_registry(str(self.registry)))
+        self.serving.write_text("{corrupt", encoding="utf-8")
+        rc = promote_gate.main([
+            "--tuple-hash", TUPLE, "--verdict", str(self.verdict),
+            "--serving-gate", str(self.serving), "--export-fidelity", str(self.fidelity),
+            "--provenance", str(self.envelope), "--portability-dir", str(self.port_dir)])
+        self.assertEqual(rc, 1)
+        self.assertEqual(len(registry.load_registry(str(self.registry))), before)
+
+    def test_negative_or_string_max_steps_rejected(self):
+        for idx, bad_steps in enumerate((-1, "5")):
+            th = (chr(ord("e") + idx)) * 64
+            registry.record({
+                "date": "2026-12-24", "tuple_hash": th,
+                "base_sha": "1" * 64, "dataset_sha": "2" * 64, "script_sha": "3" * 64,
+                "hyperparams": {}, "hyperparams_hash": "4" * 64, "serving_hash": "5" * 64,
+                "max_steps": bad_steps, "smoke": False, "verdict": "PENDING",
+                "verdict_path": "", "change_spec": "", "note": "bad max_steps",
+            }, str(self.registry))
+            ok, report = promote_gate.evaluate(self._args(tuple_hash=th), today="2026-12-24")
+            self.assertFalse(ok)
+            self.assertTrue(any("max_steps" in r for r in report["reasons"]), report["reasons"])
+
+    def test_missing_or_null_max_steps_is_not_promotion_eligible(self):
+        """Gate 2026-12-26 MEDIUM: a missing/None max_steps must NOT default to 0 (absent is
+        not an observed zero) - the tuple stays ineligible."""
+        for idx, steps in enumerate((None, "absent")):
+            th = "0" * 63 + ("a" if idx == 0 else "b")
+            entry = {
+                "date": "2026-12-24", "tuple_hash": th,
+                "base_sha": "1" * 64, "dataset_sha": "2" * 64, "script_sha": "3" * 64,
+                "hyperparams": {}, "hyperparams_hash": "4" * 64, "serving_hash": "5" * 64,
+                "smoke": False, "verdict": "PENDING",
+                "verdict_path": "", "change_spec": "", "note": "missing max_steps",
+            }
+            if steps != "absent":
+                entry["max_steps"] = steps
+            registry.record(entry, str(self.registry))
+            ok, report = promote_gate.evaluate(self._args(tuple_hash=th), today="2026-12-24")
+            self.assertFalse(ok)
+            self.assertTrue(any("max_steps" in r for r in report["reasons"]), report["reasons"])
+
+    def test_truthy_non_boolean_smoke_marker_rejected(self):
+        """Gate 2026-12-26 MEDIUM: smoke="true"/1 (and numeric 0/0.0, which == False in Python)
+        must not bypass the smoke-run rejection - smoke must be absent or literal False."""
+        for idx, smoke in enumerate(("true", 1, 0, 0.0)):
+            th = "0" * 63 + ("c" if idx == 0 else "d")
+            registry.record({
+                "date": "2026-12-24", "tuple_hash": th,
+                "base_sha": "1" * 64, "dataset_sha": "2" * 64, "script_sha": "3" * 64,
+                "hyperparams": {}, "hyperparams_hash": "4" * 64, "serving_hash": "5" * 64,
+                "max_steps": 0, "smoke": smoke, "verdict": "PENDING",
+                "verdict_path": "", "change_spec": "", "note": "bad smoke marker",
+            }, str(self.registry))
+            ok, report = promote_gate.evaluate(self._args(tuple_hash=th), today="2026-12-24")
+            self.assertFalse(ok)
+            self.assertTrue(any("smoke" in r for r in report["reasons"]), report["reasons"])
 
 
 if __name__ == "__main__":

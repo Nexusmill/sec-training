@@ -95,6 +95,24 @@ class ValidateDatasetTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertTrue(any("non_synthetic_refusal" in r for r in report["reasons"]), report["reasons"])
 
+    def test_nan_min_fraction_never_yields_ok_true(self):
+        """Gate 2026-12-26 MEDIUM: a NaN min_fraction makes both `fraction >= min_fraction`
+        and `fraction < min_fraction` false; the failed stratum must still append a reason so
+        report["ok"] can never be True while the format result is False."""
+        import shutil
+        dataset = compliant(self.dir)
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        cfg["required_formats"]["E"]["min_fraction"] = float("nan")
+        cpath = self.dir / "contract_nan.json"
+        cpath.write_text(json.dumps(cfg), encoding="utf-8")
+        art = cfg.get("refusal_source_artifact")
+        if art:
+            shutil.copy(REPO_ROOT / "spec" / art, self.dir / art)
+        ok, report = validate_dataset.validate(dataset, cpath)
+        self.assertFalse(ok)
+        self.assertFalse(report["checks"]["required_formats"]["E"]["ok"])
+        self.assertTrue(any("stratum E" in r for r in report["reasons"]), report["reasons"])
+
     def test_duplicate_g_refusal_row_fails(self):
         dataset = compliant(self.dir)
         rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]

@@ -5,16 +5,22 @@ Every passing artifact must BIND to the trained tuple and to each other; no
 artifact is trusted on a bare `pass: true`.
 
   registry   latest entry for the tuple exists, is PENDING, carries real
-             lineage, and is not a smoke run (max_steps == 0)
+             lineage, max_steps is a present exact int == 0, and no smoke marker
+             (smoke absent or literal False)
   verdict    verdict == IMPROVED, replicated is True, no legacy/invalid reasons,
-             every guardrail is literal True, verdict.tuple_hash == tuple, and a
-             candidate model sha is present (artifact_hash)
+             every guardrail in REQUIRED_GUARDRAILS is literal True, verdict.tuple_hash == tuple,
+             verdict.serving_hash == the registry entry serving_hash, verdict.pool_hash ==
+             the contracted test pool sha256 (when a test pool is given), and a candidate
+             model sha is present (artifact_hash)
   serving    pass is True, model_sha256 == candidate model sha,
-             models_ini_sha256 present, min_completion_tokens >= 1 and met
+             models_ini_sha256 present, min_completion_tokens >= 1024 and met by the
+             measured completion_tokens, finite measured tok_s >= 200.0 (and >= a
+             reported min_tok_s when present)
   fidelity   pass is True, model_sha256 == candidate model sha
   provenance verify_envelope OK; exact_run_config_match is True; not
              HISTORICAL_RECONSTRUCTED; base/dataset/script/hyperparams hashes and
-             the q8 sha and models_ini sha/preset match the registry and reports
+             the q8 sha and models_ini sha/preset match the registry and reports;
+             pool.sha256 present and == verdict.pool_hash
   portability one artifact per target with pass True and model_sha256 == the
              candidate sha, or an ACTIVE signed bypass bound to this tuple
              (checked at today's date with subject=tuple_hash)
@@ -25,7 +31,9 @@ sentinel tuple appends nothing.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
 import sys
 from datetime import date
 from pathlib import Path
@@ -42,22 +50,54 @@ except ImportError:
     import registry as registry_mod
 
 PORTABILITY_TARGETS = ("rocm", "intel-arc", "basalt", "strata")
-# Tests point this at a temp ledger; the CLI has NO --bypasses override.
+# Required guardrail keys in verdict.json (matches sec-training/tests/test_promote_gate.py).
+REQUIRED_GUARDRAILS = ("refusal_kept", "tool_json_valid")
+MIN_COMPLETION_TOKENS = 1024
+MIN_TOK_S = 200.0
+# Tests point these at temp files; the CLI has NO --bypasses or --registry override.
 BYPASSES_PATH = None
+REGISTRY_PATH = None
+
+
+def _registry_path():
+    return Path(REGISTRY_PATH) if REGISTRY_PATH else registry_mod.default_registry_path()
+
+
+def _pinned_registry_anchor():
+    """Out-of-band trusted anchor from git HEAD (delegates to pre_train_gate)."""
+    try:
+        from ops import pre_train_gate as _ptg
+    except ImportError:
+        import pre_train_gate as _ptg
+    try:
+        return _ptg._pinned_registry_anchor()
+    except Exception:
+        return None
+
+
+def _file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def _load(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"expected JSON object in {path}")
+    return data
 
 
 def _norm_sha(value):
-    """Accept 'sha256:<hex>' or bare hex; returns lowercase hex or None."""
+    """Accept 'sha256:<64-hex>' or bare 64-hex; returns lowercase hex or None."""
     if not isinstance(value, str):
         return None
     v = value.strip().lower()
     if v.startswith("sha256:"):
         v = v[len("sha256:"):]
-    if len(v) >= 16 and all(c in "0123456789abcdef" for c in v):
+    if len(v) == 64 and all(c in "0123456789abcdef" for c in v):
         return v
     return None
 
@@ -68,7 +108,7 @@ def _tuple_known(tuple_hash, registry_path):
     if tuple_hash == "0" * 64:
         return None, "all-zero tuple_hash is the GENESIS sentinel, not a trained tuple"
     try:
-        entry = registry_mod.latest_for_tuple(tuple_hash, registry_path)
+        entry = registry_mod.latest_for_tuple(tuple_hash, str(registry_path))
     except Exception as exc:
         return None, f"registry unreadable: {exc!r}"
     if entry is None:
@@ -81,12 +121,16 @@ def _tuple_known(tuple_hash, registry_path):
                if not entry.get(f) or entry.get(f) == "unknown"]
     if missing:
         return None, "registry entry for the tuple is missing lineage field(s): " + ", ".join(missing)
-    if int(entry.get("max_steps") or 0) > 0 or entry.get("smoke") is True:
-        return None, "tuple is a smoke run (max_steps > 0): not promotion-eligible"
+    max_steps = entry.get("max_steps")
+    smoke = entry.get("smoke")
+    if (isinstance(max_steps, bool) or not isinstance(max_steps, int) or max_steps != 0
+            or (smoke is not None and smoke is not False)):
+        return None, ("tuple is a smoke run (max_steps must be a present exact int 0 and "
+                      "smoke absent or literal False): not promotion-eligible")
     return entry, None
 
 
-def check_verdict(v, tuple_hash):
+def check_verdict(v, tuple_hash, entry=None, expected_pool_sha=None):
     reasons = []
     if v.get("verdict") != "IMPROVED":
         reasons.append(f"verdict is {v.get('verdict')!r}, not IMPROVED")
@@ -98,31 +142,67 @@ def check_verdict(v, tuple_hash):
         reasons.append(f"verdict carries invalid_reasons: {v['invalid_reasons'][:2]}")
     if v.get("tuple_hash") != tuple_hash:
         reasons.append(f"verdict tuple_hash {v.get('tuple_hash')!r} does not match --tuple-hash")
+    v_serving = _norm_sha(v.get("serving_hash"))
+    if v_serving is None:
+        reasons.append("verdict lacks a valid 64-hex serving_hash")
+    elif entry is not None:
+        e_serving = _norm_sha(entry.get("serving_hash"))
+        if e_serving is None or v_serving != e_serving:
+            reasons.append("verdict serving_hash does not match the registry entry serving_hash")
+    v_pool = _norm_sha(v.get("pool_hash"))
+    if v_pool is None:
+        reasons.append("verdict lacks a valid 64-hex pool_hash")
+    elif expected_pool_sha is not None:
+        e_pool = _norm_sha(expected_pool_sha)
+        if e_pool is None or v_pool != e_pool:
+            reasons.append("verdict pool_hash does not match the contracted test pool sha256")
     guard = v.get("guardrails")
     if not isinstance(guard, dict) or not guard:
         reasons.append("verdict carries no guardrails object")
     else:
+        missing_g = [k for k in REQUIRED_GUARDRAILS if k not in guard]
+        if missing_g:
+            reasons.append("guardrails missing required key(s): " + ", ".join(missing_g))
         for key, ok in guard.items():
             if ok is not True:
                 reasons.append(f"guardrail not passing: {key}={ok!r}")
     return reasons
 
 
-def check_serving(s, model_sha):
+def check_serving(s, model_sha, min_completion_tokens=MIN_COMPLETION_TOKENS, min_tok_s=MIN_TOK_S):
     reasons = []
     if s.get("pass") is not True:
         reasons.append(f"serving gate pass={s.get('pass')!r}: {s.get('reasons')}")
     if _norm_sha(s.get("model_sha256")) != model_sha:
         reasons.append("serving gate model_sha256 does not match the verdict's candidate artifact_hash")
     if not _norm_sha(s.get("models_ini_sha256")):
-        reasons.append("serving gate report lacks models_ini_sha256")
+        reasons.append("serving gate report lacks a valid 64-hex models_ini_sha256")
     mct = s.get("min_completion_tokens")
-    if isinstance(mct, bool) or not isinstance(mct, int) or mct < 1:
-        reasons.append("serving gate report lacks a positive integer min_completion_tokens")
+    meas = s.get("measurement") or {}
+    if not isinstance(meas, dict):
+        meas = {}
+    if isinstance(mct, bool) or not isinstance(mct, int) or mct < min_completion_tokens:
+        reasons.append(
+            f"serving gate min_completion_tokens={mct!r} below required floor {min_completion_tokens}"
+        )
     else:
-        got = (s.get("measurement") or {}).get("completion_tokens")
+        got = meas.get("completion_tokens")
         if isinstance(got, bool) or not isinstance(got, int) or got < mct:
             reasons.append(f"serving measurement completion_tokens={got!r} below min_completion_tokens={mct}")
+    report_min_tps = s.get("min_tok_s")
+    required_tps = float(min_tok_s)
+    if report_min_tps is not None:
+        if isinstance(report_min_tps, bool) or not isinstance(report_min_tps, (int, float)) or not math.isfinite(report_min_tps):
+            reasons.append(f"serving gate min_tok_s={report_min_tps!r} is not a finite number")
+        elif float(report_min_tps) < float(min_tok_s):
+            reasons.append(f"serving gate min_tok_s={report_min_tps!r} below required floor {min_tok_s}")
+        else:
+            required_tps = max(required_tps, float(report_min_tps))
+    tok_s = meas.get("tok_s")
+    if isinstance(tok_s, bool) or not isinstance(tok_s, (int, float)) or not math.isfinite(tok_s):
+        reasons.append(f"serving measurement tok_s={tok_s!r} is missing or not a finite number")
+    elif float(tok_s) < required_tps:
+        reasons.append(f"serving measurement tok_s={tok_s!r} below required min_tok_s={required_tps}")
     return reasons
 
 
@@ -135,7 +215,7 @@ def check_fidelity(e, model_sha):
     return reasons
 
 
-def check_provenance(env, entry, model_sha, serving):
+def check_provenance(env, entry, model_sha, serving, verdict=None):
     reasons = []
     try:
         ok, why = provenance_mod.verify_envelope(env)
@@ -159,14 +239,26 @@ def check_provenance(env, entry, model_sha, serving):
     mi = env.get("models_ini") or {}
     if _norm_sha(mi.get("sha256")) != _norm_sha(serving.get("models_ini_sha256")):
         reasons.append("provenance models_ini.sha256 does not match the serving gate models_ini_sha256")
-    if serving.get("preset") and mi.get("preset") and mi.get("preset") != serving.get("preset"):
+    s_preset = serving.get("preset")
+    m_preset = mi.get("preset")
+    if not isinstance(s_preset, str) or not s_preset.strip():
+        reasons.append("serving gate report lacks a non-empty preset")
+    elif not isinstance(m_preset, str) or not m_preset.strip():
+        reasons.append("provenance models_ini.preset is missing or empty")
+    elif m_preset.strip() != s_preset.strip():
         reasons.append("provenance models_ini.preset does not match the serving gate preset")
+    pool_blob = env.get("pool") or {}
+    env_pool_sha = _norm_sha(pool_blob.get("sha256")) if isinstance(pool_blob, dict) else None
+    if env_pool_sha is None:
+        reasons.append("provenance pool.sha256 is missing or not a valid 64-hex sha256")
+    elif verdict is not None and _norm_sha(verdict.get("pool_hash")) != env_pool_sha:
+        reasons.append("verdict pool_hash does not match provenance pool.sha256")
     return reasons
 
 
 def check_portability(portability_dir, model_sha, tuple_hash, today):
     reasons = []
-    waived = None
+    unreadable = []
     if portability_dir:
         d = Path(portability_dir)
         for target in PORTABILITY_TARGETS:
@@ -177,7 +269,9 @@ def check_portability(portability_dir, model_sha, tuple_hash, today):
             try:
                 art = _load(p)
             except Exception as exc:
-                reasons.append(f"portability artifact unreadable: {p}: {exc}")
+                msg = f"portability artifact unreadable: {p}: {exc}"
+                reasons.append(msg)
+                unreadable.append(msg)
                 continue
             if art.get("pass") is not True:
                 reasons.append(f"portability artifact not pass: {p}")
@@ -186,77 +280,116 @@ def check_portability(portability_dir, model_sha, tuple_hash, today):
     else:
         reasons.append("portability artifacts not supplied (--portability-dir)")
     if not reasons:
-        return [], None, []
+        return [], None, [], []
     # a signed, ACTIVE bypass bound to this tuple (today's date, subject=tuple)
     try:
         active = bypasses_mod.check("portability", today, path=BYPASSES_PATH,
                                     subject=tuple_hash)
         if active:
             waived = active[0]
-            return [], waived.get("id"), reasons
+            if not isinstance(waived, dict) or not waived.get("id") or not waived.get("entry_hash"):
+                return reasons + ["portability bypass entry missing id or entry_hash"], None, reasons, unreadable
+            return [], dict(waived), reasons, []
     except Exception as exc:
-        return reasons + [f"portability bypass ledger rejected: {exc!r}"], None, reasons
-    return reasons, None, reasons
+        msg = f"portability bypass ledger rejected: {exc!r}"
+        return reasons + [msg], None, reasons, unreadable + [msg]
+    return reasons, None, reasons, unreadable
 
 
 def evaluate(args, today=None):
     today = today or date.today().isoformat()
-    report = {"decision": "REJECT", "reasons": [], "checks": {}}
-    entry, lineage_reason = _tuple_known(args.tuple_hash, args.registry)
+    registry_path = _registry_path()
+    transient_errors = []
+    report = {"decision": "REJECT", "reasons": [], "checks": {}, "transient_errors": transient_errors}
+    _pinned = _pinned_registry_anchor()
+    if _pinned is None:
+        anchor_reason = ("registry history integrity check failed: pinned anchor from git HEAD "
+                         "is unavailable (fail closed)")
+    else:
+        _anchor_err = registry_mod.verify_anchor(str(registry_path), required=True, pinned=_pinned)
+        anchor_reason = f"registry history integrity check failed: {_anchor_err}" if _anchor_err else None
+    report["checks"]["registry_anchor"] = [anchor_reason] if anchor_reason else []
+    if anchor_reason:
+        report["reasons"].append(anchor_reason)
+    entry, lineage_reason = _tuple_known(args.tuple_hash, registry_path)
     report["checks"]["tuple_lineage"] = [lineage_reason] if lineage_reason else []
     if lineage_reason:
         report["reasons"].append(lineage_reason)
     try:
         v = _load(args.verdict)
     except Exception as exc:
-        report["reasons"].append(f"verdict unreadable: {exc}")
+        msg = f"verdict unreadable: {exc}"
+        transient_errors.append(msg)
+        report["reasons"].append(msg)
+        report["tuple_hash"] = args.tuple_hash
+        report["date"] = today
+        report["verdict_path"] = args.verdict
         return False, report
-    report["checks"]["verdict"] = check_verdict(v, args.tuple_hash)
+    expected_pool_sha = None
+    test_pool_path = getattr(args, "test_pool", None)
+    if test_pool_path:
+        try:
+            expected_pool_sha = _file_sha256(test_pool_path)
+        except Exception as exc:
+            msg = f"test pool unreadable: {exc}"
+            transient_errors.append(msg)
+            report["checks"]["test_pool"] = [msg]
+    report["checks"]["verdict"] = check_verdict(
+        v, args.tuple_hash, entry=entry, expected_pool_sha=expected_pool_sha)
     model_sha = _norm_sha((v.get("candidate") or {}).get("artifact_hash"))
     if model_sha is None:
-        report["checks"]["verdict"].append("verdict lacks a candidate artifact_hash model sha")
+        report["checks"]["verdict"].append("verdict lacks a valid 64-hex candidate artifact_hash model sha")
     try:
         s = _load(args.serving_gate)
         report["checks"]["serving_gate"] = check_serving(s, model_sha)
     except Exception as exc:
         s = {}
-        report["checks"]["serving_gate"] = [f"serving gate unreadable: {exc}"]
+        msg = f"serving gate unreadable: {exc}"
+        transient_errors.append(msg)
+        report["checks"]["serving_gate"] = [msg]
     try:
         e = _load(args.export_fidelity)
         report["checks"]["export_fidelity"] = check_fidelity(e, model_sha)
     except Exception as exc:
-        report["checks"]["export_fidelity"] = [f"export fidelity unreadable: {exc}"]
+        msg = f"export fidelity unreadable: {exc}"
+        transient_errors.append(msg)
+        report["checks"]["export_fidelity"] = [msg]
     try:
         env = _load(args.provenance)
         if entry is None:
             report["checks"]["provenance"] = ["provenance not checked: tuple has no registry lineage"]
         else:
-            report["checks"]["provenance"] = check_provenance(env, entry, model_sha, s)
+            prov_reasons = check_provenance(env, entry, model_sha, s, verdict=v)
+            if prov_reasons and prov_reasons[0].startswith("provenance envelope unreadable:"):
+                transient_errors.extend(prov_reasons)
+            report["checks"]["provenance"] = prov_reasons
     except Exception as exc:
-        report["checks"]["provenance"] = [f"provenance envelope unreadable: {exc}"]
-    port_reasons, waived_id, port_all = check_portability(
+        msg = f"provenance envelope unreadable: {exc}"
+        transient_errors.append(msg)
+        report["checks"]["provenance"] = [msg]
+    port_reasons, waived, port_all, port_unreadable = check_portability(
         getattr(args, "portability_dir", None), model_sha, args.tuple_hash, today)
     report["checks"]["portability"] = port_reasons
-    if waived_id:
-        report["checks"]["portability_bypass"] = waived_id
+    if port_unreadable:
+        transient_errors.extend(port_unreadable)
+    if waived:
+        report["checks"]["portability_bypass"] = waived.get("id")
         report["portability_waived_reasons"] = port_all
+        report["bypass_used"] = waived.get("id")
+        report["bypass_used_entry_hash"] = waived.get("entry_hash")
+        report["bypass_scope_type"] = (
+            "tuple_bound" if (waived.get("tuple_hash") or waived.get("subject")) else "scope_wide"
+        )
     for k, v2 in report["checks"].items():
         if isinstance(v2, list):
-            report["reasons"].extend(v2)
+            for item in v2:
+                if item not in report["reasons"]:
+                    report["reasons"].append(item)
     ok = not report["reasons"]
     report["decision"] = "ACCEPT" if ok else "REJECT"
     report["tuple_hash"] = args.tuple_hash
     report["date"] = today
     report["verdict_path"] = args.verdict
-    if waived_id:
-        try:
-            w = next(x for x in bypasses_mod.check("portability", today, path=BYPASSES_PATH,
-                                                   subject=args.tuple_hash)
-                     if x.get("id") == waived_id)
-            report["bypass_used"] = w.get("id")
-            report["bypass_used_entry_hash"] = w.get("entry_hash")
-        except Exception:
-            pass
     return ok, report
 
 
@@ -268,18 +401,27 @@ def main(argv=None):
     ap.add_argument("--export-fidelity", required=True)
     ap.add_argument("--provenance", required=True)
     ap.add_argument("--portability-dir", default=None)
-    ap.add_argument("--registry", default=str(registry_mod.default_registry_path()))
+    ap.add_argument("--test-pool", default=None)
     ap.add_argument("--out", default=None)
     args = ap.parse_args(argv)
     today = date.today().isoformat()
+    registry_path = _registry_path()
     ok, report = evaluate(args, today=today)
-    if report["checks"].get("tuple_lineage"):
+    if report["checks"].get("registry_anchor"):
+        report["registry_appended"] = False
+        report["registry_append_skipped"] = "registry anchor check failed"
+        ok = False
+    elif report["checks"].get("tuple_lineage"):
         report["registry_appended"] = False
         report["registry_append_skipped"] = "tuple has no registry lineage"
         ok = False
+    elif report.get("transient_errors"):
+        report["registry_appended"] = False
+        report["registry_append_skipped"] = "transient/unreadable input error (not a domain rejection)"
+        ok = False
     else:
         try:
-            prior = registry_mod.latest_for_tuple(args.tuple_hash, args.registry) or {}
+            prior = registry_mod.latest_for_tuple(args.tuple_hash, str(registry_path)) or {}
             entry = dict(prior)
             entry.update({
                 "date": today, "tuple_hash": args.tuple_hash,
@@ -290,12 +432,14 @@ def main(argv=None):
             if report.get("bypass_used"):
                 entry["bypass_used"] = report["bypass_used"]
                 entry["bypass_used_entry_hash"] = report["bypass_used_entry_hash"]
+                if report.get("bypass_scope_type"):
+                    entry["bypass_scope_type"] = report["bypass_scope_type"]
             for f in ("base_sha", "dataset_sha", "script_sha", "hyperparams", "hyperparams_hash",
                       "serving_hash", "max_steps", "smoke"):
                 if f in prior:
                     entry[f] = prior[f]
             entry.setdefault("change_spec", "")
-            registry_mod.record(entry, args.registry)
+            registry_mod.record(entry, str(registry_path))
             report["registry_appended"] = True
         except Exception as exc:
             report["registry_appended"] = False
