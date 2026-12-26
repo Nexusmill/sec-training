@@ -1,4 +1,5 @@
-<!-- brief: sec-training/round5-helium-remediation | pbi sha256:ba5b1caedd94 | spec sha256:34154c69e0ab | built 2026-12-25T16:55:00+00:00 -->
+<!-- brief: sec-training/round5-helium-remediation | pbi sha256:45d7b3b10677 | spec sha256:34154c69e0ab | built 2026-12-26T14:40:00+00:00 -->
+<!-- STATUS 2026-12-26: TRANCHE A SCOPE COMPLETE (commits bb1049a caf58c5 fe27d79 efd9595 f8787e9 1c3efd8; sec-training 206 passed, sec-battery 150 passed). No Tranche A code work remains — do NOT relaunch a Tranche A run against this brief. AC4 (Tranche B) and AC6 (Tranche C) need a new brief whose scope matches the current bytes. -->
 
 ## Goal
 
@@ -8,29 +9,31 @@ Remediate every round-5 Helium finding in `sec-training` and `sec-battery` (and 
 items), commit through the adversarial gate, verify with fresh test runs, and resubmit the changes to
 Helium for the next process review. Repos: sec-training, sec-battery, work (registry).
 
-**AMENDMENT 2026-12-25 (Tranche A scope — this run, `sec-training` only):** AC1 promote_gate half,
-AC2b (dataset contract + curated-refusal artifact verified against git HEAD), AC3 (promote_gate
-binding holes), AC5 wiring (curated_refusals_v2: contract sha + build_mix_v4 with capped Category G
-upsampling + validate_dataset fail-closed/duplicate rejection + tests; label v2 as general
-harmlessness baseline MIT). LANDED and not to be re-fixed: AC1 pre-train half
-(1fcfe49, 23eb6a9), AC7 (52d32bd), AC2 signing-key half (eac0d36), AC5 external source (d2968db).
-DEFERRED: AC4 dataset_v4 rebuild (Tranche B), AC6 sec-battery pool (Tranche C), AC8 resubmission
-(orchestrator post-run step). Per-run budget ceiling $3.00 (owner 2026-12-25; owner-signed approval record).
+**TRANCHE A SCOPE (2026-12-25/26, `sec-training` only) — LANDED AND CLOSED 2026-12-26:** AC1
+promote_gate half, AC2b (dataset contract + curated-refusal artifact verified against git HEAD), AC3
+(promote_gate binding holes), AC5 wiring (curated_refusals_v2: contract sha + build_mix_v4 with
+capped Category G upsampling + validate_dataset fail-closed/duplicate rejection + tests; label v2 as
+general harmlessness baseline MIT). Commits: bb1049a, caf58c5, fe27d79, efd9595, f8787e9, 1c3efd8.
+Earlier landed and not to be re-fixed: AC1 pre-train half (1fcfe49, 23eb6a9), AC7 (52d32bd), AC2
+signing-key half (eac0d36), AC5 external source (d2968db). DEFERRED (not in this brief): AC4
+dataset_v4 rebuild (Tranche B), AC6 sec-battery pool (Tranche C), AC8 resubmission (orchestrator
+post-run step). Per-run budget ceiling $3.00 (owner 2026-12-25; owner-signed approval record).
 
 ## Acceptance criteria
 
-**Status 2026-12-25 (amendment below):** AC1 pre-train half LANDED (`1fcfe49`, `23eb6a9`) —
-promote_gate half OPEN; AC7 LANDED (`52d32bd`); AC2 signing-key half LANDED (`eac0d36`) —
-contract/refusal-artifact pin OPEN; AC5 external source SUPPLIED (`spec/curated_refusals_v2.jsonl`,
-provenance + extractor + test) — wiring OPEN; AC3, AC4, AC6, AC8 OPEN. THIS run (Tranche A)
-covers AC1 promote_gate half, AC2b, AC3 AND AC5 wiring; AC4, AC6, AC8 are OUT of this run.
+**Status 2026-12-26 (TRANCHE A COMPLETE):** AC1 LANDED (`1fcfe49`, `23eb6a9`, `f8787e9`,
+`1c3efd8`); AC2 LANDED (`eac0d36`, `bb1049a`, `1c3efd8`); AC3 LANDED (`f8787e9`, `1c3efd8`);
+AC5 LANDED (`d2968db`, `caf58c5`, `fe27d79`, `efd9595`, `1c3efd8`); AC7 LANDED (`52d32bd`);
+AC4 OPEN (Tranche B); AC6 OPEN (Tranche C); AC8 OPEN (Helium round 6 resubmission, orchestrator
+post-run step 2026-12-26). Fresh suites 2026-12-26: sec-training 206 passed, sec-battery 150 passed.
+No Tranche A work remains — do NOT relaunch a Tranche A run on this brief.
 
-- [ ] AC1: `pre_train_gate.py`, `train_qwen35_v2.py` and `promote_gate.py` accept no `--registry`
+- [x] AC1: `pre_train_gate.py`, `train_qwen35_v2.py` and `promote_gate.py` accept no `--registry`
       CLI flag; both gates always verify the registry anchor against the git-HEAD pinned anchor;
       a test shows a fresh temp registry cannot be used to retry a rejected tuple via CLI.
-- [ ] AC2: Ed25519 public key, dataset contract and curated-refusal artifact are verified against
+- [x] AC2: Ed25519 public key, dataset contract and curated-refusal artifact are verified against
       git HEAD (or an out-of-band fingerprint); a worktree-modified trust root is refused; tests cover.
-- [ ] AC3: `promote_gate.py` binds `serving_hash` and `pool_hash`, requires a non-empty guardrails
+- [x] AC3: `promote_gate.py` binds `serving_hash` and `pool_hash`, requires a non-empty guardrails
       object, enforces `min_tok_s`/probe floor, requires full sha256 digests (no 16-hex prefix), fails
       closed on a missing preset, keeps `bypass_used*` on every read path, and does not write
       `REJECTED` on transient/unreadable input errors; tests cover each.
@@ -39,13 +42,13 @@ covers AC1 promote_gate half, AC2b, AC3 AND AC5 wiring; AC4, AC6, AC8 are OUT of
       no CVSS v2, malformed rows rejected); build docstring matches behaviour; holdout guard checks
       templates and answers; artifacts regenerated (contract report PASS, Policy D CLEAN on train
       and holdout, masks/parity pass, build report).
-- [ ] AC5: G refusal rows come from an externally curated / owner-approved source artifact with a
+- [x] AC5: G refusal rows come from an externally curated / owner-approved source artifact with a
       dated State amendment (not 12 agent-authored pairs self-labelled as curated); contract sha
       pinned.
 - [ ] AC6: generic single-word needles removed from the dev and test pools (decontamination
       informational needle hits drop materially); test-pool clustering has no silent singleton
       fallback; pool regenerated with updated sha and artifacts regenerated against it.
-- [ ] AC7: `_pinned_registry_anchor()` fails closed on git failure (no `_BOOTSTRAP` fail-open path).
+- [x] AC7: `_pinned_registry_anchor()` fails closed on git failure (no `_BOOTSTRAP` fail-open path).
 - [ ] AC8: Fresh test runs after the last edit pass (sec-training and sec-battery), every commit
       landed through the adversarial gate, and the changes are resubmitted to Helium with the review
       saved as `REVIEW_ROUND<N>_<UTC-date>.md` (next round number, UTC date of the submission).
