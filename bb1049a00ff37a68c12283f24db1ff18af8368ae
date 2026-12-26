@@ -1,0 +1,45 @@
+{
+ "type": "CLEAR",
+ "commit": "bb1049a00ff37a68c12283f24db1ff18af8368ae",
+ "caller": "unknown",
+ "ladder": "ladder=local-pair sha=efb944d95ca6",
+ "when": "20261225-204602",
+ "files": {
+  "ops/pre_train_gate.py": {
+   "sha": "b51bc32ca7a5b7b5ff71de41cbe6bab0449343f24a020ecf436df6222318fc82",
+   "model": "local:main.gguf-b65",
+   "verdict": "CLEAR",
+   "when": "20261225-204540",
+   "artifact": ".adversary/reviews/gate_20261225-204540.md"
+  },
+  "ops/signing.py": {
+   "sha": "0bb3937085f480540e0b2b040d1ec743be2a773660a1aaed3d2c6a2b3376d92c",
+   "model": "local:main.gguf-b65",
+   "verdict": "CLEAR",
+   "when": "20261225-204540",
+   "artifact": ".adversary/reviews/gate_20261225-204540.md"
+  },
+  "tests/test_signing.py": {
+   "sha": "cf2eb47f22d203e3e0b4e93d428a7a2a4f4194eff0ca89a8c4a3107dbabf329f",
+   "model": "local:main.gguf-b65",
+   "verdict": "CLEAR",
+   "when": "20261225-204540",
+   "artifact": ".adversary/reviews/gate_20261225-204540.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261225-204540.md": "model: local:main.gguf-b65 | provider: None | usage: {'completion_tokens': 5473, 'prompt_tokens': 5888, 'total_tokens': 11361, 'prompt_tokens_details': {'cached_tokens': 767}} | scrubbed: 0 | ladder=local-pair sha=efb944d95ca6 | files: ['ops/pre_train_gate.py', 'ops/signing.py', 'tests/test_signing.py'] | caller: unknown\r\n\r\nReviewed all staged files: ops/pre_train_gate.py \u2014 verified the new dataset-contract trust-root check runs unconditionally before _validate_dataset, fails closed on ValueError, uses the supplied contract path against the canonical HEAD file, and preserves the existing ALLOW/DENY flow; ops/signing.py \u2014 verified _git_head_file_bytes fails closed on git errors, verify_file_matches_head compares CRLF-normalized SHA-256 digests with hmac.compare_digest, handles missing/unreadable files, and verify_trust_roots covers both declared trust-root files; tests/test_signing.py \u2014 verified the added tests cover matching roots, tampered contract and refusals, tampered path overrides, CRLF checkouts, git-HEAD failure, missing files, and the real repository. No concrete logic, security, or caller defect survived checking.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261225-204540.md": {
+   "embedded": "0006916311600782e26235a01c57055f1de49a111e8ea96ef2b225528425a92d",
+   "disk": "0006916311600782e26235a01c57055f1de49a111e8ea96ef2b225528425a92d"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "34c38cf8d1eba6a4ee068e939630d3c61cbb1712d0a142feafe4a6b31d5d6850",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "wx6ewdf0WvxJX8IvUqwHV79tWc//qMjt6UYIyxPPfYeNnJi0XsLUFs8CzijGWDIYBITGcKIg9Zneq/htEE4DAw==",
+ "mac": "15ee76bf8d59b16733be6164336a3456026f416f19e2e02b5e1dd3a176770354"
+}
