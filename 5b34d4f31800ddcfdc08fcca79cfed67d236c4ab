@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "5b34d4f31800ddcfdc08fcca79cfed67d236c4ab",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-144721",
+ "files": {
+  "artifacts/kg_ab_comparison.json": {
+   "sha": "379fc950510e3e10c28369c24df683236c9a114644473c116d2bd607cbbe220b",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-144717",
+   "artifact": ".adversary\\reviews\\gate_20261226-144717.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-144717.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 603, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['artifacts/kg_ab_comparison.json', 'docs/KG_AB_REPORT_2026-12-26.md'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed both staged files and cross-checked every shared value, label, and conclusion between them. In `artifacts/kg_ab_comparison.json`, I checked the JSON structure and required comparison fields, the SHA-256 strings, the `identical_epoch0_order_AB` flag, baseline/arm A/arm B loss and step values, the A versus B `mean_kg_align_loss` distinction, `stopped_early` flags, and the full tuple hashes. The abbreviated hashes and rounded metrics in the report match the JSON: baseline `7f3d5414`, A `38eb1d6d`, and B `10da08c9`; best evaluation losses round to 0.693752, 0.767272, and 0.775231, and training losses round to 0.6094, 0.6903, and 0.6948. The JSON correctly distinguishes A as curriculum-only with zero alignment loss from B as curriculum plus alignment with nonzero alignment loss. In `docs/KG_AB_REPORT_2026-12-26.md`, I checked the controlled-design claims for internal consistency, the dataset and holdout hashes against the JSON, the 148-row/29-row and two-epoch arithmetic against 296 total steps (148 \u00d7 2 = 296), the early-stopping narrative against the recorded 200-step endpoints, the non-promotion and `PENDING` status claims, and the interpretation section. The report explicitly limits its conclusion to holdout cross-entropy, does not claim a capability improvement, states that capability evaluation has not yet been run, and accurately reports that both KG arms performed worse than the stated baseline. I also checked for scope drift between documentation and machine-readable artifact, unsupported promotion claims, contradictory loss rankings, hash truncation mismatches, and numeric rounding errors. The omitted enclosing content of the JSON prevents independent inspection of lines 2\u201327 beyond the supplied diff, but the complete added JSON is present in the staged diff and is internally valid. No supplied project specification or active invariant row conflicts with these reporting-only additions, and no code paths, callers, persistence operations, or security sinks are modified. The missing trailing newline and backslashes in a Windows local-artifact path are presentational and cause no functional defect. The causal explanation for the observed loss increase is interpretive, but it is framed within a clearly labeled interpretation section and does not contradict any supplied measurement; I found no concrete falsifiable inconsistency requiring a blocking finding.\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-144717.md": {
+   "embedded": "f5038b726a357a4c0f856b6404227fe183d6870799a0842aac7da776d45f2615",
+   "disk": "f5038b726a357a4c0f856b6404227fe183d6870799a0842aac7da776d45f2615"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "869f743d78e8cd743c19ce5d995a3269f6635fdf5734ce8b995ac551c65a5629",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "XA4jNS73s5y1N3LY8iGF0vpYxIZ4WGkiHDQ0YyLxDjxMCAVknCARsM/+QH07msmYn4++y6IA1s0w609gLxD9BA==",
+ "mac": "b18dfbfee8d8e462207d0515570992cd3dbe5b8c8aed05d97775b64ef8bc7266"
+}
