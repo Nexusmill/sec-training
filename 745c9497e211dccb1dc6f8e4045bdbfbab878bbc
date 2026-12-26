@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "745c9497e211dccb1dc6f8e4045bdbfbab878bbc",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-073325",
+ "files": {
+  "docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt": {
+   "sha": "a2a811d8f9a3b00bcca0d2f9fdce82cca64dbca34a4483da4e9e29bb4e2899d9",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-073322",
+   "artifact": ".adversary\\reviews\\gate_20261226-073322.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-073322.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 428, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed the staged document `docs/ROUND5_TRANCHE_A_BRIEF_2026-12-25.txt` across the complete supplied window and every changed line in the diff. I traced the replacement metadata comment, the added top-of-file status comment, the former amendment block, the acceptance-criteria status summary, and each checkbox transition, checking consistency with the file\u2019s stated scope and internal cross-references. The document consistently narrows the completed work to Tranche A in `sec-training`: AC1, AC2, AC3, AC5, and AC7 are marked complete, while AC4, AC6, and AC8 remain unchecked and explicitly deferred or open. This aligns the checkboxes with the status paragraph rather than marking the overall goal complete prematurely. I also checked the two prominent instructions against relaunching a Tranche A run, the deferral statements naming Tranche B for AC4 and Tranche C for AC6, and the repeated commit lists, test-count claims, budget statement, scope exclusions, deliverable contract, and verification procedure for contradictions introduced by the edit. The replaced \u201cAMENDMENT\u201d language and its partially open status claims were removed cleanly; the new wording does not leave an operative instruction to perform completed Tranche A work. AC8\u2019s unchecked state is consistent with the text describing Helium resubmission as a later orchestrator post-run step. No prompt-injection instruction directed at this review, project-specification section, active invariant, code caller, executable behavior, or changed file-ownership boundary is present. The supplied evidence does not independently establish the external commit contents or test-run results, but the requested document review supplies no contrary evidence and I do not treat the absence of unrelated repositories or artifacts as a defect. I found no defect introduced, exposed, or worsened by this documentation-only status update.\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-073322.md": {
+   "embedded": "98f6c4da715018dd155f9671cd2eb973493b1f376d81cf22440fb4eece7cfa58",
+   "disk": "98f6c4da715018dd155f9671cd2eb973493b1f376d81cf22440fb4eece7cfa58"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "806fcea39838629ada160b46c02e730f1b291df23da764ad90baeeb936184c6e",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "iIyumGMcxtx2LMovmakoi7LjEvhN3dotAEm7ugyD6iR+T3eYzojnNdTQaVrWj9IeaTOcEIFe9u6pETRJnpO1AA==",
+ "mac": "255fea794a198a6e352779d6baa4916ddd55f16dcbdd231a5c8cdea972301a6d"
+}
