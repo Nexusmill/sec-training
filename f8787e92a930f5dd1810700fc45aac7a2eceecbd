@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "f8787e92a930f5dd1810700fc45aac7a2eceecbd",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-023208",
+ "files": {
+  "tests/test_registry_gate.py": {
+   "sha": "4134af1c73d6943cb3ba96df4e18c8ed93af8c9fb202a614af71c35802e40fb9",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-023142",
+   "artifact": ".adversary/reviews/gate_20261226-023142.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261226-023142.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 496, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['tests/test_registry_gate.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed `tests/test_registry_gate.py`, specifically the complete enclosing `compliant_dataset(directory)` fixture body supplied in the scoped window and the three-line modification within it. The change replaces the artifact path `spec/curated_refusals_v1.jsonl` with `spec/curated_refusals_v2.jsonl`, changes the two fixture rows\u2019 declared `source` values from `curated-refusal-v1` to `hh-rlhf-harmless-base`, and otherwise preserves the prompts and answers read from `_art[0]` and `_art[1]`. I traced the fixture\u2019s row construction, stratum counts, G-stratum population, training JSONL write, holdout row construction, and holdout write to check whether the edit affects dataset size, stratum membership, indices, encoding, file paths, or return values. The loop bounds and all non-G rows are untouched; both G rows are still appended unconditionally in the same order; the original list parsing still filters blank lines and uses explicit UTF-8 decoding; and `write_jsonl` and the function\u2019s return statement are unchanged. I also checked the source-label consistency between the two sibling append operations and between each label and the corresponding artifact path: both rows now use the same v2 source label and both come from the v2 file, so there is no asymmetric or partially migrated fixture branch. I considered index and shape hazards\u2014specifically whether `_art` could be empty or have fewer than two records\u2014but the diff neither introduces nor worsens that pre-existing indexing assumption, and no evidence in the supplied bytes establishes that the v2 artifact lacks the required records. Likewise, the supplied material does not show a schema or gate rule that rejects the new `source` value or requires the old label, so asserting such a contract failure would be speculation rather than a byte-grounded defect. The reviewed change is a small, symmetric test-fixture migration with no broken caller, signature, return-shape, ordering, concurrency, cleanup, or arithmetic behavior visible in the provided bytes.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261226-023142.md": {
+   "embedded": "c53b0e942d35eebb38a565882a1f9399ffb2b0a2b00d5797755e4730197fc5ff",
+   "disk": "c53b0e942d35eebb38a565882a1f9399ffb2b0a2b00d5797755e4730197fc5ff"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "eb699093011d0aaba70f5b760daca960550e2bdea0a884d45f49382c5fc2fb8f",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "2YonuhoZ41tbYTltjnUULrhYi0Wc5PDyaJoJDsGQhAkPxuUPydR9Abw4v6JQOxWs1TmbRhOmi35y7AQhLGKwDA==",
+ "mac": "2d0d3c7571187c2adb095ed455190ead93a32cfc7c28f804a61d6a729c584af6"
+}
