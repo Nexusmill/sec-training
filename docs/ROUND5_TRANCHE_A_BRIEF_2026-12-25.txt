@@ -1,5 +1,5 @@
-<!-- brief: sec-training/round5-helium-remediation | pbi sha256:c787108491b1 | spec sha256:34154c69e0ab | built 2026-12-26T14:40:00+00:00 -->
-<!-- STATUS 2026-12-26: TRANCHE A SCOPE COMPLETE (commits bb1049a caf58c5 fe27d79 efd9595 f8787e9 1c3efd8; sec-training 206 passed, sec-battery 150 passed). No Tranche A code work remains — do NOT relaunch a Tranche A run against this brief. AC4 (Tranche B) and AC6 (Tranche C) need a new brief whose scope matches the current bytes. -->
+<!-- brief: sec-training/round5-helium-remediation | pbi sha256:f9af46afe39c | spec sha256:34154c69e0ab | built 2026-12-26T14:40:00+00:00 -->
+<!-- STATUS 2026-12-26: TRANCHE A SCOPE COMPLETE (commits bb1049a caf58c5 fe27d79 efd9595 f8787e9 1c3efd8; sec-training 206 passed, sec-battery 150 passed). No Tranche A code work remains — do NOT relaunch a Tranche A run against this brief. AC4 (Tranche B) and AC6 (Tranche C) LANDED 2026-12-26 (`8ab8f3f`/`51a3a0e`/`259797c`/`42559c8` in sec-training; `a6bb823` in sec-battery). -->
 
 ## Goal
 
@@ -26,7 +26,7 @@ AC1 LANDED (`1fcfe49`, `23eb6a9`, `f8787e9`, `1c3efd8`); AC2 PARTIAL (`eac0d36`,
 `1c3efd8`; owner approval unverified, CI open); AC3 PARTIAL (`f8787e9`, `1c3efd8`; `--test-pool`
 optional/unpinned, `transient_errors` suppresses domain REJECTED); AC5 LANDED (`d2968db`,
 `caf58c5`, `fe27d79`, `efd9595`, `1c3efd8`; approval unverified, G upsampling vs duplicate-G
-conflict); AC7 LANDED (`52d32bd`); AC4 OPEN (Tranche B); AC6 OPEN (Tranche C); AC8 DONE (Helium
+conflict); AC7 LANDED (`52d32bd`); AC4 LANDED 2026-12-26 (Tranche B: `8ab8f3f`/`51a3a0e`/`259797c`/`42559c8`); AC6 LANDED 2026-12-26 (Tranche C: sec-battery `a6bb823`); AC8 DONE (Helium
 round 6 submitted, `REVIEW_ROUND6_2026-12-26.md`). Fresh suites 2026-12-26: sec-training 206 passed,
 sec-battery 150 passed. No Tranche A work remains — do NOT relaunch a Tranche A run on this brief.
 
@@ -39,7 +39,7 @@ sec-battery 150 passed. No Tranche A work remains — do NOT relaunch a Tranche 
       object, enforces `min_tok_s`/probe floor, requires full sha256 digests (no 16-hex prefix), fails
       closed on a missing preset, keeps `bypass_used*` on every read path, and does not write
       `REJECTED` on transient/unreadable input errors; tests cover each.
-- [ ] AC4: dataset_v4's primary shares are actually near the contract eval weights (E ~20%,
+- [x] AC4: dataset_v4's primary shares are actually near the contract eval weights (E ~20%,
       B+C ~45% within `share_tolerance`) and quality filters drop broken B/F rows (no `CWE: n/a`,
       no CVSS v2, malformed rows rejected); build docstring matches behaviour; holdout guard checks
       templates and answers; artifacts regenerated (contract report PASS, Policy D CLEAN on train
@@ -47,7 +47,7 @@ sec-battery 150 passed. No Tranche A work remains — do NOT relaunch a Tranche 
 - [x] AC5: G refusal rows come from an externally curated / owner-approved source artifact with a
       dated State amendment (not 12 agent-authored pairs self-labelled as curated); contract sha
       pinned.
-- [ ] AC6: generic single-word needles removed from the dev and test pools (decontamination
+- [x] AC6: generic single-word needles removed from the dev and test pools (decontamination
       informational needle hits drop materially); test-pool clustering has no silent singleton
       fallback; pool regenerated with updated sha and artifacts regenerated against it.
 - [x] AC7: `_pinned_registry_anchor()` fails closed on git failure (no `_BOOTSTRAP` fail-open path).
