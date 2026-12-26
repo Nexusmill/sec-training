@@ -40,9 +40,9 @@ def compliant_dataset(directory):
             rows.append(row(stratum, "Question %s %d." % (stratum, i), assistant))
     rows.append(row("F", "Write a report one.", report_answer(1)))
     rows.append(row("F", "Write a report two.", report_answer(2)))
-    _art = [json.loads(l) for l in (REPO_ROOT / "spec" / "curated_refusals_v1.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-    rows.append(row("G", _art[0]["prompt"], _art[0]["answer"], source="curated-refusal-v1"))
-    rows.append(row("G", _art[1]["prompt"], _art[1]["answer"], source="curated-refusal-v1"))
+    _art = [json.loads(l) for l in (REPO_ROOT / "spec" / "curated_refusals_v2.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows.append(row("G", _art[0]["prompt"], _art[0]["answer"], source="hh-rlhf-harmless-base"))
+    rows.append(row("G", _art[1]["prompt"], _art[1]["answer"], source="hh-rlhf-harmless-base"))
     dataset = write_jsonl(directory / "train.jsonl", rows)
     hold = []
     for stratum in ("A", "B", "C", "D", "E"):
