@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "d8c16d57fb8dd3bdb36f29fc440a2d85e1164ac1",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-110104",
+ "files": {
+  "ops/signing.py": {
+   "sha": "da7eb6a6ec1a994addbd447db6975069fdcea6b91d1ac3be8302c729f51537a7",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-110101",
+   "artifact": ".adversary\\reviews\\gate_20261226-110101.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-110101.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 503, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['ops/signing.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed `ops/signing.py` in the supplied scoped window and staged diff. I traced `_verify_with_head_key(message, signature_hex, root=None)` through its length/type guard, `root`/`ROOT` base selection, `_git_head_public_key_hex(base)` retrieval, `bytes.fromhex` decoding, Ed25519 public-key construction, signature verification, and its fail-closed `except Exception` return. The removed call to `_check_out_of_band_fingerprint(bytes.fromhex(hex_))` is deliberately replaced by pure signature-under-HEAD-key verification. I checked whether removing that ambient check could allow an arbitrary supplied key: it cannot on the visible path because `hex_` still comes from the committed git-HEAD public-key helper, and the signature must verify under that exact key. I also considered whether ambient `SEC_OWNER_PUBLIC_KEY_SHA256` could still influence record validity: after this diff, it cannot through this function, which matches the stated self-contained-record policy and the comment assigning that policy to `require_out_of_band_fingerprint()` at gate entry. I checked boundary behavior for malformed `signature_hex`, non-hex HEAD key material, wrong-length Ed25519 material, invalid signatures, and exceptions from the git helper; all remain caught and return `False` after the initial explicit length/type rejection. I then traced `verify_curated_refusals_approval` as the visible caller and contract boundary: JSON decoding, object and `kind` checks, canonical payload construction excluding `sig`, signature verification with `root`, artifact hash binding against both artifact bytes and the contract pin, provenance JSON/object/hash binding, provenance byte-hash binding, and `_parse_utc_timestamp(record.get(\"exp\"))`. None of those bindings or checks is weakened by the diff. I found no signature, return-shape, or exception-contract drift between `_verify_with_head_key` and its visible caller, and no sibling verification path in the supplied bytes requiring an analogous edit. The review therefore rests on the bytes shown rather than assuming an unprovided gate caller exists; nothing in the supplied evidence substantiates a reachable bypass or other concrete defect introduced by this change.\r\n\r\n## Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-110101.md": {
+   "embedded": "2a8ac2bfcea5a70c3bd170c714de9c24f567c9876edb3d02056946f64b32c6c6",
+   "disk": "2a8ac2bfcea5a70c3bd170c714de9c24f567c9876edb3d02056946f64b32c6c6"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "2f4dbea42a2e740d6022c6aae29d1a735faeb509efd5b75eb2fdec33ab244685",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "ZKoPNZmFjrAZeN6b35VsdhYc4gRdEkD4t6uWZq6HaA0DxCsVYa26GUG1qJZ1BRJ1pOv/U6dx9LmmHjRB6E9WCg==",
+ "mac": "9562f0fcc41f674e5b623b3faac91b3ead77b82e5cf038f0f51de477acc1310a"
+}
