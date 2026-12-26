@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "efd9595f1d424164b3c980549e181936a1c5fa52",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-021500",
+ "files": {
+  "tests/test_validate_dataset.py": {
+   "sha": "6adbd2e39ef3701e234448f7aadb61b78cad85df55d2a41839cb99fb77b5ff97",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-021444",
+   "artifact": ".adversary/reviews/gate_20261226-021444.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261226-021444.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 438, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['tests/test_validate_dataset.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### Preamble\r\n\r\nReviewed `tests/test_validate_dataset.py` in full as supplied through its scoped window and staged diff. I traced the shared `row` and `compliant` fixtures, especially the G-stratum construction from `ARTIFACT_G[:2]` and its updated `hh-rlhf-harmless-base` source, and checked that the existing self-labeled refusal test deliberately overwrites prompts so its non-synthetic-refusal assertion remains distinct from artifact membership. I examined both new duplicate-G tests for copy depth and fixture mutation: the first deep-copies the message dictionaries before appending, and the second serializes/deserializes the row before uppercasing and padding its prompt, so neither mutates the original dataset rows in memory. I also checked the two monkeypatch tests for restoration on exceptions through `try/finally`, their delegation signature `(rel_path, path=None, root=None)`, and whether their expected reason substrings align with their respective trust-root and refusal-artifact paths. In the malformed-artifact test, I verified that the config points to a file in the same directory as the temporary contract, updates the SHA-256 to match those malformed bytes, and exercises both `_refusal_artifact_hashes` returning an empty set and full `validate` failing closed with a refusal-source reason. I looked for broken callers, altered public interfaces, state leakage between tests, filesystem path mistakes, and assertions that could pass without exercising their named condition; none was substantiated from the provided bytes. The production validator is not supplied, so exact internal enforcement details cannot be independently traced here, but the test-side setup and restoration behavior are internally consistent.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261226-021444.md": {
+   "embedded": "90d0ee0b07b7401f12edfa8ff92d040e08226ca9803e907a49b648552330a9c2",
+   "disk": "90d0ee0b07b7401f12edfa8ff92d040e08226ca9803e907a49b648552330a9c2"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "788d0a1778e0cbc28ea3013a7f45c45b7a0e8463cc29663f25c6194dbb56e302",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "t+B8jr6/vUbaaFnqFHjN6VWyrmgDO8E0mgdWqvsBapL4K0c4U201oWyEUOrfF9j/5Wjvna5b0uuWg/jj1i6GBg==",
+ "mac": "eb699093011d0aaba70f5b760daca960550e2bdea0a884d45f49382c5fc2fb8f"
+}
