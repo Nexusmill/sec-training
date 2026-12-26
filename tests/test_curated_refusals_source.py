@@ -93,13 +93,14 @@ def _approval_parts():
     return approval, artifact, provenance, contract
 
 
-def _resign(record, tmp_path):
+def _resign(record, tmp_path, monkeypatch):
     """Sign `record` with a fresh key whose public key is committed at the HEAD of a temp repo."""
     import subprocess
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     key = Ed25519PrivateKey.generate()
     pub = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
+    monkeypatch.setenv("SEC_OWNER_PUBLIC_KEY_SHA256", hashlib.sha256(bytes.fromhex(pub)).hexdigest())
     repo = tmp_path / "sign_repo"
     (repo / "spec").mkdir(parents=True, exist_ok=True)
     (repo / "spec" / "owner_ed25519_public.key").write_text(pub + "\n", encoding="utf-8")
@@ -135,11 +136,11 @@ def test_owner_approval_tampered_signature_refused():
             contract["refusal_source_artifact_sha256"])
 
 
-def test_owner_approval_hash_binding_refused_even_when_resigned(tmp_path):
+def test_owner_approval_hash_binding_refused_even_when_resigned(tmp_path, monkeypatch):
     approval, artifact, provenance, contract = _approval_parts()
     bad = dict(approval)
     bad["artifact_sha256"] = "1" * 64
-    resigned, repo = _resign(bad, tmp_path)
+    resigned, repo = _resign(bad, tmp_path, monkeypatch)
     with pytest.raises(ValueError) as exc:
         signing.verify_curated_refusals_approval(
             json.dumps(resigned).encode("utf-8"), artifact, provenance,
@@ -148,7 +149,7 @@ def test_owner_approval_hash_binding_refused_even_when_resigned(tmp_path):
 
     bad2 = dict(approval)
     bad2["provenance_sha256"] = "2" * 64
-    resigned2, repo2 = _resign(bad2, tmp_path)
+    resigned2, repo2 = _resign(bad2, tmp_path, monkeypatch)
     with pytest.raises(ValueError) as exc2:
         signing.verify_curated_refusals_approval(
             json.dumps(resigned2).encode("utf-8"), artifact, provenance,
@@ -163,7 +164,7 @@ def test_owner_approval_contract_pin_mismatch_refused():
             json.dumps(approval).encode("utf-8"), artifact, provenance, "f" * 64)
 
 
-def test_owner_approval_exp_rule(tmp_path):
+def test_owner_approval_exp_rule(tmp_path, monkeypatch):
     approval, artifact, provenance, contract = _approval_parts()
     after_exp = datetime.datetime(2027, 1, 1, tzinfo=datetime.timezone.utc)
     # ENFORCED EXP RULE: signature + hash bindings stay authoritative for dataset
@@ -178,7 +179,7 @@ def test_owner_approval_exp_rule(tmp_path):
 
     bad = dict(approval)
     bad["exp"] = "not-a-timestamp"
-    resigned, repo = _resign(bad, tmp_path)
+    resigned, repo = _resign(bad, tmp_path, monkeypatch)
     with pytest.raises(ValueError):
         signing.verify_curated_refusals_approval(
             json.dumps(resigned).encode("utf-8"), artifact, provenance,

@@ -8,10 +8,9 @@ permissions:
   contents: read
 
 env:
-  # Out-of-band sha256 fingerprint of the raw 32-byte owner Ed25519 public key
-  # (independent of spec/owner_ed25519_public.key; changes to spec/ or this value
-  # require CODEOWNER review of .github/ as well as spec/).
-  SEC_OWNER_PUBLIC_KEY_SHA256: "adb0a2a6ce29a8571f780bf433befa49a7d910d86a592a59fab57474b87ef91d"
+  # Out-of-band sha256 fingerprint stored in the GitHub Actions repo Variable
+  # SEC_OWNER_PUBLIC_KEY_SHA256 (outside tracked git bytes; set via gh variable).
+  SEC_OWNER_PUBLIC_KEY_SHA256: ${{ vars.SEC_OWNER_PUBLIC_KEY_SHA256 }}
   SEC_BATTERY_CONFIG: ${{ github.workspace }}/sec-battery/config/default.json
 
 jobs:
@@ -28,7 +27,7 @@ jobs:
         with:
           repository: Nexusmill/sec-battery
           path: sec-battery
-          token: ${{ secrets.SEC_BATTERY_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          ref: 25ddabaacf623cd5fe8faf62a26a4e694466f9ca
           persist-credentials: false
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -36,7 +35,7 @@ jobs:
           python-version: "3.11"
       - name: Install test dependencies
         working-directory: ${{ github.workspace }}/sec-training
-        run: python -m pip install --upgrade pip pytest cryptography
+        run: python -m pip install --upgrade pip && python -m pip install pytest==9.0.2 cryptography==49.0.0
       - name: Verify trust roots match git HEAD and fingerprint
         working-directory: ${{ github.workspace }}/sec-training
         run: |

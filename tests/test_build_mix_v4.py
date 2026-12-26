@@ -1,4 +1,5 @@
 import hashlib
+import os
 import json
 import subprocess
 import sys
@@ -176,7 +177,7 @@ class BuildMixV4Test(unittest.TestCase):
     def test_load_curated_refusals_accepts_committed_trust_roots(self):
         with tempfile.TemporaryDirectory() as td:
             repo, contract_path, _, pub = _init_trust_repo(td)
-            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub):
+            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub), mock.patch.dict(os.environ, {"SEC_OWNER_PUBLIC_KEY_SHA256": hashlib.sha256(bytes.fromhex(Path(pub).read_text(encoding="utf-8").strip())).hexdigest()}):
                 rows = build_mix_v4.load_curated_refusals(contract_path, root=repo)
             self.assertEqual(len(rows), 5)
             self.assertTrue(all(r["source"] == "hh-rlhf-harmless-base" for r in rows))
@@ -187,7 +188,7 @@ class BuildMixV4Test(unittest.TestCase):
             tampered = json.loads(contract_path.read_text(encoding="utf-8"))
             tampered["refusal_source_allowlist"] = ["evil-source"]
             contract_path.write_text(json.dumps(tampered, indent=2) + "\n", encoding="utf-8")
-            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub):
+            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub), mock.patch.dict(os.environ, {"SEC_OWNER_PUBLIC_KEY_SHA256": hashlib.sha256(bytes.fromhex(Path(pub).read_text(encoding="utf-8").strip())).hexdigest()}):
                 with self.assertRaises(ValueError):
                     build_mix_v4.load_curated_refusals(contract_path, root=repo)
 
@@ -203,7 +204,7 @@ class BuildMixV4Test(unittest.TestCase):
                 }
             )
             refusal_path.write_bytes(refusal_path.read_bytes() + (extra + "\n").encode("utf-8"))
-            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub):
+            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub), mock.patch.dict(os.environ, {"SEC_OWNER_PUBLIC_KEY_SHA256": hashlib.sha256(bytes.fromhex(Path(pub).read_text(encoding="utf-8").strip())).hexdigest()}):
                 with self.assertRaises(ValueError):
                     build_mix_v4.load_curated_refusals(contract_path, root=repo)
 
@@ -212,21 +213,21 @@ class BuildMixV4Test(unittest.TestCase):
             repo, contract_path, _, pub = _init_trust_repo(
                 td, contract_override={"refusal_source_artifact_sha256": "0" * 64}
             )
-            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub):
+            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub), mock.patch.dict(os.environ, {"SEC_OWNER_PUBLIC_KEY_SHA256": hashlib.sha256(bytes.fromhex(Path(pub).read_text(encoding="utf-8").strip())).hexdigest()}):
                 with self.assertRaises(SystemExit):
                     build_mix_v4.load_curated_refusals(contract_path, root=repo)
 
     def test_load_curated_refusals_fails_closed_on_malformed_jsonl(self):
         with tempfile.TemporaryDirectory() as td:
             repo, contract_path, _, pub = _init_trust_repo(td, refusal_bytes=b"{not json\n")
-            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub):
+            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub), mock.patch.dict(os.environ, {"SEC_OWNER_PUBLIC_KEY_SHA256": hashlib.sha256(bytes.fromhex(Path(pub).read_text(encoding="utf-8").strip())).hexdigest()}):
                 with self.assertRaises(ValueError):
                     build_mix_v4.load_curated_refusals(contract_path, root=repo)
 
     def test_load_curated_refusals_refuses_tampered_approval_sig(self):
         with tempfile.TemporaryDirectory() as td:
             repo, contract_path, _, pub = _init_trust_repo(td, bad_sig=True)
-            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub):
+            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub), mock.patch.dict(os.environ, {"SEC_OWNER_PUBLIC_KEY_SHA256": hashlib.sha256(bytes.fromhex(Path(pub).read_text(encoding="utf-8").strip())).hexdigest()}):
                 with self.assertRaises(SystemExit):
                     build_mix_v4.load_curated_refusals(contract_path, root=repo)
 
@@ -235,7 +236,7 @@ class BuildMixV4Test(unittest.TestCase):
             repo, contract_path, _, pub = _init_trust_repo(td)
             approval_path = contract_path.parent / "curated_refusals_v2_owner_approval.json"
             approval_path.write_text('{"kind": "tampered"}\n', encoding="utf-8")
-            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub):
+            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub), mock.patch.dict(os.environ, {"SEC_OWNER_PUBLIC_KEY_SHA256": hashlib.sha256(bytes.fromhex(Path(pub).read_text(encoding="utf-8").strip())).hexdigest()}):
                 with self.assertRaises(ValueError):
                     build_mix_v4.load_curated_refusals(contract_path, root=repo)
 
@@ -243,7 +244,7 @@ class BuildMixV4Test(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             repo, contract_path, _, pub = _init_trust_repo(
                 td, approval_override={"artifact_sha256": "0" * 64})
-            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub):
+            with mock.patch.object(build_mix_v4.signing, "PUBLIC_KEY_PATH", pub), mock.patch.dict(os.environ, {"SEC_OWNER_PUBLIC_KEY_SHA256": hashlib.sha256(bytes.fromhex(Path(pub).read_text(encoding="utf-8").strip())).hexdigest()}):
                 with self.assertRaises(SystemExit):
                     build_mix_v4.load_curated_refusals(contract_path, root=repo)
 
