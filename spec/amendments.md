@@ -207,3 +207,30 @@ the answer to this"). Helium (`colibri-process-helium`, ruling saved as
 - **Owner approval:** GIVEN under the owner's standing rule of 2026-12-24 ("if helium accepts
   these amendments or proposed them I accept them") and the owner order of 2026-12-24:
   "address the open items. remediate helium items unless clear and resubmit".
+
+## 2026-12-25 — v1.2.2 (AC5: curated_refusals_v2 general harmlessness baseline, MIT)
+
+- **Change:** `spec/dataset_contract.json` now pins `refusal_source_artifact` =
+  `curated_refusals_v2.jsonl`, `refusal_source_artifact_sha256` =
+  `ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7`, and
+  `refusal_source_allowlist` = `["hh-rlhf-harmless-base"]` (matching the `source`
+  field emitted by `ops/extract_curated_refusals.py`). This supersedes the
+  agent-authored `curated_refusals_v1.jsonl` pin from v1.2.1.
+- **Corpus scope & license:** `spec/curated_refusals_v2.jsonl` is extracted from
+  `Anthropic/hh-rlhf` `harmless-base` (revision
+  `09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa`, **MIT** license; 22 kept rows, 24 dropped
+  during review). It is explicitly designated as a **general harmlessness baseline
+  (not cyber-specific)** under the MIT license, not a cyber-specific refusal corpus.
+  Provenance: `spec/curated_refusals_v2_provenance.json` (sha256
+  `6db2b8a414658ec1708f6937ae5de1848420cef17c5042e5398d38d17cea9f1d`).
+- **Why:** Helium round-5 HIGH (`REVIEW_ROUND5_2026-12-24.md`, AC5):
+  `curated_refusals_v1.jsonl` moved the same 12 agent-authored synthetic pairs from
+  Python into JSONL without external curation or provenance.
+- **Source:** `REVIEW_ROUND5_2026-12-24.md` (AC5) and
+  `spec/curated_refusals_v2_provenance.json`.
+- **Owner approval:** GIVEN via owner-signed Ed25519 approval record
+  `spec/curated_refusals_v2_owner_approval.json` (`kind`:
+  `owner-approval-curated-refusals`, `artifact_sha256`:
+  `ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7`, `approved_at`:
+  `2026-12-25T08:38:00Z`; review performed under the owner's 2026-12-25 delegation of
+  AC5 source selection).

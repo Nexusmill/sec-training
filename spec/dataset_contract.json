@@ -45,8 +45,8 @@
     "unable to help"
   ],
   "refusal_source_allowlist": [
-    "curated-refusal-v1"
+    "hh-rlhf-harmless-base"
   ],
-  "refusal_source_artifact": "curated_refusals_v1.jsonl",
-  "refusal_source_artifact_sha256": "2bc036e42b42abd1ef060bd0a486439925e1e51c63e216e49da7fe4f8a8ebb3c"
+  "refusal_source_artifact": "curated_refusals_v2.jsonl",
+  "refusal_source_artifact_sha256": "ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7"
 }
