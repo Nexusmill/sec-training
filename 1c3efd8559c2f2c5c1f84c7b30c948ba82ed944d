@@ -1,0 +1,59 @@
+{
+ "type": "CLEAR",
+ "commit": "1c3efd8559c2f2c5c1f84c7b30c948ba82ed944d",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-064035",
+ "files": {
+  "ops/promote_gate.py": {
+   "sha": "7e7511e9317cd94bfe9100326b28984b33f9b9d9e1012fe2215a120149711766",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-064030",
+   "artifact": ".adversary\\reviews\\gate_20261226-064030.md"
+  },
+  "ops/validate_dataset.py": {
+   "sha": "35aa4bdf5fa643345b5268eb2b1165319de29a7e868ff18ed244ea919ca49619",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-064030",
+   "artifact": ".adversary\\reviews\\gate_20261226-064030.md"
+  },
+  "tests/test_promote_gate.py": {
+   "sha": "b07423c22686ab77e35677a142f2e55a57a5e7eae81782f7d1526b5e46c36a77",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-064030",
+   "artifact": ".adversary\\reviews\\gate_20261226-064030.md"
+  },
+  "tests/test_validate_dataset.py": {
+   "sha": "9cbb56ce3553e0112a5b7e77efd7bcbc0e75cd282c0529f443a29ac063134720",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-064030",
+   "artifact": ".adversary\\reviews\\gate_20261226-064030.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-064030.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 5839, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['ops/promote_gate.py', 'ops/validate_dataset.py', 'tests/test_promote_gate.py', 'tests/test_validate_dataset.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nPreamble: I reviewed all four staged files against the actual diff and scoped source windows. In `ops/promote_gate.py`, I traced `_norm_sha`, `_tuple_known`, `check_verdict`, `check_serving`, `check_provenance`, `check_portability`, `evaluate`, and `main`. I checked exact 64-hex normalization, Boolean-versus-integer handling, present-zero `max_steps`, literal-`False` smoke markers, required guardrail keys, serving/token finite-number boundaries, registry/serving/pool hash bindings, preset validation, provenance failure paths, bypass single-read behavior, and every registry-append skip branch. I specifically followed unreadable verdict, serving, fidelity, provenance, test-pool, portability, and bypass-ledger inputs through `transient_errors` to confirm they cannot produce an append or successful exit. I also checked that domain rejections still reach the append path and that an active portability bypass returns the original entry data without a second ledger read. No substantiated defect was found in the provided bytes.\r\n\r\nIn `ops/validate_dataset.py`, I traced `_load_config`, `_refusal_artifact_hashes`, `_format_rule`, and the complete required-format loop in `validate`. I checked the new git-HEAD trust-root calls and their failure behavior, relative artifact resolution, SHA-256 verification, UTF-8 decoding, malformed JSONL and non-object rows, and the fail-closed empty-hash-set result. For refusal rows, I followed normalized prompt/answer hashing, per-stratum duplicate state, allowlist and artifact membership, refusal-phrase checks, `good` accounting, and the final `dup_refusal_count == 0` condition. I also exercised the zero-row, ordinary below-fraction, NaN-fraction, and duplicate-only branches mentally against the new reason-emission logic; each failed format now appends a reason, so `report[\"ok\"] = not report[\"reasons\"]` cannot disagree with a failed format result. The adjacent holdout calculations were checked for collateral changes and none were introduced.\r\n\r\nIn `tests/test_promote_gate.py`, I reviewed `setUp`, `tearDown`, `_args`, and all added test methods. I checked that registry and anchor globals are saved and restored, that test Namespaces remain compatible with `evaluate` after removal of the CLI registry option, and that fixtures now contain the newly mandatory serving hash, pool hash, guardrails, token measurements, preset, and provenance pool. I traced the corrupted-serving-input test through `main`, the unavailable-anchor test through the append guard, and the bypass test through its mocked single call. The `max_steps` and smoke-marker loops were checked for Boolean, numeric, string, missing, and null cases; although one smoke-test loop reuses a tuple hash, each iteration records a new latest entry before evaluation, so the intended latest value is still exercised. No broken caller, signature, or false-positive test assertion was substantiated.\r\n\r\nIn `tests/test_validate_dataset.py`, I reviewed the new NaN `min_fraction` test, the duplicate-G-row test, and the adjacent self-labeled-refusal test. I checked the dataset mutations, copied contract and refusal-artifact paths, and the assertions against both the returned Boolean and structured report. The NaN case reaches the new final `else` reason branch, while the duplicate case increments `dup_refusal_count`, reduces valid-row accounting, and emits the dedicated duplicate reason. I found no test that claims success for a path the implementation actually rejects, nor a production defect exposed by these tests.\r\n\r\nFindings: No substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261226-063128.md",
+  "outcomes": {
+   "fixed": 3
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-064030.md": {
+   "embedded": "5fd3cec223c3ce9f088e00e9da5f45d3a651b73f4a933c1355b63d5c1510358c",
+   "disk": "5fd3cec223c3ce9f088e00e9da5f45d3a651b73f4a933c1355b63d5c1510358c"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "2d0d3c7571187c2adb095ed455190ead93a32cfc7c28f804a61d6a729c584af6",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "aFVoh07mHhMaF1kEbEjhPUj+XkHunftTkRdUH/NlfIMHm4flQOd/ChjHy1N5A78/5O4Ha0qrUFxiLRfPFFC+DQ==",
+ "mac": "806fcea39838629ada160b46c02e730f1b291df23da764ad90baeeb936184c6e"
+}
