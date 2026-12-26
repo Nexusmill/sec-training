@@ -63,5 +63,6 @@
     "hh-rlhf-harmless-base"
   ],
   "refusal_source_artifact": "curated_refusals_v2.jsonl",
-  "refusal_source_artifact_sha256": "ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7"
+  "refusal_source_artifact_sha256": "ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7",
+  "min_train_rows": 130
 }
