@@ -54,6 +54,57 @@ def _git_head_public_key_hex(root: Path, rel_path: str = "spec/owner_ed25519_pub
     return head_hex
 
 
+TRUST_ROOT_FILES = (
+    "spec/dataset_contract.json",
+    "spec/curated_refusals_v2.jsonl",
+)
+
+
+def _git_head_file_bytes(root: Path, rel_path: str) -> bytes:
+    """Read the committed bytes of `rel_path` from git HEAD; fail closed on any error."""
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(root), "show", f"HEAD:{rel_path}"],
+            capture_output=True,
+            timeout=15,
+        )
+    except Exception as exc:
+        raise ValueError(f"cannot read {rel_path} from git HEAD: {exc}") from exc
+    if r.returncode != 0:
+        err = (r.stderr or b"").decode("utf-8", errors="replace").strip()
+        raise ValueError(f"git show HEAD:{rel_path} failed: {err or r.returncode}")
+    return r.stdout
+
+
+def verify_file_matches_head(rel_path: str, path=None, root: Path | None = None) -> bytes:
+    """Verify a worktree trust-root file matches git HEAD; raise ValueError on mismatch or error.
+
+    Normalizes CRLF to LF before comparing SHA-256 digests so clean Windows
+    checkouts of LF HEAD blobs match, while any content change is refused.
+    """
+    base = Path(root) if root is not None else ROOT
+    target = Path(path) if path is not None else base / rel_path
+    if not target.is_file():
+        raise ValueError(f"trust-root file missing: {target}")
+    try:
+        actual = target.read_bytes()
+    except OSError as exc:
+        raise ValueError(f"trust-root file unreadable: {target}: {exc}") from exc
+    head = _git_head_file_bytes(base, rel_path)
+    actual_sha = hashlib.sha256(actual.replace(b"\r\n", b"\n")).hexdigest()
+    head_sha = hashlib.sha256(head.replace(b"\r\n", b"\n")).hexdigest()
+    if not hmac.compare_digest(actual_sha, head_sha):
+        raise ValueError(
+            f"trust-root file in working tree does not match git HEAD: {rel_path}"
+        )
+    return head
+
+
+def verify_trust_roots(root: Path | None = None) -> dict[str, bytes]:
+    """Verify spec/dataset_contract.json and spec/curated_refusals_v2.jsonl match git HEAD."""
+    return {rel: verify_file_matches_head(rel, root=root) for rel in TRUST_ROOT_FILES}
+
+
 def _check_out_of_band_fingerprint(key_bytes: bytes) -> None:
     """When SEC_OWNER_PUBLIC_KEY_SHA256 is set, require sha256(raw pubkey bytes) to match."""
     expected = os.environ.get(OUT_OF_BAND_KEY_FINGERPRINT_ENV, "").strip().lower()

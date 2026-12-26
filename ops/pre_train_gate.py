@@ -573,6 +573,11 @@ def evaluate(args):
     # (b) dataset contract
     config = getattr(args, "contract_config", None) or default_contract_config()
     try:
+        _signing.verify_file_matches_head("spec/dataset_contract.json", path=config)
+    except ValueError as exc:
+        report["reason"] = f"dataset contract trust-root check failed: {exc}"
+        return False, report
+    try:
         ok, dataset_report = _validate_dataset(args.dataset, config,
                                                holdout_path=getattr(args, "holdout", None),
                                                battery_config=getattr(args, "battery_config", None))

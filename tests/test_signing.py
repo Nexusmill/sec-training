@@ -158,5 +158,80 @@ class TestOwnerPublicKeyTrustRoot(unittest.TestCase):
         self.assertEqual(key.public_bytes_raw().hex(), head_hex)
 
 
+class TestSpecTrustRoots(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.repo = self.dir / "repo"
+        spec = self.repo / "spec"
+        spec.mkdir(parents=True, exist_ok=True)
+        self.contract = spec / "dataset_contract.json"
+        self.refusals = spec / "curated_refusals_v2.jsonl"
+        self.contract.write_bytes(b'{"share_tolerance": 0.15}\n')
+        self.refusals.write_bytes(b'{"id": "r1", "prompt": "p", "answer": "a"}\n')
+        subprocess.run(["git", "init"], cwd=str(self.repo), check=True, capture_output=True)
+        subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(self.repo), check=True, capture_output=True)
+        subprocess.run(["git", "config", "user.name", "Test"], cwd=str(self.repo), check=True, capture_output=True)
+        subprocess.run(["git", "add", "spec/dataset_contract.json", "spec/curated_refusals_v2.jsonl"], cwd=str(self.repo), check=True, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "seed trust roots"], cwd=str(self.repo), check=True, capture_output=True)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_matching_trust_roots_accepted(self):
+        out = signing.verify_trust_roots(root=self.repo)
+        self.assertIn("spec/dataset_contract.json", out)
+        self.assertIn("spec/curated_refusals_v2.jsonl", out)
+
+    def test_worktree_modified_contract_refused(self):
+        self.contract.write_bytes(b'{"share_tolerance": 0.99}\n')
+        with self.assertRaises(ValueError) as ctx:
+            signing.verify_file_matches_head("spec/dataset_contract.json", root=self.repo)
+        self.assertIn("git HEAD", str(ctx.exception))
+        with self.assertRaises(ValueError):
+            signing.verify_trust_roots(root=self.repo)
+
+    def test_worktree_modified_refusals_refused(self):
+        self.refusals.write_bytes(b'{"id": "r1", "prompt": "tampered", "answer": "a"}\n')
+        with self.assertRaises(ValueError) as ctx:
+            signing.verify_file_matches_head("spec/curated_refusals_v2.jsonl", root=self.repo)
+        self.assertIn("git HEAD", str(ctx.exception))
+
+    def test_override_path_tampered_contract_refused(self):
+        alt = self.dir / "alt_contract.json"
+        alt.write_bytes(b'{"share_tolerance": 0.50}\n')
+        with self.assertRaises(ValueError) as ctx:
+            signing.verify_file_matches_head(
+                "spec/dataset_contract.json", path=alt, root=self.repo
+            )
+        self.assertIn("git HEAD", str(ctx.exception))
+
+    def test_crlf_checkout_matches_lf_head(self):
+        self.contract.write_bytes(b'{"share_tolerance": 0.15}\r\n')
+        head = signing.verify_file_matches_head("spec/dataset_contract.json", root=self.repo)
+        self.assertEqual(head, b'{"share_tolerance": 0.15}\n')
+
+    def test_git_head_failure_fails_closed(self):
+        fake = subprocess.CompletedProcess(
+            args=["git"], returncode=128, stdout=b"", stderr=b"fatal: bad HEAD"
+        )
+        with mock.patch("ops.signing.subprocess.run", return_value=fake):
+            with self.assertRaises(ValueError) as ctx:
+                signing.verify_file_matches_head("spec/dataset_contract.json", root=self.repo)
+        self.assertIn("git show HEAD:", str(ctx.exception))
+
+    def test_missing_file_fails_closed(self):
+        missing = self.dir / "missing.json"
+        with self.assertRaises(ValueError) as ctx:
+            signing.verify_file_matches_head(
+                "spec/dataset_contract.json", path=missing, root=self.repo
+            )
+        self.assertIn("missing", str(ctx.exception))
+
+    def test_real_repo_trust_roots_match_head(self):
+        out = signing.verify_trust_roots(root=REPO_ROOT)
+        self.assertEqual(set(out.keys()), set(signing.TRUST_ROOT_FILES))
+
+
 if __name__ == "__main__":
     unittest.main()
