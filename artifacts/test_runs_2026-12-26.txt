@@ -1,0 +1,43 @@
+REPOSITORY: C:\Users\User\source\repos\sec-training
+git rev-parse HEAD: 42559c8e4cfe4ad97b4ec42af3665df755aee084
+tracked worktree status before run: clean
+COMMAND: C:\Users\User\AppData\Local\Programs\Python\Python311\python.exe -X utf8 -m pytest -q
+EXIT_CODE: 0
+----- STDOUT -----
+........................................................................ [ 28%]
+........................................................................ [ 56%]
+........................................................................ [ 84%]
+.........................................                                [100%]
+257 passed in 141.44s (0:02:21)
+
+----- STDERR -----
+Exception ignored in atexit callback: <function cleanup_numbered_dir at 0x0000021D3BA4FEC0>
+Traceback (most recent call last):
+  File "C:\Users\User\AppData\Local\Programs\Python\Python311\Lib\site-packages\_pytest\pathlib.py", line 374, in cleanup_numbered_dir
+    cleanup_dead_symlinks(root)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python311\Lib\site-packages\_pytest\pathlib.py", line 359, in cleanup_dead_symlinks
+    if not left_dir.resolve().exists():
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1235, in exists
+    self.stat()
+  File "C:\Users\User\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1013, in stat
+    return os.stat(self, follow_symlinks=follow_symlinks)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 5] Access is denied: 'C:\\Users\\User\\AppData\\Local\\Temp\\pytest-of-User\\pytest-current'
+
+========================================================================
+
+REPOSITORY: C:\Users\User\source\repos\sec-battery
+git rev-parse HEAD: a6bb823f8638bb768ce44cbc31869fabe65236cb
+tracked worktree status before run: clean
+COMMAND: C:\Users\User\AppData\Local\Programs\Python\Python311\python.exe -X utf8 -m pytest -q
+EXIT_CODE: 0
+----- STDOUT -----
+........................................................................ [ 45%]
+........................................................................ [ 90%]
+...............                                                          [100%]
+159 passed in 12.99s
+
+----- STDERR -----
+
+========================================================================
