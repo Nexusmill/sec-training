@@ -1,0 +1,101 @@
+{
+ "type": "CLEAR",
+ "commit": "cd32159023c23e6214ab5db6e9ca9ca726dc2660",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-082634",
+ "files": {
+  "docs/remediation_manifest.json": {
+   "sha": "3e16197d140abd7375a860ac3b1a86b280f7d044ab4fcdeff20fd66e7da78704",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-082627",
+   "artifact": ".adversary\\reviews\\gate_20261226-082627.md"
+  },
+  "ops/build_mix_v4.py": {
+   "sha": "5c443b5c0df0e24ae7d359bad3dcea856ccc04259543115b24a357be99c92698",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-082627",
+   "artifact": ".adversary\\reviews\\gate_20261226-082627.md"
+  },
+  "ops/promote_gate.py": {
+   "sha": "c8c0e511d68264a4f2737391b8f2f64aca70b1c13479d3631a178591d54fc031",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-082627",
+   "artifact": ".adversary\\reviews\\gate_20261226-082627.md"
+  },
+  "ops/signing.py": {
+   "sha": "769a506750f3a1dde1aa649c304fd7e5405d235301a336abed905a8c34c0365c",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-082627",
+   "artifact": ".adversary\\reviews\\gate_20261226-082627.md"
+  },
+  "ops/validate_dataset.py": {
+   "sha": "2aa3a0c92bf0c9364b452bb94dc8b75b89a580409118472ff733206c7acc027e",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-082627",
+   "artifact": ".adversary\\reviews\\gate_20261226-082627.md"
+  },
+  "tests/test_build_mix_v4.py": {
+   "sha": "1d013569a010771749e30fea1f49bcdd76e927863861db92da0c198a731f8e37",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-082627",
+   "artifact": ".adversary\\reviews\\gate_20261226-082627.md"
+  },
+  "tests/test_curated_refusals_source.py": {
+   "sha": "6b55295a873a69bdb4daeddc43b3a1556d954e782a1b7fc036c7f103916ef05d",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-082627",
+   "artifact": ".adversary\\reviews\\gate_20261226-082627.md"
+  },
+  "tests/test_promote_gate.py": {
+   "sha": "a896befd16a6073ed9fe07c095310746f263c6c9788583e8cb035dcedb162f60",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-082627",
+   "artifact": ".adversary\\reviews\\gate_20261226-082627.md"
+  },
+  "tests/test_signing.py": {
+   "sha": "9f85a47e7c3f15172063c57fceeb2a234676c9287c302a44ebd7323af20e6a9a",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-082627",
+   "artifact": ".adversary\\reviews\\gate_20261226-082627.md"
+  },
+  "tests/test_validate_dataset.py": {
+   "sha": "629dab597b48aabe6e0c52920cbfa28503ae7edbaccd276a922174248fbe012a",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-082627",
+   "artifact": ".adversary\\reviews\\gate_20261226-082627.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-082627.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 12804, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['docs/REMEDIATION_MANIFEST.md', 'docs/remediation_manifest.json', 'ops/build_mix_v4.py', 'ops/promote_gate.py', 'ops/signing.py', 'ops/validate_dataset.py', 'tests/test_build_mix_v4.py', 'tests/test_curated_refusals_source.py', 'tests/test_promote_gate.py', 'tests/test_signing.py', 'tests/test_validate_dataset.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n## Preamble\r\n\r\n- **`docs/REMEDIATION_MANIFEST.md`** \u2014 Reviewed all four remediation rows against the corresponding implementation and tests. Checked that the required test-pool pin, owner-approval verification, contract-driven G caps, and domain-versus-transient rejection behavior are actually present rather than merely documented. The expiry rule is explicitly described as limiting only the review-acceptance window, matching `verify_curated_refusals_approval` and `approval_review_window_open`; I did not substitute a different expiration policy. No unsupported claim or review-manipulation instruction was found.\r\n\r\n- **`docs/remediation_manifest.json`** \u2014 Checked the JSON structure, entry fields, severities, statuses, and consistency with the Markdown view. The `\"pending (same commit as this row)\"` commit value is appropriate for a pre-commit proposal and is not treated as a finished-commit claim. The special absolute-key doctrine for `.colibri_reviews/_manifest.json` does not apply to this differently purposed remediation document. All four described fixes have corresponding entries, and no duplicate or contradictory record was found.\r\n\r\n- **`ops/build_mix_v4.py`** \u2014 Traced `g_upsampling_caps`, `load_curated_refusals`, `select_g_rows`, and `build`. Verified that build-time caps come from the HEAD-verified contract, bool and negative caps are rejected, approval and provenance bytes are HEAD-verified before signature/hash verification, and returned artifact bytes\u2014not a second unchecked read\u2014are authorized. Traced the round-robin arithmetic: `target = min(train_g, total_g_cap, len(train_src) * per_row_cap)` and the nested loops cannot exceed either cap; holdout tail slicing is disjoint from the training pool. No cap bypass or off-by-one was found.\r\n\r\n- **`ops/promote_gate.py`** \u2014 Traced `_contract_pool_sha`, `check_verdict`, `check_serving`, `check_fidelity`, `check_provenance`, `check_portability`, `evaluate`, and `main`. Checked every pool-hash fallback: a readable pool is compared with a valid contract pin; an unreadable pool falls back to the pin for verdict binding; contract or pool failures always leave a rejecting reason. Verified that skipping model/serving comparisons when their inputs are unavailable cannot produce ACCEPT because the originating unreadable input or missing candidate hash remains a reason. Swept all transient/domain classification branches and the three registry-append guards; no reachable false acceptance or suppression of a genuine domain rejection was found.\r\n\r\n- **`ops/signing.py`** \u2014 Reviewed `TRUST_ROOT_FILES`, `canonical_record_bytes`, `_parse_utc_timestamp`, `_verify_with_head_key`, `verify_curated_refusals_approval`, and `approval_review_window_open`. Confirmed that verification uses the git-HEAD Ed25519 key rather than the caller-controlled test key override, signs the canonical record minus `sig`, and transitively binds artifact bytes, contract pin, approval hash, provenance bytes, and provenance hash. Malformed signatures, JSON, kinds, hashes, and timestamps fail closed. The inclusive `now <= exp` boundary agrees with its docstring and tests.\r\n\r\n- **`ops/validate_dataset.py`** \u2014 Traced `_resolve_contract_path`, `_load_config`, `_refusal_artifact_hashes`, and the complete `validate` format-checking loop. Verified that inline or alternate unverified contracts no longer bypass HEAD verification and that artifact, approval, and provenance failures return an empty authorization set. Swept every `required_formats` branch and all refusal-formatted strata: repeats and total rows are counted before authorization filtering, so invalid rows cannot evade cap accounting; invalid caps add a rejection reason; and cap checks use the same per-row and total boundaries enforced by the builder. Holdout and share logic were checked for interactions with the new G rows.\r\n\r\n- **`tests/test_build_mix_v4.py`** \u2014 Reviewed `_init_trust_repo`, the updated loader tests, cap tests, and signature/hash negative cases. The fixture commits the contract, artifact, approval, provenance, and public key before exercising HEAD verification; bad-signature and resized-hash cases exercise distinct rejection paths. Checked the cap example arithmetic: five sources minus two holdout rows leaves three training sources, so cap two yields six rows and three upsampled rows. The signature inspection test also matches the revised `build` signature.\r\n\r\n- **`tests/test_curated_refusals_source.py`** \u2014 Reviewed `_approval_parts`, `_resign`, and all new approval tests. Checked that tampering tests cover the signature, artifact hash, provenance hash, contract pin, and malformed expiry independently, including re-signed records under a temporary HEAD key so hash checks cannot be masked by an invalid signature. The expiry assertions test both sides of the exact boundary and do not incorrectly require dataset verification itself to expire.\r\n\r\n- **`tests/test_promote_gate.py`** \u2014 Swept every visible `main` invocation for the newly required `--test-pool`, the shared fixture\u2019s pool/contract/verdict/provenance hashes, and all new rejection-append tests. Traced the expected registry outcome for transient-only, domain-only, and mixed failures. The wrong-pool tests include the important case where verdict and provenance collude on the same wrong hash, which still fails against the contract pin. No stale caller omitting the required argument was found outside the intentional CLI-rejection test.\r\n\r\n- **`tests/test_signing.py`** \u2014 Checked the expanded trust-root fixture and assertions against the new `TRUST_ROOT_FILES` entries. The fixture now commits both approval and provenance, and the worktree-modification test targets the approval path directly. These tests exercise byte-for-byte HEAD matching separately from cryptographic approval verification, so their intentionally minimal JSON contents do not weaken or invalidate the signature tests elsewhere.\r\n\r\n- **`tests/test_validate_dataset.py`** \u2014 Reviewed `_trust_repo`, `_validate_in`, the revised duplicate tests, and the new builder-to-validator and non-G refusal-stratum tests. Checked fixture path layout, temporary `TRUST_ROOT` restoration, and the distinction between per-row and total-cap failures. The within-cap duplicate normalizes to the same authorized row and remains at two repeats; the total-cap case constructs 21 rows against a cap of 20 without exceeding the per-row cap; and the end-to-end selection case stays within both caps and the holdout-fraction floor.\r\n\r\n## Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261226-081348.md",
+  "outcomes": {
+   "fixed": 1
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-082627.md": {
+   "embedded": "f73b4849cc73856a39b2ccb2036c553c54c9cd6b970e0d3f3cb42c9337e38e8d",
+   "disk": "f73b4849cc73856a39b2ccb2036c553c54c9cd6b970e0d3f3cb42c9337e38e8d"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "0bb58192ac252375231b7fb826f8083549ef7bc44f6c74cda6c6aac23f2155a8",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "TAok/eNA9aAmyqHRxut73E7pU3zZEOkshFh+Sl2rKH+ptNxvuI8W5YLR35aBGwsWWAo2yR1Aj9YdKrcttE68CA==",
+ "mac": "0c30124c8ef1f62ff22f91ec8235d4df67dda4d4c02fd16f7f19b1acb12e6808"
+}
