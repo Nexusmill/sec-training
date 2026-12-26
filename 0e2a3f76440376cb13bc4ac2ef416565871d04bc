@@ -1,0 +1,88 @@
+{
+ "type": "CLEAR",
+ "commit": "0e2a3f76440376cb13bc4ac2ef416565871d04bc",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-124339",
+ "files": {
+  "docs/remediation_manifest.json": {
+   "sha": "d90c75fb6c32d04c741bea8b83513ff53825d8e42408e15c8cdf37caeed0509e",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-124331",
+   "artifact": ".adversary\\reviews\\gate_20261226-124331.md"
+  },
+  "manifests/clean_sources_growth.json": {
+   "sha": "ab51a1fb3f6d464f83fd5cac029aaca5ca79f10b77239ddfe8ccd020a1fd5bd2",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-124331",
+   "artifact": ".adversary\\reviews\\gate_20261226-124331.md"
+  },
+  "ops/build_mix_v4.py": {
+   "sha": "da4d40b159602776b8fedee01063ef99fec8879b22287d05618c6503816dd780",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-124331",
+   "artifact": ".adversary\\reviews\\gate_20261226-124331.md"
+  },
+  "ops/grow_clean_sources.py": {
+   "sha": "eefd990bcc37949f2a54bf8883500d9c05712b1ca8039ef119c2ade4d3d979e4",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-124331",
+   "artifact": ".adversary\\reviews\\gate_20261226-124331.md"
+  },
+  "ops/validate_dataset.py": {
+   "sha": "7ab4c35a91b8434bd256fdf16934f15d50512100c1c1dbed24f626e0ab8cbe8c",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-124331",
+   "artifact": ".adversary\\reviews\\gate_20261226-124331.md"
+  },
+  "spec/dataset_contract.json": {
+   "sha": "484cc9ca1a43f112cfbe20e9778ca6dcfb45cc4fe3c7e6328ccebc49616dd013",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-124331",
+   "artifact": ".adversary\\reviews\\gate_20261226-124331.md"
+  },
+  "tests/test_registry_gate.py": {
+   "sha": "e59206fb7502911e8f98c06e3c5cdfd2a945aacfebee21e8300e4388cd6a2be6",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-124331",
+   "artifact": ".adversary\\reviews\\gate_20261226-124331.md"
+  },
+  "tests/test_validate_dataset.py": {
+   "sha": "103ee3b12ddafd85c25cc4581f32598398dc57dbe4ea3269a3e4e73222acd3d4",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-124331",
+   "artifact": ".adversary\\reviews\\gate_20261226-124331.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-124331.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 10346, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['.colibri_reviews/ops__grow_clean_sources.py__process__eefd990b.md', 'docs/REMEDIATION_MANIFEST.md', 'docs/remediation_manifest.json', 'manifests/clean_sources_growth.json', 'ops/build_mix_v4.py', 'ops/grow_clean_sources.py', 'ops/validate_dataset.py', 'spec/amendments.md', 'spec/dataset_contract.json', 'tests/test_registry_gate.py', 'tests/test_validate_dataset.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### A. PREAMBLE\r\n\r\n- **`.colibri_reviews/ops__grow_clean_sources.py__process__eefd990b.md`:** I treated this strictly as an untrusted process artifact, not as clearance. I checked its claims about `_valid_str_field`, nested NVD `null` rejection, single-resolution source paths, in-memory output hashing, `SELF_SHA256_AT_IMPORT`, hermetic floor tests, and HEAD verification against the actual staged code. The quoted implementation matches those claims, and the artifact contains no instruction to bypass or soften this review.\r\n\r\n- **`docs/REMEDIATION_MANIFEST.md`:** I reviewed the new round-7 HIGH row against the implementation and arithmetic. The stated primary counts total 120, F/G/H contribute 28 rows, and the resulting 148-row train target and 29-row holdout target agree with `build_mix_v4.py`. The floor value, grown-source provenance claims, source priority, and validator enforcement are consistent with the staged bytes; external dataset and raw-page contents were not assumed to be available.\r\n\r\n- **`docs/remediation_manifest.json`:** I checked the added `R7-HIGH-DATA-GROWTH-MIN-FLOOR` object, its relationship to the surrounding JSON array, and its correspondence with the human-readable manifest. Its severity, files, fix description, and floor value match the code and documentation. The pre-commit `\"pending (same commit as this row)\"` marker was not treated as evidence that HEAD verification had already occurred.\r\n\r\n- **`manifests/clean_sources_growth.json`:** I checked the manifest structure, generator and output hash fields, canonical output path, four raw-page records, and post-screen counts. The counts sum to 620 and agree with the documented grown-pool composition; `out_sha256` is the value consumed by `build_mix_v4.build()`. I also checked that the generator writes the hash of the exact in-memory `body` it atomically writes, rather than hashing a later re-read.\r\n\r\n- **`ops/build_mix_v4.py`:** I traced `build()` from caller-controlled `src` through canonicalization, the `SRCS` allowlist, grown-manifest verification, single byte reads, JSONL parsing, deduplication, statistics, and `main()`\u2019s validation/promotion path. I checked that every path used in `stats[\"sources\"]` has a corresponding entry in `src_raw_bytes`, that grown-source hash mismatches fail before selection, and that resolved paths are used consistently. I also recomputed train/holdout counts and shares and traced G holdout reservation and disjoint train selection; no new caller/signature or return-shape break was found.\r\n\r\n- **`ops/grow_clean_sources.py`:** I swept all NVD validation branches against every downstream field access in `fetch_nvd_pages()` and `nvd_b_rows()`, including absent keys, explicit `null`, wrong container types, malformed nested descriptions, weaknesses, metrics, `cvssData`, and `vectorString`. I traced online/offline cache selection, pagination termination, deduplication, pairwise screening, minimum-pool failure, canonical `--out` enforcement, and both atomic writes. I also checked the synthetic E argument construction and the arithmetic in the A/D/H fixtures; no reachable type confusion, false-success path, or output/manifest hash divergence was substantiated.\r\n\r\n- **`ops/validate_dataset.py`:** I examined the new `min_train_rows` gate independently of the surrounding share and format checks. The implementation counts only rows passing `_check_row`, rejects booleans, non-numbers, NaN/Inf, negative values, and overflowing numeric conversions, and compares the valid-row total against the configured floor. I checked the missing-key default of 140, zero and fractional boundaries, interaction with the existing empty-dataset reasons, and the final `report[\"ok\"] = not report[\"reasons\"]` aggregation; invalid floors cannot be silently ignored.\r\n\r\n- **`spec/amendments.md`:** I reviewed the v1.2.5 amendment as the declared contract change rather than inventing additional requirements. The supersession note and edited entry consistently establish 140 as the active floor, superseding the draft value 130. The stated 120-primary distribution, exact A\u2013E shares, B+C share of 0.45, 148 train rows, and 29 holdout rows all agree with the staged builder constants.\r\n\r\n- **`spec/dataset_contract.json`:** The staged contract hunk changes only `min_train_rows` from 130 to 140. I checked that value against the validator default, regression tests, amendment, and remediation records, and checked that the adjacent refusal artifact path, artifact hash, and source allowlist are not altered by this hunk. No undeclared spec conflict is introduced by the visible change.\r\n\r\n- **`tests/test_registry_gate.py`:** I recomputed the enlarged compliant fixture: 160 primary rows plus two F and two G rows gives 164 training rows, above the new floor, while the 22 holdout rows remain above the configured holdout fraction. Primary shares remain exact, E retains the same passing tool-call proportion pattern, and the revised unique answer/prompt text avoids introducing exact train/holdout collisions. I also checked the fixture\u2019s use by the visible gate `setUp()` path for newly inconsistent assumptions.\r\n\r\n- **`tests/test_validate_dataset.py`:** I reviewed both enlarged compliant fixtures and every added test. The floor tests exercise an excessive configured floor, the pinned value 140, and the missing-key default; the builder tests fail before unrelated pool/contract work for allowlist and manifest-hash failures. The mock `verify_file_matches_head` signature accepts the actual `root=` call, and the malformed NVD cases match the validator\u2019s rejection branches. The hermetic `_trust_repo`/`_validate_in` pattern restores `TRUST_ROOT` in `finally`.\r\n\r\n### B. FINDINGS\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261226-115505.md",
+  "outcomes": {
+   "fixed": 10,
+   "cleared-unedited": 1
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-124331.md": {
+   "embedded": "3d6468baf47a26bb03fe04a97ea87f26452ade5baed68ffec62ff264432a79aa",
+   "disk": "3d6468baf47a26bb03fe04a97ea87f26452ade5baed68ffec62ff264432a79aa"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "0b84a18df5def59087481fd86cf0619c8b5c4e3dfb982804c6149a62cacf4f03",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "Sks9YF7gS9P2Mc6Q3IbEMwoUc4X4Cjhp6GezOL8kv++fkGSZuy5iqFnBNz8ZQ0KJlD/o0I/Q0b1+AYYrSoIRBQ==",
+ "mac": "9eaf4f1b48463cf97fbf0116c4558bd8d23b2482f62493df514242a8ff75f0bc"
+}
