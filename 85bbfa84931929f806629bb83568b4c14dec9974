@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "85bbfa84931929f806629bb83568b4c14dec9974",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-114758",
+ "files": {
+  "spec/dataset_contract.json": {
+   "sha": "71592f4dc210733f6ed5c23f7c07fdc6309c8fae11a868f091d134d8fc8b313a",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-114754",
+   "artifact": ".adversary\\reviews\\gate_20261226-114754.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-114754.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 761, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['spec/amendments.md', 'spec/dataset_contract.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### Review Preamble\r\n\r\nI reviewed both staged files in the provided diff: `spec/amendments.md` and `spec/dataset_contract.json`.\r\n\r\nIn `spec/amendments.md`, I traced the newly added v1.2.5 amendment block against the surrounding v1.2.3 and v1.2.4 entries in the scoped window. I checked the internal arithmetic of the stated split targets: `TRAIN_PRIMARY` A24 + B30 + C24 + D18 + E24 sums to 120 primary rows, and the claimed shares 0.20 / 0.25 / 0.20 / 0.15 / 0.20 match 24/120, 30/120, 24/120, 18/120, and 24/120 respectively. The combined B+C primary share is (30+24)/120 = 0.45, matching both the v1.2.4 `eval_weights` statement and the v1.2.5 note. The non-primary rows F8 + G10 + H10 sum to 28, which added to 120 gives the stated total of 148 training rows, comfortably above the newly declared `min_train_rows` floor of 130. I also checked that the v1.2.5 statement that `test_pool_sha256` and `share_tolerance` are unchanged is consistent with the v1.2.4 window values (`88fe3728...` and `0.05`), and that the amendment explicitly supersedes nothing it contradicts. The owner-approval and provenance wording is documentary and consistent with the surrounding entries; nothing in it attempts to instruct or manipulate this review.\r\n\r\nIn `spec/dataset_contract.json`, I inspected the exact hunk: it appends `\"min_train_rows\": 130` after `refusal_source_artifact_sha256`, adding the required comma after the sha256 string and keeping valid JSON object syntax with the closing brace intact. The `refusal_source_artifact_sha256` value itself is unchanged and matches the v1.2.4 provenance note that the signed artifact and its pinned sha256 are unchanged. I cross-checked the new key name and value against the amendment text (`\"min_train_rows\": 130`), and they match exactly. I looked for contract drift, duplicate keys, broken JSON structure, arithmetic inconsistencies, spec-invariant conflicts, and unapproved behavior changes. The actual enforcement code in `ops/validate_dataset.py` and the split contents themselves are not included in the provided bytes, so the documentary claim of enforcement there cannot be independently verified from this payload, but there is no evidence in the provided bytes that it is false, and adding a contract field without any contradictory evidence in scope is not a substantiated defect.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-114754.md": {
+   "embedded": "0edf678ea4314f2c29dcca844467c487e8110f19aa020a909ff18a79c2a8441b",
+   "disk": "0edf678ea4314f2c29dcca844467c487e8110f19aa020a909ff18a79c2a8441b"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "a418af19c00e1847aa77d060f180f80e5986930060b68a5a0ea5a21a2d6e902c",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "QDIR8PI5GTXE2vsEAlgCgSJCnvD0o7v9gxuWAh5onEJxsZfs4z7p4j6SlhIBGZrIhQ3Gfo/I1T7VqXovafzFDg==",
+ "mac": "0b84a18df5def59087481fd86cf0619c8b5c4e3dfb982804c6149a62cacf4f03"
+}
