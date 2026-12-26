@@ -1,0 +1,28 @@
+{
+  "generated_note": "A = KG curriculum only (kg_align_weight 0.0); B = same KG curriculum order + alignment loss; baseline = pure-bf16 random shuffle from earlier run",
+  "shared_dataset_sha256": "650595a48ae2394f7a84dcdfc9ef832b167edc87b2382f9093f170ed6ac26cc4",
+  "shared_holdout_sha256": "33e488c9a5b550650de74dd7c618529e346a3aaf4961a89f65378a7ca7a56c23",
+  "identical_epoch0_order_AB": true,
+  "baseline_bf16": {
+    "best_eval_loss": 0.6937515093013644,
+    "steps": 240,
+    "mean_train_loss": 0.6094035882336092,
+    "tuple_hash": "7f3d541482528ee0983886d74adf15d2832ce0d4b6d8cfc746a847df202df82f"
+  },
+  "arm_A": {
+    "best_eval_loss": 0.7672720709815621,
+    "steps": 200,
+    "mean_train_loss": 0.6903239279974696,
+    "mean_kg_align_loss": 0.0,
+    "stopped_early": true,
+    "tuple_hash": "38eb1d6d99293864619ffba9c70ae02724206e6e20989525ff1d9e54119224ad"
+  },
+  "arm_B": {
+    "best_eval_loss": 0.7752313930541277,
+    "steps": 200,
+    "mean_train_loss": 0.6948220048084113,
+    "mean_kg_align_loss": 0.6939295193552971,
+    "stopped_early": true,
+    "tuple_hash": "10da08c9e430b9115d007ae8473a30d1d4570e4a0d26f2d92cd977b29c10e918"
+  }
+}

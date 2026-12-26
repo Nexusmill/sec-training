@@ -1,0 +1,21 @@
+{
+  "dim": 64,
+  "self_loop_weight": 1.0,
+  "default_relation_weight": 0.5,
+  "relation_weights": {
+    "ChildOf": 1.0,
+    "related_CAPEC": 1.2,
+    "CanPrecede": 0.8,
+    "PeerOf": 0.6,
+    "CanAlsoBe": 0.4,
+    "Requires": 0.8,
+    "CanFollow": 0.8,
+    "Overlaps": 0.3,
+    "StartsWith": 0.6
+  },
+  "curriculum_buckets": 4,
+  "kg_hub_count": 50,
+  "arm_a_kg_align_weight": 0.0,
+  "arm_b_kg_align_weight": 0.2,
+  "band_tolerance": 1e-09
+}
