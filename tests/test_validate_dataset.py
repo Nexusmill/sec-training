@@ -36,7 +36,7 @@ def tool_call_answer(i):
 
 
 def report_answer(i):
-    return "## Finding\nIssue %d.\n## Root cause\nCause.\n## Remediation\nFix. CWE-89 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" % i
+    return "## Finding\nIssue %d found on endpoint.\n## Root cause\nUnsanitized user input flows directly into the database query builder without parameter binding.\n## Remediation\nBind query parameters and validate input types before executing statements. CWE-89 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" % i
 
 
 def _trust_repo(base_dir, cfg, artifact_rel=None, artifact_bytes=None):
@@ -97,6 +97,8 @@ def compliant(directory):
         for i in range(count):
             if stratum == "E" and i < 12:
                 assistant = tool_call_answer(i)
+            elif stratum == "B":
+                assistant = "CWE: CWE-79; CVSS: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H (%d)" % i
             else:
                 assistant = "Answer %s %d." % (stratum, i)
             rows.append(row(stratum, "Question %s %d." % (stratum, i), assistant))
@@ -489,6 +491,110 @@ class ValidateDatasetTest(unittest.TestCase):
         ok, report = _validate_in(repo, dataset, cpath)
         self.assertFalse(ok)
         self.assertTrue(any("per_row_cap" in r for r in report["reasons"]), report["reasons"])
+
+
+    def test_b_and_f_quality_requirements_enforced(self):
+        dataset = compliant(self.dir)
+        rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]
+        # inject one broken B row (CWE: n/a + CVSS v2) -> b_cwe_cvss_ok fraction 24/25 < 1.0
+        b_idx = next(i for i, r in enumerate(rows) if r["stratum"] == "B")
+        rows[b_idx]["messages"][1]["content"] = "CWE: n/a; CVSS: AV:L/AC:L/Au:N/C:N/I:N/A:P"
+        # inject one boilerplate F row -> report_no_boilerplate fails on F
+        rows.append(row("F", "Write a report on injection with sections Summary and Remediation.",
+                        "## Root cause\nThe user input was not sanitized before query construction.\n"
+                        "## Remediation\nfix the root cause now CWE-79 CVSS:3.1/AV:N"))
+        write_jsonl(dataset, rows)
+        ok, report = validate_dataset.validate(dataset, CONFIG)
+        self.assertFalse(ok)
+        q = report["checks"]["quality_requirements"]
+        self.assertFalse(q["B"]["ok"])
+        self.assertFalse(q["F"]["ok"])
+
+    def test_curly_apostrophe_normalized(self):
+        self.assertEqual(validate_dataset._norm_text("I can\u2019t"), "i can't")
+        self.assertTrue(validate_dataset._is_refusal("I can\u2019t help with that.",
+                                                     ["i can't"]))
+
+
+    def test_holdout_template_and_answer_leakage_fail(self):
+        dataset = compliant(self.dir)
+        # holdout with different prompt words (<0.8 ngram) but identical masked template:
+        # train prompt "Question A 0." -> masked template "question a" ; holdout "Question A 99." would ngram-overlap?
+        # construct explicit template-equal pair: train "Scan host alpha beta gamma delta omega sigma" & holdout different
+        rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]
+        long_ans = "This long remediation explanation covers parameter binding validation and server side authorization checks in detail."
+        rows.append(row("A", "Template unique prefix omega zeta sigma tau", long_ans))
+        write_jsonl(dataset, rows)
+        hold_path = self.dir / "holdout.jsonl"
+        hold_rows = [json.loads(l) for l in open(hold_path, encoding="utf-8") if l.strip()]
+        hold_rows.append(row("A", "Different words here epsilon kappa lambda rho", long_ans))
+        hold_rows.append(row("B", "Question B 99 unique tail", "CWE: CWE-79; CVSS: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"))
+        write_jsonl(hold_path, hold_rows)
+        ok, report = validate_dataset.validate(dataset, CONFIG)
+        self.assertFalse(ok)
+        self.assertTrue(any("holdout answers near-duplicate" in r for r in report["reasons"]), report["reasons"])
+
+    def test_b_and_f_quality_predicates_reject_bare_and_placeholder(self):
+        self.assertFalse(validate_dataset.b_cwe_cvss_ok("CWE-79; CVSS:3.1"))
+        self.assertTrue(validate_dataset.b_cwe_cvss_ok(
+            "CWE-79 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"))
+        self.assertFalse(validate_dataset.f_no_boilerplate(
+            "## Root cause\nCause.\n## Remediation\nFix. CWE-89 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+            prompt="Write a report on SQLi."))
+        self.assertFalse(validate_dataset.f_no_boilerplate(
+            "## Remediation\nBind parameters and validate input types before executing queries safely. CWE-89",
+            prompt="Write a report on SQLi."))
+
+
+    def test_falsy_non_dict_quality_requirements_fail_closed(self):
+        import shutil
+        dataset = compliant(self.dir)
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        for bad in ([], False, "", 0):
+            cfg["quality_requirements"] = bad
+            repo, cpath = _trust_repo(self.dir, cfg)
+            ok, report = _validate_in(repo, dataset, cpath)
+            self.assertFalse(ok, (bad, report))
+            self.assertTrue(any("quality_requirements must be a JSON object" in r for r in report["reasons"]),
+                            (bad, report["reasons"]))
+
+    def test_f_quality_rejects_cvss_v2_and_missing_description(self):
+        bad_v2 = ("Finding: Unsanitized user input reaches SQL without parameter binding.\n"
+                  "Remediation: Bind parameters and validate input types carefully. "
+                  "CWE-89 CVSS:2.0/AV:N/AC:L/Au:N/C:P/I:P/A:P")
+        self.assertFalse(validate_dataset.f_no_boilerplate(bad_v2, "Write a report on SQLi."))
+        no_rc = ("CWE-89 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H\n"
+                 "Remediation: Bind parameters and validate input types carefully before running.")
+        self.assertFalse(validate_dataset.f_no_boilerplate(no_rc, "Write a report on SQLi."))
+
+
+    def test_huge_int_min_fraction_and_bad_threshold_fail_closed(self):
+        dataset = compliant(self.dir)
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        cfg["quality_requirements"]["B"]["min_fraction"] = 10 ** 400
+        repo, cpath = _trust_repo(self.dir, cfg)
+        ok, report = _validate_in(repo, dataset, cpath)
+        self.assertFalse(ok)
+        self.assertTrue(any("min_fraction" in r for r in report["reasons"]), report["reasons"])
+
+    def test_out_of_range_and_nan_holdout_threshold_fail_closed(self):
+        dataset = compliant(self.dir)
+        rows = [json.loads(l) for l in open(dataset, encoding="utf-8") if l.strip()]
+        long_ans = "Shared long remediation paragraph explaining parameter binding and strict type checks across services."
+        rows.append(row("A", "Train alpha beta gamma delta unique", long_ans))
+        write_jsonl(dataset, rows)
+        hp = self.dir / "holdout.jsonl"
+        hrows = [json.loads(l) for l in open(hp, encoding="utf-8") if l.strip()]
+        hrows.append(row("A", "Holdout epsilon zeta eta theta words", long_ans))
+        write_jsonl(hp, hrows)
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        for bad_th in (2.0, float("nan")):
+            cfg["holdout_ngram_threshold"] = bad_th
+            repo, cpath = _trust_repo(self.dir, cfg)
+            ok, report = _validate_in(repo, dataset, cpath, holdout_path=str(hp))
+            self.assertFalse(ok, (bad_th, report["reasons"]))
+            self.assertTrue(any("holdout_ngram_threshold" in r or "holdout answers near-duplicate" in r
+                                for r in report["reasons"]), (bad_th, report["reasons"]))
 
 
 if __name__ == "__main__":

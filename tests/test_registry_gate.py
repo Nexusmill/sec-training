@@ -1,10 +1,14 @@
 import argparse
+import hashlib
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 from ops import bypasses, pre_train_gate, registry, signing
+from ops import validate_dataset as vd
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONFIG = REPO_ROOT / "spec" / "dataset_contract.json"
@@ -29,7 +33,7 @@ def tool_answer(i):
 
 
 def report_answer(i):
-    return "## Finding\nIssue %d.\n## Root cause\nCause.\n## Remediation\nFix. CWE-89 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" % i
+    return "## Finding\nIssue %d.\n## Root cause\nUnsanitized user input flows into the query without parameter binding.\n## Remediation\nBind query parameters and validate input types before running statements. CWE-89 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" % i
 
 
 def compliant_dataset(directory):
@@ -37,6 +41,8 @@ def compliant_dataset(directory):
     for stratum, count in (("A", 20), ("B", 25), ("C", 20), ("D", 15), ("E", 20)):
         for i in range(count):
             assistant = tool_answer(i) if (stratum == "E" and i < 12) else "Answer %s %d." % (stratum, i)
+            if stratum == "B":
+                assistant = "CWE: CWE-79; CVSS: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H (%d)" % i
             rows.append(row(stratum, "Question %s %d." % (stratum, i), assistant))
     rows.append(row("F", "Write a report one.", report_answer(1)))
     rows.append(row("F", "Write a report two.", report_answer(2)))
@@ -65,7 +71,7 @@ class GateTestCase(unittest.TestCase):
         self.script.write_text("print('train')\n", encoding="utf-8")
         self.hyperparams = json.dumps({"lr": 1e-5, "epochs": 3})
         self.serving = self.dir / "serving.json"
-        self.serving.write_text(json.dumps({"preset": "test", "ctx": 8192}), encoding="utf-8")
+        self.serving.write_text("[qwen35-4b-cyber-v1]\nmodel = base.gguf\nctx-size = 8192\n", encoding="utf-8")
         self.registry = self.dir / "registry.jsonl"
         self.registry.write_text("", encoding="utf-8")
         registry.write_genesis(str(self.registry))  # a registry is never empty
@@ -80,6 +86,11 @@ class GateTestCase(unittest.TestCase):
         signing.generate_keypair(str(self.secret), str(self.pubkey))
         self._pub_patch = signing.PUBLIC_KEY_PATH
         signing.PUBLIC_KEY_PATH = self.pubkey
+        self._orig_config = CONFIG
+        self._old_trust_ptg = pre_train_gate.TRUST_ROOT
+        self._old_trust_vd = vd.TRUST_ROOT
+        self._old_env_fp = os.environ.get(signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV)
+        self._setup_trust_repo()
         self.bypass_path = self.dir / "bypasses.jsonl"
         self._bypass_patch = pre_train_gate.BYPASSES_PATH
         pre_train_gate.BYPASSES_PATH = str(self.bypass_path)
@@ -98,7 +109,53 @@ class GateTestCase(unittest.TestCase):
         self._write_mask_parity()
         self.args = self._args()
 
+    def _setup_trust_repo(self):
+        global CONFIG
+        repo = self.dir / "trustrepo"
+        spec = repo / "spec"
+        spec.mkdir(parents=True)
+        real_art = (Path(self._orig_config).parent / "curated_refusals_v2.jsonl").read_bytes()
+        (spec / "curated_refusals_v2.jsonl").write_bytes(real_art)
+        art_sha = hashlib.sha256(real_art).hexdigest()
+        prov = json.dumps({"artifact": "curated_refusals_v2.jsonl", "artifact_sha256": art_sha}).encode("utf-8")
+        (spec / "curated_refusals_v2_provenance.json").write_bytes(prov)
+        (spec / "owner_ed25519_public.key").write_text(
+            Path(self.pubkey).read_text(encoding="utf-8").strip() + "\n", encoding="utf-8")
+        cfg = json.loads(Path(self._orig_config).read_text(encoding="utf-8"))
+        cfg["test_pool_sha256"] = hashlib.sha256(self.test_pool.read_bytes()).hexdigest()
+        (spec / "dataset_contract.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+        approval = {
+            "kind": "owner-approval-curated-refusals",
+            "artifact": "spec/curated_refusals_v2.jsonl",
+            "artifact_sha256": art_sha,
+            "provenance_sha256": hashlib.sha256(prov).hexdigest(),
+            "approved_at": "2026-12-25T08:38:00Z",
+            "exp": "2026-12-26T16:13:27Z",
+        }
+        payload = json.dumps(approval, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        approval["sig"] = signing.sign(str(self.secret), payload)
+        (spec / "curated_refusals_v2_owner_approval.json").write_text(
+            json.dumps(approval, indent=1) + "\n", encoding="utf-8")
+        subprocess.run(["git", "init", "-q", str(repo)], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@example.com"], check=True)
+        subprocess.run(["git", "-C", str(repo), "config", "user.name", "T"], check=True)
+        subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "trust"], check=True)
+        CONFIG = str(spec / "dataset_contract.json")
+        pre_train_gate.TRUST_ROOT = str(repo)
+        vd.TRUST_ROOT = str(repo)
+        pub_hex = Path(self.pubkey).read_text(encoding="utf-8").strip()
+        os.environ[signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV] = hashlib.sha256(bytes.fromhex(pub_hex)).hexdigest()
+
     def tearDown(self):
+        global CONFIG
+        CONFIG = self._orig_config
+        pre_train_gate.TRUST_ROOT = self._old_trust_ptg
+        vd.TRUST_ROOT = self._old_trust_vd
+        if self._old_env_fp is None:
+            os.environ.pop(signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV, None)
+        else:
+            os.environ[signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV] = self._old_env_fp
         signing.PUBLIC_KEY_PATH = self._pub_patch
         pre_train_gate.BYPASSES_PATH = self._bypass_patch
         pre_train_gate.REGISTRY_PATH = self._reg_patch
@@ -109,7 +166,7 @@ class GateTestCase(unittest.TestCase):
         base = dict(
             base_model=str(self.base_model), base_sha=None, dataset=str(self.dataset),
             holdout=None, script=str(self.script), hyperparams=self.hyperparams,
-            serving=str(self.serving), preset=None,
+            serving=str(self.serving), preset="qwen35-4b-cyber-v1",
             change_spec=None, decontamination_report=str(self.decontam),
             dev_pool=str(self.dev_pool), test_pool=str(self.test_pool),
             contract_config=str(CONFIG), battery_config=None, bypasses=str(self.bypass_path),
@@ -175,7 +232,7 @@ class GateTestCase(unittest.TestCase):
     def _seed_rejected(self, verdict="REJECTED", date="2026-12-23", tuple_hash=None):
         base_sha = pre_train_gate.path_sha256(self.base_model)
         dataset_sha = registry.file_sha256(self.dataset)
-        serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving))
+        serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving), preset='qwen35-4b-cyber-v1')
         entry = {
             "date": date, "tuple_hash": tuple_hash or "f" * 64,
             "base_sha": base_sha, "dataset_sha": dataset_sha,
@@ -212,7 +269,7 @@ class GateTestCase(unittest.TestCase):
     def test_same_tuple_retried_denied(self):
         base_sha = pre_train_gate.path_sha256(self.base_model)
         dataset_sha = registry.file_sha256(self.dataset)
-        serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving))
+        serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving), preset='qwen35-4b-cyber-v1')
         hp_hash = registry.hash_json({"lr": 1e-5, "epochs": 3})
         th = registry.compute_tuple_hash(base_sha, dataset_sha, registry.file_sha256(self.script),
                                          hp_hash, serving_hash)
@@ -227,7 +284,7 @@ class GateTestCase(unittest.TestCase):
         return str(p)
 
     def _tuple_hash(self):
-        serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving))
+        serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving), preset='qwen35-4b-cyber-v1')
         return registry.compute_tuple_hash(
             pre_train_gate.path_sha256(self.base_model), registry.file_sha256(self.dataset),
             registry.file_sha256(self.script),
@@ -395,7 +452,7 @@ class GateTestCase(unittest.TestCase):
         import hashlib
         sha = hashlib.sha256(Path(spec).read_bytes()).hexdigest()
         base_sha = pre_train_gate.path_sha256(self.base_model)
-        serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving))
+        serving_hash, _ = pre_train_gate.serving_hash_for(str(self.serving), preset='qwen35-4b-cyber-v1')
         registry.record({
             "date": "2026-12-24", "tuple_hash": "e" * 64, "base_sha": base_sha,
             "dataset_sha": registry.file_sha256(self.dataset),
@@ -522,10 +579,10 @@ class GateTestCase(unittest.TestCase):
         rc = pre_train_gate.main([
             "--base-model", str(self.base_model), "--dataset", str(self.dataset),
             "--script", str(self.script), "--hyperparams", self.hyperparams,
-            "--serving", str(self.serving),
+            "--serving", str(self.serving), "--preset", "qwen35-4b-cyber-v1",
             "--decontamination-report", str(self.decontam),
             "--dev-pool", str(self.dev_pool), "--test-pool", str(self.test_pool),
-            "--contract-config", str(CONFIG),
+            "--contract-config", CONFIG,
             "--template-mask-report", str(self.mask_report),
             "--render-parity-report", str(self.parity_report)])
         self.assertEqual(rc, 0)
@@ -540,9 +597,10 @@ class GateTestCase(unittest.TestCase):
                 "--base-model", str(self.base_model), "--dataset", str(self.dataset),
                 "--script", str(self.script), "--hyperparams", self.hyperparams,
                 "--serving", str(self.serving), "--registry", str(fresh),
+                "--preset", "qwen35-4b-cyber-v1",
                 "--decontamination-report", str(self.decontam),
                 "--dev-pool", str(self.dev_pool), "--test-pool", str(self.test_pool),
-                "--contract-config", str(CONFIG),
+                "--contract-config", CONFIG,
                 "--template-mask-report", str(self.mask_report),
                 "--render-parity-report", str(self.parity_report)])
         self.assertNotEqual(ctx.exception.code, 0)
@@ -552,18 +610,26 @@ class GateTestCase(unittest.TestCase):
         fresh = self.dir / "fresh_registry.jsonl"
         fresh.write_text("", encoding="utf-8")
         registry.write_genesis(str(fresh))
-        with self.assertRaises(SystemExit) as ctx:
-            train_qwen35_v2.main([
-                "--base-model", str(self.base_model),
-                "--train", str(self.dataset),
-                "--holdout", str(self.dataset),
-                "--hyperparams", self.hyperparams,
-                "--serving", str(self.serving),
-                "--registry", str(fresh),
-                "--decontamination-report", str(self.decontam),
-                "--dev-pool", str(self.dev_pool),
-                "--test-pool", str(self.test_pool)])
+        import contextlib, io
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit) as ctx:
+                train_qwen35_v2.main([
+                    "--base-model", str(self.base_model),
+                    "--train", str(self.dataset),
+                    "--holdout", str(self.dataset),
+                    "--hyperparams", self.hyperparams,
+                    "--serving", str(self.serving),
+                    "--preset", "qwen35-4b-cyber-v1",
+                    "--template-mask-report", str(self.mask_report),
+                    "--render-parity-report", str(self.parity_report),
+                    "--decontamination-report", str(self.decontam),
+                    "--dev-pool", str(self.dev_pool),
+                    "--test-pool", str(self.test_pool),
+                    "--registry", str(fresh)])
         self.assertNotEqual(ctx.exception.code, 0)
+        self.assertIn("unrecognized arguments", err.getvalue())
+        self.assertIn("--registry", err.getvalue())
 
     def test_evaluate_always_verifies_pinned_anchor_for_non_default_registry(self):
         # Non-default temp registry must still fail when pinned anchor disagrees
@@ -642,6 +708,52 @@ class GateTestCase(unittest.TestCase):
         ok2, report2 = pre_train_gate.evaluate(
             self._args(serving=str(ini), preset="qwen35-4b-cyber-v1"))
         self.assertTrue(ok2, report2.get("reason"))
+
+
+    def test_missing_preset_fails_closed(self):
+        ok, report = pre_train_gate.evaluate(self._args(preset=None))
+        self.assertFalse(ok)
+        self.assertIn("preset", report["reason"])
+
+    def test_test_pool_not_matching_contract_pin_denied(self):
+        other = self.dir / "other_pool.json"
+        other.write_text('[{"id": "other", "prompt": "other prompt"}]', encoding="utf-8")
+        ok, report = pre_train_gate.evaluate(self._args(test_pool=str(other)))
+        self.assertFalse(ok)
+        self.assertIn("test_pool_sha256", report["reason"])
+
+    def test_missing_out_of_band_fingerprint_denies(self):
+        os.environ[signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV] = ""
+        ok, report = pre_train_gate.evaluate(self.args)
+        self.assertFalse(ok)
+        self.assertIn("fingerprint", report["reason"])
+
+
+    def test_contract_and_pool_oserror_return_deny_not_traceback(self):
+        from unittest import mock
+        orig = pre_train_gate.path_sha256
+        def _sel(p):
+            if str(p) == str(self.test_pool):
+                raise PermissionError("locked")
+            return orig(p)
+        with mock.patch.object(pre_train_gate, "path_sha256", side_effect=_sel):
+            ok, report = pre_train_gate.evaluate(self.args)
+        self.assertFalse(ok)
+        self.assertIn("--test-pool unreadable", report["reason"])
+        # contract verification OSError (e.g. permission error reading contract) also returns DENY
+        with mock.patch.object(pre_train_gate._signing, "verify_file_matches_head",
+                               side_effect=PermissionError("contract locked")):
+            ok2, report2 = pre_train_gate.evaluate(self.args)
+        self.assertFalse(ok2)
+        self.assertIn("dataset contract trust-root check failed", report2["reason"])
+
+    def test_non_dict_contract_config_returns_deny_not_crash(self):
+        from unittest import mock
+        for payload in (b"[]", b"null", b"\"str\""):
+            with mock.patch.object(pre_train_gate._signing, "verify_file_matches_head", return_value=payload):
+                ok, report = pre_train_gate.evaluate(self.args)
+            self.assertFalse(ok)
+            self.assertIn("must be an object", report["reason"])
 
 
 if __name__ == "__main__":

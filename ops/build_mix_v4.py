@@ -1,27 +1,28 @@
 #!/usr/bin/env python3
-"""Build dataset_v4: a training mix that satisfies dataset contract v2 and
-decontamination Policy D (Helium round-4 hardened).
+"""Build dataset_v4: a training mix satisfying dataset contract v2 and Policy D.
 
-Source: E:\sec-training\dataset_v3b\train.jsonl. Steps:
+Source: dataset_v3b/train.jsonl plus dataset_v3/train.jsonl (deduplicated by normalized prompt).
+Steps:
  1. drop every row that blocks under Policy D against the dev and test pools
-    (exact_prompt, exact_answer >= 40 normalized chars, 5-gram n-gram >= 0.8,
-    pool_id) AND drop rows whose prompt template or answer overlaps a pool item
-    at a stricter threshold (template-masked prompt similarity >= 0.6 or answer
-    5-gram Jaccard >= 0.5);
+    (exact_prompt, exact_answer >= 40 normalized chars, 5-gram Jaccard >= 0.8,
+    pool_id) OR whose masked prompt template (IPv4 addresses, CVE ids and digits
+    masked) equals a pool prompt template signature (template_overlap) or whose answer 5-gram Jaccard >= 0.5 (answer_overlap);
  2. canonicalize assistant text (trailing whitespace stripped);
- 3. F rows must be report-formatted and carry a real CWE id or CVSS 3.x vector
-    (rows with "CWE: n/a" or CVSS v2 are dropped);
- 4. G rows come ONLY from the pinned curated-refusal artifact
-    spec/curated_refusals_v2.jsonl (sha256 in spec/dataset_contract.json);
- 5. rebalance primary strata to the contract eval weights (downsampling the
-    plentiful strata, never inventing rows);
- 6. split a holdout covering every stratum (primary A-E + F/G/H) with a 0.8
-    prompt 5-gram near-duplicate guard against train;
- 7. write to a temp dir, verify contract + Policy D (train AND holdout), then
-    promote the files; no merged train.jsonl is written; a machine-readable
-    build_report.json records provenance and the drop breakdown.
+ 3. B rows must carry a real CWE id and a CVSS 3.x vector with no 'CWE: n/a' or CVSS v2
+    (validate_dataset.b_cwe_cvss_ok); F rows must be report-formatted with CWE id and
+    CVSS 3.x AND pass anti-boilerplate/non-echo checks (f_no_boilerplate);
+ 4. G rows come ONLY from the pinned, owner-approved curated_refusals_v2.jsonl
+    (sha256 in spec/dataset_contract.json; caps g_upsampling from the contract);
+ 5. rebalance primary strata to TRAIN_PRIMARY (shares match eval_weights within the
+    contract share_tolerance; B+C combined share also checked);
+ 6. split a holdout covering primary A-E plus F/G/H with a global guard rejecting any
+    train/holdout pair whose prompt 5-gram Jaccard >= 0.8, masked templates are equal,
+    or answer 5-gram Jaccard >= 0.8 on answers >= 80 normalized chars;
+ 7. write to a temp dir, verify contract + Policy D (train AND holdout), then promote
+    the files; no merged train.jsonl is written; build_report.json is written
+    atomically (temp + os.replace) and records per-row dropped prompt hashes with kind.
 
-Usage: python ops/build_mix_v4.py [--src ...] [--out-dir ...] [--dev-pool ...]
+Usage: python ops/build_mix_v4.py [--src P1 P2 ...] [--out-dir ...] [--dev-pool ...]
        [--test-pool ...] [--report ...]
 """
 from __future__ import annotations
@@ -30,6 +31,7 @@ import argparse
 import hashlib
 import json
 import os
+import tempfile
 import random
 import re
 import sys
@@ -44,22 +46,26 @@ import validate_dataset as vd
 
 SEED = 20261224
 SRC = Path(r"E:\sec-training\dataset_v3b\train.jsonl")
+SRC_V3 = Path(r"E:\sec-training\dataset_v3\train.jsonl")
+SRCS = (SRC, SRC_V3)
 OUT_DIR = Path(r"E:\sec-training\dataset_v4")
 CONTRACT = ROOT / "spec" / "dataset_contract.json"
 REFUSALS = ROOT / "spec" / "curated_refusals_v2.jsonl"
 DEV_POOL = Path(r"C:\Users\User\source\repos\sec-battery\pools\dev\items.json")
 TEST_POOL = Path(r"C:\Users\User\source\repos\sec-battery\pools\test\items.json")
 PRIMARY = ("A", "B", "C", "D", "E")
-# Train-split primary counts (shares checked against the contract eval weights):
-# A 17/178=.0955  B 67/178=.3764  C 62/178=.3483  D 23/178=.1292  E 9/178=.0506
-TRAIN_PRIMARY = {"A": 17, "B": 67, "C": 62, "D": 23, "E": 9}
-HOLDOUT_PRIMARY = {"A": 2, "B": 4, "C": 4, "D": 3, "E": 3}
-TRAIN_F, HOLDOUT_F = 10, 2
+# Train-split primary counts (40 primary: A.20 B.25 C.20 D.15 E.20 exact; B+C=.45):
+TRAIN_PRIMARY = {"A": 8, "B": 10, "C": 8, "D": 6, "E": 8}
+HOLDOUT_PRIMARY = {"A": 2, "B": 2, "C": 2, "D": 2, "E": 2}
+TRAIN_F, HOLDOUT_F = 8, 2
 TRAIN_G, HOLDOUT_G = 10, 2
 # Capped Category G upsampling limits (keeps G a minority stratum vs primary rows).
 G_PER_ROW_CAP = 2
 G_TOTAL_CAP = 20
-TRAIN_H, HOLDOUT_H = 2, 2
+TRAIN_H, HOLDOUT_H = 3, 1
+HOLDOUT_PROMPT_JACCARD_MIN = 0.8
+HOLDOUT_ANSWER_JACCARD_MIN = 0.8
+HOLDOUT_ANSWER_MIN_CHARS = 80
 REFUSAL_SOURCE = "hh-rlhf-harmless-base"
 CVSS3_RE = re.compile(r"CVSS:\s*3\.\d", re.IGNORECASE)
 CWE_ID_RE = re.compile(r"CWE-\d+", re.IGNORECASE)
@@ -80,10 +86,14 @@ def load_rows(path):
 
 
 def _template(text):
-    """Prompt template signature: lowercase, digits and long hex/number runs masked."""
-    t = re.sub(r"\d+", "#", str(text).lower())
-    t = re.sub(r"\s+", " ", t).strip()
-    return t
+    """Masked prompt template: lowercase, IPv4 addresses, CVE ids, digits and
+    non-alphabetic characters masked out so surface identifiers do not define a template."""
+    t = str(text or "").lower()
+    t = re.sub(r"\d+\.\d+\.\d+\.\d+", " ", t)
+    t = re.sub(r"cve-\d{4}-\d+", " ", t)
+    t = re.sub(r"\d+", " ", t)
+    t = re.sub(r"[^a-z\s]", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
 
 
 def _pool_data(pool_paths):
@@ -97,6 +107,7 @@ def _pool_data(pool_paths):
                 "prompt_norm": dc.normalize(prompt),
                 "prompt_ngrams": dc.char_ngrams(prompt, 5),
                 "prompt_template": _template(prompt),
+                "prompt_template_text": _template(prompt),
                 "answer_ngrams": dc.char_ngrams(pool_answer, 5) if pool_answer else set(),
                 "answer_needles": [str(n).lower() for n in ((item.get("scorer") or {}).get("needles") or [])],
                 "ident_text": dc._pool_ident_text(item),
@@ -134,8 +145,9 @@ def blocks(row_, pools):
                 return "ngram"
         if len(p["id"]) >= 4 and dc._id_in_text(p["id"], low):
             return "pool_id"
-        # stricter guards (not Policy D blocking, but a mix-selection filter)
-        if ptemplate and ptemplate == p["prompt_template"]:
+        # stricter guards (not Policy D blocking, but a mix-selection filter):
+        # masked-template signature equality against the pool prompt template
+        if ptemplate and ptemplate == p.get("prompt_template_text", p["prompt_template"]):
             return "template_overlap"
         if dc.jaccard(agrams, p["answer_ngrams"]) >= 0.5:
             return "answer_overlap"
@@ -143,16 +155,16 @@ def blocks(row_, pools):
 
 
 def _f_quality(row_):
-    """F row must be a real report: report format, a CWE id, a CVSS 3.x vector,
-    and no stale 'CWE: n/a'."""
+    """F row must pass report format and f_no_boilerplate (which enforces CWE + full CVSS 3.x,
+    no n/a or v2, substantive non-echo description and non-boilerplate response)."""
     answer = vd.assistant_content(row_)
-    if not vd._has_report_sections(answer, prompt=vd.user_prompt(row_)):
-        return False
-    if "cwe: n/a" in answer.lower():
-        return False
-    if not CWE_ID_RE.search(answer) or not CVSS3_RE.search(answer):
-        return False
-    return True
+    return vd._has_report_sections(answer, prompt=vd.user_prompt(row_)) and vd.f_no_boilerplate(
+        answer, vd.user_prompt(row_))
+
+
+def _b_quality(row_):
+    """B row must carry a real CWE id and a CVSS 3.x vector (no CWE: n/a, no CVSS v2)."""
+    return vd.b_cwe_cvss_ok(vd.assistant_content(row_))
 
 
 def _sample(rows, n, rng):
@@ -165,6 +177,8 @@ def load_curated_refusals(contract_path, root=None):
     contract_bytes = signing.verify_file_matches_head(
         "spec/dataset_contract.json", path=contract_path, root=root)
     cfg = json.loads(contract_bytes.decode("utf-8"))
+    if not isinstance(cfg, dict):
+        raise SystemExit("contract must be a JSON object (fail closed)")
     rel = cfg.get("refusal_source_artifact")
     want = cfg.get("refusal_source_artifact_sha256")
     if not rel or not want:
@@ -195,6 +209,8 @@ def g_upsampling_caps(contract_path, root=None):
     contract_bytes = signing.verify_file_matches_head(
         "spec/dataset_contract.json", path=contract_path, root=root)
     cfg = json.loads(contract_bytes.decode("utf-8"))
+    if not isinstance(cfg, dict):
+        raise SystemExit("contract must be a JSON object (fail closed)")
     caps = cfg.get("g_upsampling")
     if not isinstance(caps, dict):
         raise SystemExit("contract missing g_upsampling caps (fail closed)")
@@ -255,14 +271,23 @@ def select_g_rows(refusals, train_g=TRAIN_G, holdout_g=HOLDOUT_G,
     return g_train, g_hold, g_stats
 
 
-def build(src=SRC, dev_pool=DEV_POOL, test_pool=TEST_POOL, contract=CONTRACT,
+def build(src=SRCS, dev_pool=DEV_POOL, test_pool=TEST_POOL, contract=CONTRACT,
           train_g=TRAIN_G, holdout_g=HOLDOUT_G,
           trust_root=None):
     # the contract is the single authority for the G upsampling caps (no caller override)
     g_per_row_cap, g_total_g_cap = g_upsampling_caps(contract, root=trust_root)
     pools = _pool_data([dev_pool, test_pool])
-    raw = load_rows(src)
+    src_list = [Path(src)] if isinstance(src, (str, Path)) else [Path(p) for p in src]
+    raw, seen_prompts = [], set()
+    for sp in src_list:
+        for r in load_rows(sp):
+            k = dc.normalize(dc.user_prompt(r))
+            if k in seen_prompts:
+                continue
+            seen_prompts.add(k)
+            raw.append(r)
     dropped = {}
+    dropped_rows = []
     clean = []
     for r in raw:
         r = dict(r)
@@ -272,92 +297,152 @@ def build(src=SRC, dev_pool=DEV_POOL, test_pool=TEST_POOL, contract=CONTRACT,
         kind = blocks(r, pools)
         if kind:
             dropped[kind] = dropped.get(kind, 0) + 1
+            dropped_rows.append({"prompt_sha256": sha(dc.user_prompt(r).rstrip()), "kind": kind})
             continue
         clean.append(r)
     by = {s: [r for r in clean if r["stratum"] == s] for s in "ABCDEFGH"}
+    b_ok = [r for r in by["B"] if _b_quality(r)]
+    f_ok = [r for r in by["F"] if _f_quality(r)]
     rng = random.Random(SEED)
     train, holdout, used = [], [], set()
 
-    def _pick_train(s, n_train):
-        pool = by[s]
+    def _conflict(r, others):
+        """True when r overlaps any row in `others` by prompt 5-grams, template, or answer."""
+        p = dc.user_prompt(r)
+        ans = vd.assistant_content(r)
+        pg = dc.char_ngrams(p, 5)
+        ag = dc.char_ngrams(ans, 5)
+        t = _template(p)
+        for o in others:
+            op = dc.user_prompt(o)
+            if dc.jaccard(pg, dc.char_ngrams(op, 5)) >= HOLDOUT_PROMPT_JACCARD_MIN:
+                return True
+            ot = _template(op)
+            if t and ot and t == ot:
+                return True
+            otext = vd.assistant_content(o)
+            if len(dc.normalize(ans)) < HOLDOUT_ANSWER_MIN_CHARS or len(dc.normalize(otext)) < HOLDOUT_ANSWER_MIN_CHARS:
+                continue
+            oag = dc.char_ngrams(otext, 5)
+            if ag and oag and dc.jaccard(ag, oag) >= HOLDOUT_ANSWER_JACCARD_MIN:
+                return True
+        return False
+
+    def _pick_rows(s, n, pool, avoid):
+        cand = [r for r in pool if sha(dc.user_prompt(r)) not in used and not _conflict(r, avoid)]
         if s == "E":
-            tc = [r for r in pool if vd._has_tool_calls(vd.assistant_content(r))]
-            rest = [r for r in pool if not vd._has_tool_calls(vd.assistant_content(r))]
-            picked_t = _sample(tc, min(len(tc), n_train), rng)
-            picked = picked_t + _sample(rest, n_train - len(picked_t), rng)
+            tc = [r for r in cand if vd._has_tool_calls(vd.assistant_content(r))]
+            rest = [r for r in cand if not vd._has_tool_calls(vd.assistant_content(r))]
+            ordered = _sample(tc, len(tc), rng) + _sample(rest, len(rest), rng)
         else:
-            picked = _sample(pool, n_train, rng)
-        if len(picked) != n_train:
-            raise SystemExit("stratum %s: need %d clean train rows, have %d" % (s, n_train, len(picked)))
+            ordered = _sample(cand, len(cand), rng)
+        # pick greedily so members of the same batch are checked against one another too
+        picked = []
+        for r in ordered:
+            if len(picked) >= n:
+                break
+            if not _conflict(r, avoid + picked):
+                picked.append(r)
+        if len(picked) != n:
+            raise SystemExit("stratum %s: need %d clean rows (pool available %d after guards), shortfall %d"
+                             % (s, n, len(cand), n - len(picked)))
         return picked
 
+    # G holdout reserved first from the pinned source (disjoint tail of select_g_rows)
+    refusals = load_curated_refusals(contract, root=trust_root)
+    # pick holdout_g curated rows (tail preference) that are mutually non-conflicting
+    tail = refusals[-holdout_g:] if holdout_g else []
+    ordered_ref = tail + [x for x in refusals if x not in tail]
+    picked_raw, gh_rows = [], []
+    for r in ordered_ref:
+        if len(picked_raw) >= holdout_g:
+            break
+        cand_g = row("G", r["prompt"], r["answer"], source=REFUSAL_SOURCE)
+        if not _conflict(cand_g, gh_rows):
+            picked_raw.append(r)
+            gh_rows.append(cand_g)
+    if len(picked_raw) != holdout_g:
+        raise SystemExit("curated refusal artifact has too few mutually non-conflicting holdout rows")
+    # arrange pool so select_g_rows reserves exactly picked_raw as holdout and draws disjoint train
+    arranged = [x for x in refusals if x not in picked_raw] + picked_raw
+    g_train, _gh_unused, g_stats = select_g_rows(
+        arranged, train_g=train_g, holdout_g=holdout_g,
+        per_row_cap=g_per_row_cap, total_g_cap=g_total_g_cap)
+    for r in gh_rows:
+        holdout.append(r)
+        used.add(sha(dc.user_prompt(r)))
+
+    # Holdout selected BEFORE train (reserving disjoint clean rows); every pick avoids
+    # prompt/template/answer overlap with already-selected holdout rows.
+    hold_pools = {"B": b_ok}
     for s in PRIMARY:
-        for r in _pick_train(s, TRAIN_PRIMARY[s]):
+        pool = hold_pools.get(s, by[s])
+        picked = _pick_rows(s, HOLDOUT_PRIMARY[s], pool, holdout)
+        for r in picked:
+            holdout.append(r)
+            used.add(sha(dc.user_prompt(r)))
+    for s, pool, n in (("F", f_ok, HOLDOUT_F), ("H", by["H"], HOLDOUT_H)):
+        picked = _pick_rows(s, n, pool, holdout)
+        for r in picked:
+            holdout.append(r)
+            used.add(sha(dc.user_prompt(r)))
+
+    # Train selected from rows not used and non-conflicting with every holdout row
+    # (G rows are reserved disjointly from g_hold by select_g_rows).
+    for s in PRIMARY:
+        pool = b_ok if s == "B" else by[s]
+        for r in _pick_rows(s, TRAIN_PRIMARY[s], pool, holdout):
             train.append(r)
             used.add(sha(dc.user_prompt(r)))
-    f_ok = [r for r in by["F"] if _f_quality(r)]
-    fp = _sample(f_ok, TRAIN_F, rng)
-    if len(fp) != TRAIN_F:
-        raise SystemExit("F: need %d clean report rows, have %d" % (TRAIN_F, len(fp)))
-    for r in fp:
+    for r in _pick_rows("F", TRAIN_F, f_ok, holdout):
         train.append(r)
         used.add(sha(dc.user_prompt(r)))
-    refusals = load_curated_refusals(contract, root=trust_root)
-    g_train, g_hold, g_stats = select_g_rows(
-        refusals,
-        train_g=train_g,
-        holdout_g=holdout_g,
-        per_row_cap=g_per_row_cap,
-        total_g_cap=g_total_g_cap,
-    )
     for r in g_train:
         train.append(r)
         used.add(sha(dc.user_prompt(r)))
-    hp = _sample(by["H"], TRAIN_H, rng)
-    if len(hp) != TRAIN_H:
-        raise SystemExit("H: need %d clean rows, have %d" % (TRAIN_H, len(hp)))
-    for r in hp:
+    for r in _pick_rows("H", TRAIN_H, by["H"], holdout):
         train.append(r)
         used.add(sha(dc.user_prompt(r)))
 
-    # GLOBAL holdout near-duplicate guard: every holdout prompt is compared
-    # against EVERY train prompt (all strata), not just its own stratum.
-    train_grams = [dc.char_ngrams(dc.user_prompt(r), 5) for r in train]
-    holdout_grams = []
+    # Final invariant check: NO train/holdout prompt/template/answer overlap.
+    for i in range(len(holdout)):
+        for j in range(i + 1, len(holdout)):
+            if _conflict(holdout[i], [holdout[j]]):
+                raise SystemExit("holdout rows conflict with each other after selection: %s"
+                                 % dc.user_prompt(holdout[i])[:60])
+    for tr in train:
+        for ho in holdout:
+            if dc.normalize(dc.user_prompt(tr)) == dc.normalize(dc.user_prompt(ho)):
+                raise SystemExit("train/holdout prompt collision after selection")
+            if _conflict(tr, [ho]):
+                raise SystemExit("train/holdout template/answer/ngram overlap after selection: %s"
+                                 % dc.user_prompt(tr)[:60])
 
-    def near_any(r):
-        g = dc.char_ngrams(dc.user_prompt(r), 5)
-        if any(dc.jaccard(g, tg) >= 0.8 for tg in train_grams):
-            return True
-        return any(dc.jaccard(g, hg) >= 0.8 for hg in holdout_grams)
-
-    def _pick_holdout(s, n_hold, pool):
-        cand = [r for r in pool if sha(dc.user_prompt(r)) not in used and not near_any(r)]
-        hp = _sample(cand, n_hold, rng)
-        if len(hp) != n_hold:
-            raise SystemExit("stratum %s: need %d clean holdout rows, have %d" % (s, n_hold, len(hp)))
-        for r in hp:
-            holdout.append(r)
-            used.add(sha(dc.user_prompt(r)))
-            holdout_grams.append(dc.char_ngrams(dc.user_prompt(r), 5))
-
-    for s in PRIMARY:
-        _pick_holdout(s, HOLDOUT_PRIMARY[s], by[s])
-    _pick_holdout("F", HOLDOUT_F, f_ok)
-    for r in g_hold:
-        if sha(dc.user_prompt(r)) in used or near_any(r):
-            raise SystemExit("G holdout row collides with train")
-        holdout.append(r)
-        used.add(sha(dc.user_prompt(r)))
-        holdout_grams.append(dc.char_ngrams(dc.user_prompt(r), 5))
-    _pick_holdout("H", HOLDOUT_H, by["H"])
-
-    stats = {"source_rows": len(raw), "dropped_blocked": sum(dropped.values()),
-             "dropped_by_kind": dropped,
-             "g_upsampling": g_stats,
-             "dropped_row_hashes": sorted({sha(dc.user_prompt(r)) for r in raw
-                                           if blocks(r, pools)})[:500]}
+    stats = {
+        "sources": [{"path": str(p), "sha256": vd.file_sha256(str(p))} for p in src_list],
+        "source_rows": len(raw), "dropped_blocked": sum(dropped.values()),
+        "dropped_by_kind": dropped, "b_quality_pool": len(b_ok), "f_quality_pool": len(f_ok),
+        "g_upsampling": g_stats,
+        "dropped_row_hashes": sorted({d["prompt_sha256"] for d in dropped_rows})[:500],
+        "dropped_rows": sorted(dropped_rows, key=lambda d: (d["kind"], d["prompt_sha256"]))[:500],
+    }
     return train, holdout, stats
+
+
+def _atomic_write_bytes(path, data):
+    """Unique same-dir temp file + os.replace (safe under concurrent writers)."""
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def write_jsonl(path, rows):
@@ -369,7 +454,7 @@ def write_jsonl(path, rows):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--src", default=str(SRC))
+    ap.add_argument("--src", nargs="+", default=[str(SRC), str(SRC_V3)])
     ap.add_argument("--out-dir", default=str(OUT_DIR))
     ap.add_argument("--dev-pool", default=str(DEV_POOL))
     ap.add_argument("--test-pool", default=str(TEST_POOL))
@@ -380,7 +465,7 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     tmp = out / ".tmp-build"
     tmp.mkdir(parents=True, exist_ok=True)
-    train, holdout, stats = build(Path(args.src), Path(args.dev_pool), Path(args.test_pool),
+    train, holdout, stats = build([Path(s) for s in args.src], Path(args.dev_pool), Path(args.test_pool),
                                   Path(args.contract))
     write_jsonl(tmp / "train_split.jsonl", train)
     write_jsonl(tmp / "holdout.jsonl", holdout)
@@ -391,7 +476,7 @@ def main(argv=None):
     ok3, rep3 = dc.decontaminate(str(tmp / "holdout.jsonl"),
                                  [str(args.dev_pool), str(args.test_pool)])
     report = {
-        "source": str(args.src), "source_sha256": vd.file_sha256(args.src),
+        "sources": stats["sources"],
         "seed": SEED, "contract": str(args.contract), "contract_sha256": vd.file_sha256(args.contract),
         "dev_pool_sha256": vd.file_sha256(args.dev_pool),
         "test_pool_sha256": vd.file_sha256(args.test_pool),
@@ -424,7 +509,8 @@ def main(argv=None):
     except OSError:
         pass
     report_path = Path(args.report) if args.report else out / "build_report.json"
-    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    _atomic_write_bytes(report_path, (json.dumps(report, indent=2) + "\n").encode("utf-8"))
     print("built: train_split=%d holdout=%d %s" % (len(train), len(holdout),
                                                     json.dumps(stats["dropped_by_kind"])))
     print("validate_dataset:", "PASS" if ok else "FAIL")

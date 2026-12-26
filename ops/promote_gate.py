@@ -333,6 +333,13 @@ def evaluate(args, today=None):
     domain_failures = []
     report = {"decision": "REJECT", "reasons": [], "checks": {},
               "transient_errors": transient_errors, "domain_failures": domain_failures}
+    try:
+        signing_mod.require_out_of_band_fingerprint()
+    except ValueError as exc:
+        msg = f"out-of-band owner key fingerprint check failed: {exc}"
+        domain_failures.append(msg)
+        report["checks"]["owner_key_fingerprint"] = [msg]
+        report["reasons"].append(msg)
     _pinned = _pinned_registry_anchor()
     if _pinned is None:
         anchor_reason = ("registry history integrity check failed: pinned anchor from git HEAD "

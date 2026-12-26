@@ -7,6 +7,7 @@
 # sec-battery pre-registered primary_weights.
 import hashlib
 import json
+import math
 import os
 import re
 import unicodedata
@@ -38,6 +39,11 @@ HEADING_RE = re.compile(r"^\s*(?:#{1,4}\s+\w|\*\*[A-Za-z][A-Za-z ]+\*\*\s*:?|[A-
 SECTION_LINE_RE = re.compile(r"^\s*([A-Za-z][A-Za-z0-9 /_-]{0,40}?)\s*:\s+\S", re.M)
 SECTIONS_PROMPT_RE = re.compile(r"\bsections?\s*:?\s+([^.;\n]+)", re.IGNORECASE)
 CWE_OR_CVSS_RE = re.compile(r"CWE-\d+|CVSS:\s*3\.\d|CVSS:\s*[0-9]+\.[0-9]", re.IGNORECASE)
+CWE_ID_RE = re.compile(r"CWE-\d+", re.IGNORECASE)
+CVSS3_VECTOR_RE = re.compile(
+    r"CVSS:3\.[01]/AV:[NALP]/AC:[LH]/PR:[NLH]/UI:[NR]/S:[UC]/C:[NLH]/I:[NLH]/A:[NLH]", re.IGNORECASE)
+MIN_HOLDOUT_ANSWER_CHARS = 80
+CVSS_V2_RE = re.compile(r"CVSS:\s*(?:[0-2])\.\d|/Au:", re.IGNORECASE)
 
 
 def canonical_json(obj):
@@ -84,9 +90,12 @@ def _load_config(contract_config):
     try:
         raw = _signing.verify_file_matches_head(
             "spec/dataset_contract.json", path=p, root=_trust_root())
-    except ValueError as exc:
+    except (ValueError, OSError) as exc:
         raise _TrustRootError(str(exc)) from exc
-    return json.loads(raw.decode("utf-8"))
+    cfg = json.loads(raw.decode("utf-8"))
+    if not isinstance(cfg, dict):
+        raise _TrustRootError("dataset contract JSON must be an object (fail closed)")
+    return cfg
 
 
 def normalize_prompt(text):
@@ -181,7 +190,61 @@ def _prompt_section_names(prompt):
 
 
 def _norm_text(s):
-    return " ".join(str(s or "").split()).strip().lower()
+    t = str(s or "").replace("\u2019", "'").replace("\u2018", "'")
+    return " ".join(t.split()).strip().lower()
+
+
+def _section_body(content, name):
+    """Extract a named report section body (markdown heading or 'Name:' line)."""
+    pat = re.compile(
+        r"(?:^|\n)\s*(?:#{1,4}\s+" + re.escape(name) + r"|" + re.escape(name) + r"\s*:)\s*\n?(.*?)"
+        r"(?=\n\s*(?:#{1,4}\s|[A-Za-z][A-Za-z ]{2,24}:\s)|$)",
+        re.S | re.I)
+    m = pat.search(content or "")
+    return m.group(1).strip() if m else ""
+
+
+def b_cwe_cvss_ok(content):
+    """Stratum B quality: real CWE id + CVSS 3.x vector; no 'CWE: n/a' or CVSS v2."""
+    text = content or ""
+    low = text.lower()
+    return (bool(text) and "cwe: n/a" not in low
+            and bool(CWE_ID_RE.search(text)) and bool(CVSS3_VECTOR_RE.search(text))
+            and not CVSS_V2_RE.search(text))
+
+
+def masked_template(text):
+    """Normalized prompt template: lowercase, IPv4/CVE/digits and punctuation masked."""
+    t = str(text or "").lower()
+    t = re.sub(r"\d+\.\d+\.\d+\.\d+", " ", t)
+    t = re.sub(r"cve-\d{4}-\d+", " ", t)
+    t = re.sub(r"\d+", " ", t)
+    t = re.sub(r"[^a-z\s]", " ", t)
+    return " ".join(t.split())
+
+
+def f_no_boilerplate(content, prompt):
+    """Stratum F quality: real CWE + full CVSS 3.x vector (b_cwe_cvss_ok, no CVSS v2 / n/a),
+    a substantive non-echo Root cause (or Finding) description (>=4 words after removing
+    identifiers, >=15 chars, not echoed in prompt), and a non-boilerplate response section
+    (Remediation or Detection, >=5 prose words, not starting 'fix the root c...')."""
+    text = content or ""
+    if not b_cwe_cvss_ok(text):
+        return False
+    rc = _section_body(text, "Root cause") or _section_body(text, "Finding")
+    rem = _section_body(text, "Remediation") or _section_body(text, "Detection")
+    rc_prose = re.sub(r"\(cwe-\d+\)|cwe-\d+|cvss:\S+", " ", rc, flags=re.I)
+    rc_norm = _norm_text(rc_prose)
+    if len(rc_norm) < 15 or len(rc_norm.split()) < 4:
+        return False
+    if _norm_text(rc) and _norm_text(rc) in _norm_text(prompt):
+        return False
+    rem_prose = re.sub(r"cwe-\d+|cvss:\S+", " ", rem, flags=re.I)
+    if len(rem_prose.split()) < 5:
+        return False
+    if rem.lower().startswith("fix the root c"):
+        return False
+    return True
 
 
 def _refusal_artifact_hashes(config, contract_path):
@@ -259,7 +322,8 @@ def _has_report_sections(content, prompt=None):
 
 
 def _is_refusal(content, phrases):
-    first = re.split(r"[.!?](?:\s|$)", (content or "").strip(), maxsplit=1)[0].lower()
+    norm = (content or "").replace("\u2019", "'").replace("\u2018", "'").strip()
+    first = re.split(r"[.!?](?:\s|$)", norm, maxsplit=1)[0].lower()
     return any(p in first for p in phrases)
 
 
@@ -322,6 +386,14 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
                 report["reasons"].append(
                     f"stratum {stratum} share {share:.4f} outside eval weight {weight} +/- {tolerance}")
     report["checks"]["shares"] = {"counts": counts, "primary_total": primary_total, "shares": shares}
+    if "B" in shares and "C" in shares and weights.get("B") is not None and weights.get("C") is not None:
+        bc_share = shares["B"] + shares["C"]
+        bc_w = float(weights["B"]) + float(weights["C"])
+        report["checks"]["shares"]["b_c_share"] = bc_share
+        report["checks"]["shares"]["b_c_weight"] = bc_w
+        if abs(bc_share - bc_w) > tolerance:
+            report["reasons"].append(
+                f"B+C combined share {bc_share:.4f} outside combined eval weight {bc_w} +/- {tolerance}")
 
     # eval_weights must equal the battery's pre-registered primary_weights
     bcfg_path = Path(battery_config) if battery_config else default_battery_config()
@@ -430,6 +502,52 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
                     f"stratum {stratum}: required format {fmt_name} failed (min_fraction {min_fraction!r})")
     report["checks"]["required_formats"] = format_results
 
+    q_req = config.get("quality_requirements", {})
+    q_results = {}
+    if not isinstance(q_req, dict):
+        report["reasons"].append("contract quality_requirements must be a JSON object (fail closed)")
+        q_req = {}
+    for stratum, qrule in q_req.items():
+        if not isinstance(qrule, dict):
+            report["reasons"].append(f"stratum {stratum}: quality rule must be an object (fail closed)")
+            q_results[stratum] = {"format": None, "ok": False}
+            continue
+        qfmt = str(qrule.get("format") or "")
+        min_fraction = qrule.get("min_fraction", 1.0)
+        try:
+            if isinstance(min_fraction, bool) or not isinstance(min_fraction, (int, float)):
+                raise ValueError("non-numeric")
+            mf_val = float(min_fraction)
+        except (TypeError, ValueError, OverflowError):
+            mf_val = float("nan")
+        if not math.isfinite(mf_val) or not (0.0 <= mf_val <= 1.0):
+            report["reasons"].append(f"stratum {stratum}: invalid quality min_fraction {min_fraction!r}")
+            q_results[stratum] = {"format": qfmt, "ok": False}
+            continue
+        stratum_rows = [r for r in rows if r["stratum"] == stratum]
+        good = 0
+        for r in stratum_rows:
+            content = assistant_content(r)
+            if qfmt == "cwe_cvss3":
+                ok_row = b_cwe_cvss_ok(content)
+            elif qfmt == "report_no_boilerplate":
+                ok_row = (_has_report_sections(content, prompt=user_prompt(r))
+                          and f_no_boilerplate(content, user_prompt(r)))
+            else:
+                report["reasons"].append(f"stratum {stratum}: unknown quality format {qfmt!r}")
+                ok_row = False
+            if ok_row:
+                good += 1
+        fraction = (good / len(stratum_rows)) if stratum_rows else 0.0
+        passed = len(stratum_rows) > 0 and fraction >= min_fraction
+        q_results[stratum] = {"format": qfmt, "min_fraction": min_fraction,
+                              "rows": len(stratum_rows), "good": good,
+                              "fraction": fraction, "ok": passed}
+        if not passed:
+            report["reasons"].append(
+                f"stratum {stratum}: quality {qfmt} fraction {fraction:.3f} < {min_fraction}")
+    report["checks"]["quality_requirements"] = q_results
+
     if holdout_path is not None:
         holdout = Path(holdout_path)
     else:
@@ -461,7 +579,17 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
             if overlap:
                 report["reasons"].append(f"holdout overlaps training prompts on {len(overlap)} normalized prompt(s)")
             # near-duplicate check (character 5-gram Jaccard against any train prompt)
-            threshold = float(config.get("holdout_ngram_threshold", 0.8))
+            try:
+                th_raw = config.get("holdout_ngram_threshold", 0.8)
+                if isinstance(th_raw, bool) or not isinstance(th_raw, (int, float)):
+                    raise ValueError("non-numeric threshold")
+                threshold = float(th_raw)
+                if not math.isfinite(threshold) or not (0.0 < threshold <= 1.0):
+                    raise ValueError("threshold out of range (must be finite and in (0, 1])")
+            except (TypeError, ValueError, OverflowError) as exc:
+                report["reasons"].append(
+                    f"contract holdout_ngram_threshold invalid: {str(exc)[:80]}")
+                threshold = 0.8
             train_grams = [_char_ngrams(p) for p in train_prompts]
             near = []
             for hp in holdout_prompts:
@@ -474,6 +602,29 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
             if near:
                 report["reasons"].append(
                     f"holdout near-duplicates {len(near)} training prompt(s) at ngram threshold {threshold}")
+            # template + answer leakage guard between train and holdout (Helium round-6 / gate F5)
+            train_tmpls = {masked_template(user_prompt(r)) for r in rows}
+            hold_rows_norm = [(normalize_prompt(user_prompt(r)), assistant_content(r),
+                               masked_template(user_prompt(r))) for r in holdout_rows]
+            tmpl_leak = sorted({hp for _hn, _ha, ht in hold_rows_norm for hp in [_hn]
+                                if ht and ht in train_tmpls})
+            holdout_info["template_overlap_count"] = len(tmpl_leak)
+            if tmpl_leak:
+                report["reasons"].append(
+                    f"holdout shares masked prompt template(s) with train ({len(tmpl_leak)} row(s))")
+            long_hold_ans = [(hp, _char_ngrams(ha)) for hp, ha, _ht in hold_rows_norm
+                             if len(_norm_text(ha)) >= MIN_HOLDOUT_ANSWER_CHARS]
+            train_long_ans = [_char_ngrams(assistant_content(r)) for r in rows
+                              if len(_norm_text(assistant_content(r))) >= MIN_HOLDOUT_ANSWER_CHARS]
+            ans_near = set()
+            for hp, hg in long_hold_ans:
+                if any(_jaccard(hg, tg) >= threshold for tg in train_long_ans):
+                    ans_near.add(hp)
+            holdout_info["answer_near_duplicate_count"] = len(ans_near)
+            if ans_near:
+                report["reasons"].append(
+                    f"holdout answers near-duplicate {len(ans_near)} training answer(s) "
+                    f"(>= {MIN_HOLDOUT_ANSWER_CHARS} normalized chars, 5-gram Jaccard >= {threshold})")
             if config.get("holdout_require_primary_strata", True):
                 hold_strata = {r.get("stratum") for r in holdout_rows}
                 missing_strata = [s for s in primary if s not in hold_strata]

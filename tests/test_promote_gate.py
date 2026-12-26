@@ -1,6 +1,7 @@
 import argparse
 import datetime
 import hashlib
+import os
 import json
 import tempfile
 import unittest
@@ -33,6 +34,9 @@ class PromoteGateTest(unittest.TestCase):
         signing.generate_keypair(str(self.priv), str(self.pub))
         self._pub_patch = signing.PUBLIC_KEY_PATH
         signing.PUBLIC_KEY_PATH = self.pub
+        self._old_env_fp = os.environ.get(signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV)
+        head_hex = signing._git_head_public_key_hex(signing.ROOT)
+        os.environ[signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV] = hashlib.sha256(bytes.fromhex(head_hex)).hexdigest()
         self.bypass_path = self.dir / "bypasses.jsonl"
         self._bypass_patch = promote_gate.BYPASSES_PATH
         promote_gate.BYPASSES_PATH = str(self.bypass_path)
@@ -81,6 +85,10 @@ class PromoteGateTest(unittest.TestCase):
     def tearDown(self):
         self.patcher.stop()
         signing.PUBLIC_KEY_PATH = self._pub_patch
+        if self._old_env_fp is None:
+            os.environ.pop(signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV, None)
+        else:
+            os.environ[signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV] = self._old_env_fp
         promote_gate.BYPASSES_PATH = self._bypass_patch
         promote_gate.REGISTRY_PATH = self._reg_patch
         promote_gate._pinned_registry_anchor = self._anchor_patch
@@ -456,7 +464,7 @@ class PromoteGateTest(unittest.TestCase):
         """Gate 2026-12-26 MEDIUM: smoke="true"/1 (and numeric 0/0.0, which == False in Python)
         must not bypass the smoke-run rejection - smoke must be absent or literal False."""
         for idx, smoke in enumerate(("true", 1, 0, 0.0)):
-            th = "0" * 63 + ("c" if idx == 0 else "d")
+            th = hashlib.sha256(f"smoke-bad-{idx}".encode("utf-8")).hexdigest()
             registry.record({
                 "date": "2026-12-24", "tuple_hash": th,
                 "base_sha": "1" * 64, "dataset_sha": "2" * 64, "script_sha": "3" * 64,
@@ -599,6 +607,16 @@ class PromoteGateTest(unittest.TestCase):
         self.assertEqual(rc, 1)
         latest = registry.latest_for_tuple(TUPLE, str(self.registry))
         self.assertEqual(latest["verdict"], "REJECTED")
+
+
+    def test_missing_or_wrong_out_of_band_fingerprint_fails_closed(self):
+        for bad in ("", "0" * 64):
+            os.environ[signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV] = bad
+            ok, report = promote_gate.evaluate(self._args(), today="2026-12-24")
+            self.assertFalse(ok)
+            self.assertTrue(any("fingerprint" in r for r in report["reasons"]), report["reasons"])
+        head_hex = signing._git_head_public_key_hex(signing.ROOT)
+        os.environ[signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV] = hashlib.sha256(bytes.fromhex(head_hex)).hexdigest()
 
 
 if __name__ == "__main__":

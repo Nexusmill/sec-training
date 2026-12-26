@@ -77,10 +77,25 @@ BYPASSES_PATH = None
 
 # Tests point this at a temp registry; the CLI has NO --registry override.
 REGISTRY_PATH = None
+# Tests point this at a temp git repo root holding HEAD trust roots.
+TRUST_ROOT = None
 
 
 def default_registry_path():
     return repo_root() / "experiments" / "registry.jsonl"
+
+
+def _is_hex64(v):
+    return isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v.lower())
+
+
+def _valid_anchor_dict(d):
+    if not isinstance(d, dict):
+        return False
+    c = d.get("count")
+    if isinstance(c, bool) or not isinstance(c, int) or c < 1:
+        return False
+    return _is_hex64(d.get("head"))
 
 
 def _pinned_registry_anchor():
@@ -101,8 +116,8 @@ def _pinned_registry_anchor():
                            capture_output=True, text=True, timeout=15)
         if r.returncode == 0 and r.stdout.strip():
             data = json.loads(r.stdout)
-            if isinstance(data, dict) and data.get("head"):
-                return data
+            if _valid_anchor_dict(data):
+                return {"count": data["count"], "head": data["head"].lower()}
             return None
         if r.returncode == 0:
             return None
@@ -114,6 +129,8 @@ def _pinned_registry_anchor():
         lines = [json.loads(l) for l in r2.stdout.splitlines() if l.strip()]
         if not lines:
             return None
+        if _is_hex64(lines[-1].get("entry_hash")) and len(lines) >= 1:
+            return {"count": len(lines), "head": lines[-1]["entry_hash"].lower()}
         if not lines[-1].get("entry_hash"):
             # pre-chain legacy registry at HEAD: derive the deterministic chain
             # the migration produces, so the pinned head still anchors history
@@ -126,7 +143,9 @@ def _pinned_registry_anchor():
                     {k: v for k, v in entry.items() if k != "entry_hash"})
                 prev = entry["entry_hash"]
             return {"count": len(lines), "head": prev}
-        return {"count": len(lines), "head": lines[-1]["entry_hash"]}
+        if _is_hex64(lines[-1].get("entry_hash")):
+            return {"count": len(lines), "head": lines[-1]["entry_hash"].lower()}
+        return None
     except Exception:
         return None
 
@@ -397,8 +416,9 @@ def _mask_parity_violation(mask_path, parity_path, dataset_path, dataset_sha, pr
     server_model = parity.get("server_model")
     if not isinstance(server_model, str) or len(server_model.strip()) < 3 or server_model.strip().lower() == "x":
         return f"render-parity report server_model is missing or not a real model id ({server_model!r})"
-    if preset is not None and (not isinstance(preset, str) or not preset.strip()
-                               or server_model.strip() != preset.strip()):
+    if not isinstance(preset, str) or not preset.strip():
+        return "preset is required (--preset must be supplied and bound to server_model)"
+    if server_model.strip() != preset.strip():
         return (f"render-parity report server_model {server_model!r} does not match "
                 f"--preset {preset!r}")
     if isinstance(mask.get("per_stratum"), bool) or isinstance(parity.get("per_stratum"), bool):
@@ -468,6 +488,14 @@ def _active_bypass(args, tuple_hash=None):
 
 def evaluate(args):
     report = {"decision": "DENY", "tuple_hash": None, "reason": "", "checks": {}}
+    try:
+        _signing.require_out_of_band_fingerprint(root=TRUST_ROOT)
+    except ValueError as exc:
+        report["reason"] = f"out-of-band owner key fingerprint check failed: {exc}"
+        return False, report
+    if not isinstance(getattr(args, "preset", None), str) or not args.preset.strip():
+        report["reason"] = "preset is required (--preset must be supplied and bound to server_model)"
+        return False, report
     # (0) registry must exist (fail closed on a missing/deleted registry)
     registry_path = REGISTRY_PATH or default_registry_path()
     rp = Path(registry_path)
@@ -573,9 +601,26 @@ def evaluate(args):
     # (b) dataset contract
     config = getattr(args, "contract_config", None) or default_contract_config()
     try:
-        _signing.verify_file_matches_head("spec/dataset_contract.json", path=config)
-    except ValueError as exc:
+        _head_bytes = _signing.verify_file_matches_head("spec/dataset_contract.json", path=config, root=TRUST_ROOT)
+        _cfg = json.loads(_head_bytes.decode("utf-8"))
+    except (ValueError, OSError) as exc:
         report["reason"] = f"dataset contract trust-root check failed: {exc}"
+        return False, report
+    if not isinstance(_cfg, dict):
+        report["reason"] = "dataset contract JSON must be an object (fail closed)"
+        return False, report
+    _want_pool = str(_cfg.get("test_pool_sha256") or "").strip().lower()
+    _tp = getattr(args, "test_pool", None)
+    if not _is_hex64(_want_pool) or not _tp or not Path(_tp).is_file():
+        report["reason"] = ("contract test_pool_sha256 invalid or --test-pool missing (fail closed)")
+        return False, report
+    try:
+        _got_pool = path_sha256(_tp)
+    except OSError as exc:
+        report["reason"] = f"--test-pool unreadable (fail closed): {exc}"
+        return False, report
+    if _got_pool != _want_pool:
+        report["reason"] = f"--test-pool sha256 {_got_pool} does not match contract test_pool_sha256 {_want_pool}"
         return False, report
     try:
         ok, dataset_report = _validate_dataset(args.dataset, config,
@@ -637,7 +682,7 @@ def main(argv=None):
     parser.add_argument("--script", required=True)
     parser.add_argument("--hyperparams", required=True)
     parser.add_argument("--serving", required=True)
-    parser.add_argument("--preset", default=None)
+    parser.add_argument("--preset", required=True)
     parser.add_argument("--change-spec", default=None)
     parser.add_argument("--decontamination-report", required=True)
     parser.add_argument("--dev-pool", required=True)

@@ -116,7 +116,7 @@ def main(argv=None):
     ap.add_argument("--holdout", required=True, help="holdout split jsonl (eval loss)")
     ap.add_argument("--hyperparams", required=True, help="JSON string or path of ALL training hyperparameters")
     ap.add_argument("--serving", required=True, help="models.ini (with --preset) or serving JSON")
-    ap.add_argument("--preset", default=None)
+    ap.add_argument("--preset", required=True)
     ap.add_argument("--change-spec", default=None)
     ap.add_argument("--decontamination-report", required=True)
     ap.add_argument("--dev-pool", required=True)

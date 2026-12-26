@@ -1,0 +1,46 @@
+name: trust-roots
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Out-of-band sha256 fingerprint of the raw 32-byte owner Ed25519 public key
+  # (independent of spec/owner_ed25519_public.key; changes to spec/ or this value
+  # require CODEOWNER review of .github/ as well as spec/).
+  SEC_OWNER_PUBLIC_KEY_SHA256: "adb0a2a6ce29a8571f780bf433befa49a7d910d86a592a59fab57474b87ef91d"
+  SEC_BATTERY_CONFIG: ${{ github.workspace }}/sec-battery/config/default.json
+
+jobs:
+  gates-and-pins:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout sec-training
+        uses: actions/checkout@v4
+        with:
+          path: sec-training
+          persist-credentials: false
+      - name: Checkout sibling sec-battery (battery config for contract cross-checks)
+        uses: actions/checkout@v4
+        with:
+          repository: Nexusmill/sec-battery
+          path: sec-battery
+          token: ${{ secrets.SEC_BATTERY_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          persist-credentials: false
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test dependencies
+        working-directory: ${{ github.workspace }}/sec-training
+        run: python -m pip install --upgrade pip pytest cryptography
+      - name: Verify trust roots match git HEAD and fingerprint
+        working-directory: ${{ github.workspace }}/sec-training
+        run: |
+          python -c "from ops import signing; signing.verify_trust_roots(); signing.require_out_of_band_fingerprint(); print('trust roots + fingerprint OK')"
+      - name: Full pytest suite (includes --registry CLI refusal and gate tests)
+        working-directory: ${{ github.workspace }}/sec-training
+        run: python -m pytest -q

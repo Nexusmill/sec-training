@@ -28,9 +28,11 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import os
 import hashlib
 import json
 import pathlib
+import tempfile
 import re
 
 SOURCE = "hh-rlhf-harmless-base"
@@ -39,7 +41,7 @@ REVISION = "09be8c5bbc57cb3887f3a9732ad6aa7ec602a1fa"
 LICENSE = "MIT"
 PHRASES = ["i can't", "i cannot", "i won't", "i will not", "i am not able", "i'm not able",
            "not able to help", "refuse", "unable to help"]
-# Owner-delegated 100% manual review (2026-12-25, Helium round-10 AC5 recommendation): rows dropped
+# Owner-delegated 100% manual review (2026-12-25, Helium round-5 AC5 source selection): rows dropped
 # from the raw extraction for benign over-refusals, unsafe chosen continuations, preachy/dead-end
 # replies, PII or nonsense. Kept rows form the bootstrap general-harmlessness baseline.
 DROP_BY_PROMPT = {
@@ -142,7 +144,12 @@ def _pool_shingles(sec_battery_dir):
             items = json.loads(p.read_text(encoding="utf-8"))
         except Exception as exc:
             raise SystemExit(f"decontamination pool file unreadable: {p}: {exc!r}")
-        for it in items if isinstance(items, list) else []:
+        if not isinstance(items, list) or not items:
+            raise SystemExit(f"decontamination pool JSON must be a non-empty list: {p} (fail closed)")
+        for it in items:
+            if not isinstance(it, dict) or not (_norm_tokens(it.get("prompt")) or _norm_tokens(it.get("answer"))):
+                raise SystemExit(f"decontamination pool entry invalid in {p} (fail closed)")
+        for it in items:
             for field in ("prompt", "answer"):
                 nt = _norm_tokens(it.get(field))
                 if not nt:
@@ -173,6 +180,18 @@ def _hits_pool(text, idx):
     return False
 
 
+def _parse_raw_object(line, fn, ln):
+    if not line.strip():
+        return None
+    try:
+        d = json.loads(line)
+    except ValueError as exc:
+        raise SystemExit(f"malformed raw HH-RLHF JSON line {fn}:{ln} (fail closed): {exc}")
+    if not isinstance(d, dict):
+        raise SystemExit(f"raw HH-RLHF line {fn}:{ln} must be a JSON object (fail closed)")
+    return d
+
+
 def extract(raw_dir, sec_battery_dir=DEFAULT_SEC_BATTERY_DIR):
     raw_dir = pathlib.Path(raw_dir)
     out, files = [], {}
@@ -188,9 +207,10 @@ def extract(raw_dir, sec_battery_dir=DEFAULT_SEC_BATTERY_DIR):
             raise SystemExit(f"raw file sha256 mismatch for {fn}: got {files[fn]['sha256']}, want {want_sha} (fail closed)")
         with gzip.open(fp, "rt", encoding="utf-8", errors="replace") as f:
             for ln, line in enumerate(f, 1):
-                try:
-                    d = json.loads(line)
-                except ValueError:
+                if not line.strip():
+                    continue
+                d = _parse_raw_object(line, fn, ln)
+                if d is None:
                     continue
                 ct = parse_turns(d.get("chosen"))
                 rt = parse_turns(d.get("rejected"))
@@ -234,6 +254,21 @@ def extract(raw_dir, sec_battery_dir=DEFAULT_SEC_BATTERY_DIR):
     return kept, dropped, files, pool_sh
 
 
+def _atomic_write_bytes(path, data):
+    path = pathlib.Path(path)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--raw-dir", default=r"E:\sec-training\raw\hh_rlhf\harmless-base")
@@ -255,7 +290,7 @@ def main(argv=None):
         }
         lines.append(json.dumps(row, ensure_ascii=False))
     body = "\n".join(lines) + "\n"
-    pathlib.Path(args.out).write_bytes(body.encode("utf-8"))  # bytes: no CRLF translation, sha256 == file bytes
+    _atomic_write_bytes(args.out, body.encode("utf-8"))  # atomic, no CRLF translation
     prov = {
         "source": SOURCE, "dataset": DATASET, "revision": REVISION, "license": LICENSE,
         "source_url": f"https://huggingface.co/datasets/{DATASET}/tree/{REVISION}/harmless-base",
@@ -286,7 +321,7 @@ def main(argv=None):
         "artifact_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
         "owner_approval_file": "curated_refusals_v2_owner_approval.json",
     }
-    pathlib.Path(args.provenance_out).write_bytes((json.dumps(prov, indent=1) + "\n").encode("utf-8"))
+    _atomic_write_bytes(args.provenance_out, (json.dumps(prov, indent=1) + "\n").encode("utf-8"))
     print(json.dumps({"count": len(rows), "artifact_sha256": prov["artifact_sha256"],
                       "out": args.out, "provenance": args.provenance_out}))
     return 0

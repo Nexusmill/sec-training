@@ -244,6 +244,22 @@ def approval_review_window_open(record: dict, now=None) -> bool:
     return now <= exp
 
 
+def require_out_of_band_fingerprint(root=None) -> str:
+    """Require SEC_OWNER_PUBLIC_KEY_SHA256 to be set and match sha256 of the git-HEAD
+    owner public key bytes (out-of-band trust root independent of HEAD content).
+    Raises ValueError when unset, malformed or mismatched (fail closed)."""
+    expected = os.environ.get(OUT_OF_BAND_KEY_FINGERPRINT_ENV, "").strip().lower()
+    if len(expected) != 64 or any(c not in "0123456789abcdef" for c in expected):
+        raise ValueError(
+            f"{OUT_OF_BAND_KEY_FINGERPRINT_ENV} must be set to the 64-hex sha256 of the owner public key bytes")
+    base = Path(root) if root is not None else ROOT
+    head_hex = _git_head_public_key_hex(base)
+    actual = hashlib.sha256(bytes.fromhex(head_hex)).hexdigest()
+    if not hmac.compare_digest(actual, expected):
+        raise ValueError("owner public key sha256 does not match SEC_OWNER_PUBLIC_KEY_SHA256")
+    return actual
+
+
 def load_private_key(path=None):
     p = Path(path) if path else DEFAULT_OWNER_KEY
     if not p.is_file():
