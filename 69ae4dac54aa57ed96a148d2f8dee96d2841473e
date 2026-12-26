@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "69ae4dac54aa57ed96a148d2f8dee96d2841473e",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-125121",
+ "files": {
+  "artifacts/test_runs_2026-12-26.txt": {
+   "sha": "9636566b78308c0c3a97ad051f28477e1a053b8b3ddc4e246152d31cb1831e4d",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-125114",
+   "artifact": ".adversary\\reviews\\gate_20261226-125114.md"
+  },
+  "manifests/dataset_v4.json": {
+   "sha": "c4411f79c2a36221cbc6064a5a67f0bbdf22fd57d37b6db5d7796f532db57a5a",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-125114",
+   "artifact": ".adversary\\reviews\\gate_20261226-125114.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-125114.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 603, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['artifacts/test_runs_2026-12-26.txt', 'manifests/dataset_v4.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed `artifacts/test_runs_2026-12-26.txt` and `manifests/dataset_v4.json`, tracing the full supplied test-run evidence and every modified manifest field. In `artifacts/test_runs_2026-12-26.txt`, I checked the updated HEAD hashes, the explicitly recorded dirty worktree before the `sec-training` run, both pytest commands, exit codes, pass-count arithmetic against the displayed progress dots, timing strings, and the stderr traceback. The `sec-training` run records exit code 0 and 264 passed, consistent with its four lines of 72 dots plus a final line of 48 dots; the atexit `PermissionError` is explicitly reported as an ignored cleanup callback rather than a failed test or nonzero exit. The `sec-battery` run records a clean worktree, exit code 0, and 159 passed, consistent with 72 + 72 + 15 dots. I also checked that the updated test evidence itself does not claim the dirty modifications were committed or otherwise clean. In `manifests/dataset_v4.json`, I recomputed the main `strata` sum: 24 + 30 + 24 + 18 + 24 + 8 + 10 + 10 = 148, matching both `rows` and `row_manifest_count`. I recomputed `sources`: 10 + 21 + 1 + 29 + 7 + 9 + 8 + 24 + 39 = 148, with no negative or malformed values. I recomputed holdout `strata`: 4 + 5 + 5 + 4 + 5 + 2 + 2 + 2 = 29, matching holdout `rows`. I checked that all modified hashes are 64-character lowercase hexadecimal strings, that `min` (55) is not greater than `median` (317.0) or `max` (713), and that `total` (51118) is consistent with 148 rows. Because the full dataset, row-manifest files, and other dirty worktree files were not provided, I cannot independently recompute file hashes or row contents; nothing in the supplied bytes contradicts them, and missing unrelated files are not treated as defects. No broken callers, schema drift, interval errors, security exposure, or active spec invariant appears in the provided bytes.\r\n\r\nFindings:\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-125114.md": {
+   "embedded": "8db1cbe3006694e7e3bed82394611a083cb616894dceb88699c361efe3e784c8",
+   "disk": "8db1cbe3006694e7e3bed82394611a083cb616894dceb88699c361efe3e784c8"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "0b3bde8d8926a615176b3b019a468a0ff5d4f3f1f0079875d3499acd054940a2",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "m+SCjWD7Qdm6eEdR12oANCZxqoXdGjc3Cree2T6iUOhAnt5QdG2QqALWUx+RisJV08fl6r8LJMyLKuvRnbgeAA==",
+ "mac": "e7a1fc1786c20da5dc544692dc1394ca4c97b469624f397712eba8b6465c3050"
+}
