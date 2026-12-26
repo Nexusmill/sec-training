@@ -121,6 +121,18 @@
       "fix": "pre_train_gate evaluate() checks --test-pool sha256 against the HEAD-verified contract test_pool_sha256 (TRUST_ROOT test-only hook); adds .github/workflows/trust-roots.yml (verifies trust roots + fingerprint, checks out sibling sec-battery for SEC_BATTERY_CONFIG, runs pytest -q with SEC_OWNER_PUBLIC_KEY_SHA256 pinned in workflow) and .github/CODEOWNERS on spec/, ops/, scripts/train_qwen35_v2.py, experiments/registry.jsonl*, .github/. Live GitHub branch ruleset documented in docs/CI_AND_TRUST_PROTECTION.md; sec-training has no git remote configured (stated honestly).",
       "source": "REVIEW_ROUND5_2026-12-24.md (H2, Unenforced rules); REVIEW_ROUND6_2026-12-26.md",
       "status": "fixed"
+    },
+    {
+      "id": "R7-HIGH-DATA-GROWTH-MIN-FLOOR",
+      "date": "2026-12-26",
+      "commit": "pending (same commit as this row)",
+      "repo": "sec-training",
+      "file": "ops/validate_dataset.py; ops/build_mix_v4.py; ops/grow_clean_sources.py",
+      "severity": "HIGH",
+      "finding": "Helium round-7 HIGH: AC4 passed only because dataset_v4 collapsed to 61 rows (40 primary, 54% synthetic) and the contract had no minimum dataset-size floor.",
+      "fix": "Grew real clean B pool from NIST NVD modern HIGH windows (4 cached raw pages, sha256s in manifests/clean_sources_growth.json) to 400 screened CWE+CVSS3.1 rows, plus screened trajectory tool_calls E (159) and A/D/H templates with explicit synthetic-*-clean labels. build_mix_v4 prefers grown source file first (dedup priority) with TRAIN_PRIMARY 24/30/24/18/24 (120 primary, exact weights, E all tool_calls) and TRAIN_H 10 -> 148 train rows (vs 61). Contract v1.2.5 min_train_rows=140 enforced in validate_dataset with regression tests. Final committed floor is 140 (contract 140, validator bootstrap default 140; manifest itself is HEAD-verified before build trusts its out_sha256, source bytes read once and rows parsed from those exact bytes, SRCS allowlist enforced).",
+      "source": "Helium REVIEW_ROUND7_2026-12-26 (local); owner choice Grow clean data first 2026-12-26",
+      "status": "fixed"
     }
   ]
 }

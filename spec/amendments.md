@@ -288,7 +288,7 @@ the answer to this"). Helium (`colibri-process-helium`, ruling saved as
 
 ## 2026-12-26 — v1.2.5 (dataset-size floor after Helium round-7 HIGH; clean source growth)
 
-- **Minimum training size floor:** `dataset_contract.json` adds `"min_train_rows": 130` (enforced by
+- **Minimum training size floor:** `dataset_contract.json` adds `"min_train_rows": 140 (final value; supersedes 130 stated in the v1.2.5 draft entry)` (enforced by
   `ops/validate_dataset.py`) so a 61-row collapsed split can never pass the contract again.
 - **Why:** Helium round-7 HIGH flagged dataset_v4 collapsing to 61 train rows (40 primary) to hit exact
   weights on a scarce clean E/B source pool. Owner chose "Grow clean data first" (2026-12-26).
@@ -303,3 +303,8 @@ the answer to this"). Helium (`colibri-process-helium`, ruling saved as
   shares and B+C=0.45); total train 148 rows (F8 G10 H10), holdout 29 rows; `test_pool_sha256` unchanged
   (`88fe3728...`), `share_tolerance` unchanged (0.05).
 - **Owner approval:** owner choice 2026-12-26 on the training-readiness question ("Grow clean data first").
+
+<!-- v1.2.5a floor confirmation: min_train_rows confirmed at 140 (rebuilt train = 148 rows; unit compliant fixtures = 164 rows). -->
+
+
+**Supersession note:** the v1.2.5 draft floor value 130 stated earlier is SUPERSEDED; active `min_train_rows` is **140**.

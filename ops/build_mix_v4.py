@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build dataset_v4: a training mix satisfying dataset contract v2 and Policy D.
 
-Source: dataset_v3b/train.jsonl plus dataset_v3/train.jsonl (deduplicated by normalized prompt).
+Source (priority order, deduplicated by normalized prompt): grown clean source pool
+(dataset_grow_sources_v1.jsonl: real NVD modern CWE+CVSS3 B + screened synthetic A/D/E/H),
+then dataset_v3b/train.jsonl and dataset_v3/train.jsonl.
 Steps:
  1. drop every row that blocks under Policy D against the dev and test pools
     (exact_prompt, exact_answer >= 40 normalized chars, 5-gram Jaccard >= 0.8,
@@ -47,7 +49,8 @@ import validate_dataset as vd
 SEED = 20261224
 SRC = Path(r"E:\sec-training\dataset_v3b\train.jsonl")
 SRC_V3 = Path(r"E:\sec-training\dataset_v3\train.jsonl")
-SRCS = (SRC, SRC_V3)
+GROW_SOURCES = Path(r"E:\sec-training\dataset_grow_sources_v1.jsonl")
+SRCS = (GROW_SOURCES, SRC, SRC_V3)
 OUT_DIR = Path(r"E:\sec-training\dataset_v4")
 CONTRACT = ROOT / "spec" / "dataset_contract.json"
 REFUSALS = ROOT / "spec" / "curated_refusals_v2.jsonl"
@@ -55,14 +58,15 @@ DEV_POOL = Path(r"C:\Users\User\source\repos\sec-battery\pools\dev\items.json")
 TEST_POOL = Path(r"C:\Users\User\source\repos\sec-battery\pools\test\items.json")
 PRIMARY = ("A", "B", "C", "D", "E")
 # Train-split primary counts (40 primary: A.20 B.25 C.20 D.15 E.20 exact; B+C=.45):
-TRAIN_PRIMARY = {"A": 8, "B": 10, "C": 8, "D": 6, "E": 8}
-HOLDOUT_PRIMARY = {"A": 2, "B": 2, "C": 2, "D": 2, "E": 2}
+# 120 primary -> exact A.20 B.25 C.20 D.15 E.20 (B+C=.45); grown clean pools support this scale
+TRAIN_PRIMARY = {"A": 24, "B": 30, "C": 24, "D": 18, "E": 24}
+HOLDOUT_PRIMARY = {"A": 4, "B": 5, "C": 5, "D": 4, "E": 5}
 TRAIN_F, HOLDOUT_F = 8, 2
 TRAIN_G, HOLDOUT_G = 10, 2
 # Capped Category G upsampling limits (keeps G a minority stratum vs primary rows).
 G_PER_ROW_CAP = 2
 G_TOTAL_CAP = 20
-TRAIN_H, HOLDOUT_H = 3, 1
+TRAIN_H, HOLDOUT_H = 10, 2
 HOLDOUT_PROMPT_JACCARD_MIN = 0.8
 HOLDOUT_ANSWER_JACCARD_MIN = 0.8
 HOLDOUT_ANSWER_MIN_CHARS = 80
@@ -274,13 +278,49 @@ def select_g_rows(refusals, train_g=TRAIN_G, holdout_g=HOLDOUT_G,
 def build(src=SRCS, dev_pool=DEV_POOL, test_pool=TEST_POOL, contract=CONTRACT,
           train_g=TRAIN_G, holdout_g=HOLDOUT_G,
           trust_root=None):
+    raw_src_list = [Path(src)] if isinstance(src, (str, Path)) else [Path(p) for p in src]
+    # Resolve each source path to its canonical target ONCE; pin that immutable resolved
+    # Path object for allowlist checks, hash checks, byte reads, cache keys and stats.
+    # Never touch or re-resolve the caller's original path again (closes symlink-swap TOCTOU).
+    canon_list = [p.resolve() for p in raw_src_list]
+    allowed_res = {p.resolve() for p in SRCS}
+    for canon in canon_list:
+        if canon not in allowed_res:
+            raise SystemExit(f"source path {canon} not in configured SRCS allowlist (fail closed)")
+    src_raw_bytes = {}
+    grow_p = GROW_SOURCES.resolve()
+    if grow_p in canon_list:
+        man_rel = "manifests/clean_sources_growth.json"
+        try:
+            man_bytes = signing.verify_file_matches_head(man_rel, root=trust_root)
+            gman = json.loads(man_bytes.decode("utf-8"))
+            want_sha = str(gman.get("out_sha256") or "").lower()
+            grow_bytes = grow_p.read_bytes()
+        except (ValueError, OSError) as exc:
+            raise SystemExit(f"grown source provenance read failed (fail closed): {exc}") from exc
+        got_sha = hashlib.sha256(grow_bytes).hexdigest()
+        if not want_sha or got_sha != want_sha:
+            raise SystemExit(f"grown source sha256 {got_sha} != manifest out_sha256 {want_sha} (fail closed)")
+        src_raw_bytes[grow_p] = grow_bytes
+
     # the contract is the single authority for the G upsampling caps (no caller override)
     g_per_row_cap, g_total_g_cap = g_upsampling_caps(contract, root=trust_root)
     pools = _pool_data([dev_pool, test_pool])
-    src_list = [Path(src)] if isinstance(src, (str, Path)) else [Path(p) for p in src]
     raw, seen_prompts = [], set()
-    for sp in src_list:
-        for r in load_rows(sp):
+    for canon in canon_list:
+        if canon in src_raw_bytes:
+            bts = src_raw_bytes[canon]
+        else:
+            try:
+                bts = canon.read_bytes()
+            except OSError as exc:
+                raise SystemExit(f"source file unreadable {canon}: {exc}") from exc
+            src_raw_bytes[canon] = bts
+        try:
+            srows = [json.loads(l) for l in bts.decode("utf-8").splitlines() if l.strip()]
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise SystemExit(f"source JSONL malformed {canon}: {exc}") from exc
+        for r in srows:
             k = dc.normalize(dc.user_prompt(r))
             if k in seen_prompts:
                 continue
@@ -419,7 +459,7 @@ def build(src=SRCS, dev_pool=DEV_POOL, test_pool=TEST_POOL, contract=CONTRACT,
                                  % dc.user_prompt(tr)[:60])
 
     stats = {
-        "sources": [{"path": str(p), "sha256": vd.file_sha256(str(p))} for p in src_list],
+        "sources": [{"path": str(p), "sha256": hashlib.sha256(src_raw_bytes[p]).hexdigest()} for p in canon_list],
         "source_rows": len(raw), "dropped_blocked": sum(dropped.values()),
         "dropped_by_kind": dropped, "b_quality_pool": len(b_ok), "f_quality_pool": len(f_ok),
         "g_upsampling": g_stats,
@@ -454,7 +494,7 @@ def write_jsonl(path, rows):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--src", nargs="+", default=[str(SRC), str(SRC_V3)])
+    ap.add_argument("--src", nargs="+", default=[str(GROW_SOURCES), str(SRC), str(SRC_V3)])
     ap.add_argument("--out-dir", default=str(OUT_DIR))
     ap.add_argument("--dev-pool", default=str(DEV_POOL))
     ap.add_argument("--test-pool", default=str(TEST_POOL))

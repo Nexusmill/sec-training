@@ -38,9 +38,9 @@ def report_answer(i):
 
 def compliant_dataset(directory):
     rows = []
-    for stratum, count in (("A", 20), ("B", 25), ("C", 20), ("D", 15), ("E", 20)):
+    for stratum, count in (("A", 32), ("B", 40), ("C", 32), ("D", 24), ("E", 32)):
         for i in range(count):
-            assistant = tool_answer(i) if (stratum == "E" and i < 12) else "Answer %s %d." % (stratum, i)
+            assistant = tool_answer(i) if (stratum == "E" and i < 20) else "Answer %s %d unique body %d." % (stratum, i, i * 11)
             if stratum == "B":
                 assistant = "CWE: CWE-79; CVSS: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H (%d)" % i
             rows.append(row(stratum, "Question %s %d." % (stratum, i), assistant))
@@ -52,10 +52,10 @@ def compliant_dataset(directory):
     dataset = write_jsonl(directory / "train.jsonl", rows)
     hold = []
     for stratum in ("A", "B", "C", "D", "E"):
-        hold.append(row(stratum, "Holdout %s alpha." % stratum, "Holdout answer."))
-        hold.append(row(stratum, "Holdout %s beta." % stratum, "Holdout answer."))
-    hold.append(row("A", "Holdout gamma unique.", "Holdout answer."))
-    hold.append(row("B", "Holdout delta unique.", "Holdout answer."))
+        for k in range(4):
+            hold.append(row(stratum, "Holdout %s case %d unique sentinel text." % (stratum, k), "Holdout answer %s %d." % (stratum, k)))
+    hold.append(row("A", "Holdout gamma unique extra.", "Holdout gamma answer."))
+    hold.append(row("B", "Holdout delta unique extra.", "Holdout delta answer."))
     write_jsonl(directory / "holdout.jsonl", hold)
     return dataset
 

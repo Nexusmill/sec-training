@@ -358,6 +358,18 @@ def validate(dataset_path, contract_config, holdout_path=None, battery_config=No
             rows.append(row)
     report["row_count"] = len(rows)
     total = len(rows)
+    min_rows_raw = config.get("min_train_rows", 140)
+    try:
+        ok_min_rows = (not isinstance(min_rows_raw, bool)
+                       and isinstance(min_rows_raw, (int, float))
+                       and math.isfinite(float(min_rows_raw)) and float(min_rows_raw) >= 0)
+    except (OverflowError, ValueError):
+        ok_min_rows = False
+    if not ok_min_rows:
+        report["reasons"].append("contract min_train_rows invalid (must be finite number >= 0)")
+    elif total < float(min_rows_raw):
+        report["reasons"].append(
+            f"dataset row_count {total} below contract min_train_rows {float(min_rows_raw)}")
     primary = config.get("primary_strata", [])
     weights = config.get("eval_weights", {})
     tolerance = config.get("share_tolerance", 0.15)

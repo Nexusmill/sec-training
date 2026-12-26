@@ -1,0 +1,50 @@
+{
+  "generated_at_utc": "2026-12-26T19:39:40Z",
+  "generator_script": "ops/grow_clean_sources.py",
+  "generator_sha256": "eefd990bcc37949f2a54bf8883500d9c05712b1ca8039ef119c2ade4d3d979e4",
+  "out_path": "E:\\sec-training\\dataset_grow_sources_v1.jsonl",
+  "out_sha256": "a18d837d098e65ca14289ad85c45abe031b17935aac8ef0f13e67403804fcbcd",
+  "seed": 20261226,
+  "b_source": "NIST NVD API 2.0 (https://services.nvd.nist.gov/rest/json/cves/2.0) cvssV3Severity=HIGH, MIT-free public domain US Government data; strict CWE-<n> + CVSS:3.1 vectorString only",
+  "synthetic_provenance": "A/D/E/H rows are authored synthetic templates explicitly labeled synthetic-*-clean (NOT claimed externally curated); E answers are validated tool_calls JSON objects.",
+  "nvd_raw_pages": [
+    {
+      "file": "E:\\sec-training\\raw\\nvd_modern\\win0_0.json",
+      "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cvssV3Severity=HIGH&resultsPerPage=2000&startIndex=0&pubStartDate=2024-06-01T00:00:00.000&pubEndDate=2024-07-30T00:00:00.000",
+      "sha256": "dc5ab4114bdd96951125e68e54f4369883f5f51726700771968db293341984e4",
+      "bytes": 8270557,
+      "returned": 1233
+    },
+    {
+      "file": "E:\\sec-training\\raw\\nvd_modern\\win1_0.json",
+      "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cvssV3Severity=HIGH&resultsPerPage=2000&startIndex=0&pubStartDate=2024-09-01T00:00:00.000&pubEndDate=2024-10-30T00:00:00.000",
+      "sha256": "d984ee1ecede6b4563b1606447059f35765a0845c0adf09863ecf7ae4f632c5a",
+      "bytes": 9193609,
+      "returned": 1274
+    },
+    {
+      "file": "E:\\sec-training\\raw\\nvd_modern\\win2_0.json",
+      "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cvssV3Severity=HIGH&resultsPerPage=2000&startIndex=0&pubStartDate=2025-01-01T00:00:00.000&pubEndDate=2025-03-01T00:00:00.000",
+      "sha256": "1184c3a499376f6e2a5f47239da7651545c200397ad16fc8548293754e24cdbf",
+      "bytes": 4583171,
+      "returned": 843
+    },
+    {
+      "file": "E:\\sec-training\\raw\\nvd_modern\\win3_0.json",
+      "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cvssV3Severity=HIGH&resultsPerPage=2000&startIndex=0&pubStartDate=2025-06-01T00:00:00.000&pubEndDate=2025-07-30T00:00:00.000",
+      "sha256": "031b038fb7574c4c35cd83b24284360ba8d6297182013566f73b2e7893b4b704",
+      "bytes": 5418199,
+      "returned": 866
+    }
+  ],
+  "screening": "All rows pass production build_mix_v4.blocks() against current dev/test pools and pairwise prompt 5-gram Jaccard < 0.68 within each stratum (compared against already-kept rows of that stratum). Build-time holdout template/answer/n-gram guards run in build_mix_v4 on top.",
+  "post_screen_stratum_counts": {
+    "A": 13,
+    "B": 400,
+    "D": 21,
+    "E": 159,
+    "H": 27
+  },
+  "nvd_candidate_pool_rows": 4216,
+  "b_rows_after_quality_and_pool_filter": 1355
+}
