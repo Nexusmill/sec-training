@@ -1,0 +1,66 @@
+{
+ "type": "CLEAR",
+ "commit": "3f4979db09c2260630084651c189dbc846227bd0",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-125054",
+ "files": {
+  "artifacts/dataset_contract_report.json": {
+   "sha": "17eca9d174ab9f6a08624856760830e0cb8b59fcde465463ac3c804a10ca9fba",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-125049",
+   "artifact": ".adversary\\reviews\\gate_20261226-125049.md"
+  },
+  "artifacts/dataset_v4_build_report.json": {
+   "sha": "d416da87075c917989a7c65c8c6ff3bc3e858ffc9d08991b586e6be8ef5252a0",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-125049",
+   "artifact": ".adversary\\reviews\\gate_20261226-125049.md"
+  },
+  "artifacts/decontamination_report.json": {
+   "sha": "74581816e56b5e23a44289766f59c9fcecfa56b3d33e22eea56d78ae16b32b7a",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-125049",
+   "artifact": ".adversary\\reviews\\gate_20261226-125049.md"
+  },
+  "artifacts/decontamination_report_holdout.json": {
+   "sha": "78d4630f7f0ce0805b2e9781ba9ef87ab019d2bc4f2d8a7e56ad69cad450c613",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-125049",
+   "artifact": ".adversary\\reviews\\gate_20261226-125049.md"
+  },
+  "artifacts/render_parity_report.json": {
+   "sha": "a6114f9e415343cea8463dda1abee0970c27478b320dde9a801a969082102807",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-125049",
+   "artifact": ".adversary\\reviews\\gate_20261226-125049.md"
+  },
+  "artifacts/template_mask_report.json": {
+   "sha": "b1efb5c96d99552cfb16539dc8b3803e1a93233f23a2b706a4ffb1db41216570",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-125049",
+   "artifact": ".adversary\\reviews\\gate_20261226-125049.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-125049.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 6788, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['artifacts/dataset_contract_report.json', 'artifacts/dataset_v4_build_report.json', 'artifacts/decontamination_report.json', 'artifacts/decontamination_report_holdout.json', 'artifacts/render_parity_report.json', 'artifacts/template_mask_report.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nPreamble: I reviewed all six staged artifacts using the supplied diff hunks and scoped windows; omitted body content was not assumed to contain additional evidence.\r\n\r\n- `artifacts/dataset_contract_report.json`: I traced the holdout fraction, stratum counts, primary total, shares, quality/format fractions, final row count, and dataset hash. The visible arithmetic is coherent: `24+30+24+18+24 = 120`, adding F/G/H gives `148`, the primary shares match their counts, `b_c_share` is `54/120 = 0.45`, and `29/148` matches the new holdout fraction. The visible `ok` flags agree with `good == rows` where the minimum fraction is `1.0`.\r\n- `artifacts/dataset_v4_build_report.json`: I checked the added source\u2019s identical path/hash in `sources` and `drop_stats.sources`, cross-file train/holdout counts and hashes, and the drop and informational totals. `dropped_blocked: 21` equals `19+1+1`; train informational hits sum to `148+316 = 464`, and holdout hits sum to `15+79 = 94`. G\u2019s requested/selected count agrees with the contract\u2019s ten training G rows. Candidate-pool sizes were not incorrectly treated as selected-row counts.\r\n- `artifacts/decontamination_report.json`: I checked dataset identity against the build/contract reports, blocking versus informational classifications, `identifier_by_type`, sample row bounds, total arithmetic, and descending `top_overlapped_pool_items` counts. The report consistently records zero blocking hits while retaining informational identifier/needle hits; those informational hits are not evidence of a failed blocking check. Its `464` total agrees with the build report.\r\n- `artifacts/decontamination_report_holdout.json`: I performed the corresponding holdout checks: 29 rows and the new hash agree with the build report, `15` CWE identifiers plus `79` needle hits equals `94`, sampled row indices remain within `0..28`, and the visible top-overlap counts are ordered consistently. No visible blocking hit contradicts `blocking_hits_total: 0` or `ok: true`.\r\n- `artifacts/render_parity_report.json`: I traced all 16 results, two per stratum, and verified that the sampled indices fall within the new contract\u2019s stratum ranges. Every result satisfies the stated pass basis (`raw_equal` and `full_close_equal`), so `full_raw_equal_all: false` does not contradict `status: \"pass\"`. The visible first diffs consistently occur at the assistant suffix, and their offsets equal the corresponding mask report\u2019s `full_chars` minus the 11-character `<|im_end|>\\n` suffix.\r\n- `artifacts/template_mask_report.json`: I checked its dataset hash, sample count, stratum indices, boundary flags, and token arithmetic against the parity report. Every visible `prompt_token_len` is exactly `n_prompt + 1`, consistent with `boundary_merge: true`; all visible prefix/suffix checks support `all_pass: true`. Cross-file indices, sources, character counts, and suffix offsets show no stale mixture of the old and new datasets.\r\n\r\nFindings: No substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-125049.md": {
+   "embedded": "963bbc54aa6213aaabe4549abe243cbe4dbcaf05ffe796ab16df517a0104353c",
+   "disk": "963bbc54aa6213aaabe4549abe243cbe4dbcaf05ffe796ab16df517a0104353c"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "9eaf4f1b48463cf97fbf0116c4558bd8d23b2482f62493df514242a8ff75f0bc",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "3872Sec+km50vJJ+0/PZShw8JUw5E1VNlBYYDamVonvAxrLJLFf4uqrwaOLPeFTt3sn1FH4c3Ka0Slhqvo1fCA==",
+ "mac": "0b3bde8d8926a615176b3b019a468a0ff5d4f3f1f0079875d3499acd054940a2"
+}
