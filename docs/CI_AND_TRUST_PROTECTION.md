@@ -33,3 +33,19 @@ repository and has NOT been pushed or enabled here; creating a remote / pushing 
 rulesets is an owner action. On any machine that pulls/pushes without protection, the local
 `SEC_OWNER_PUBLIC_KEY_SHA256` env pin + CODEOWNERS-reviewed CI workflow still guard runs where
 the env fingerprint is set by the trusted launcher/CI (never by an untrusted operator editing HEAD).
+
+
+## Live deployment update (2026-12-26, owner-approved)
+
+- Remote `https://github.com/Nexusmill/sec-training` created (owner chose PUBLIC visibility via answer card so
+  GitHub Free org rulesets apply; private rulesets returned HTTP 403 on the Free plan).
+- Branch ruleset `main-trust-roots` (id `30572713`) is ACTIVE on `~DEFAULT_BRANCH`: blocks deletion and
+  non-fast-forward pushes; requires PR with 1 approval + CODEOWNER review + thread resolution; requires strict
+  status check `gates-and-pins`. RepositoryRole `admin` has `bypass_mode: "always"` so the owner's own admin
+  token is not deadlocked by GitHub's no-self-approval rule.
+- Out-of-band fingerprint `SEC_OWNER_PUBLIC_KEY_SHA256` comes from the GitHub Actions repo Variable
+  `vars.SEC_OWNER_PUBLIC_KEY_SHA256` (stored outside tracked YAML via `gh variable set`).
+- Both repos are public so checkout of sibling `Nexusmill/sec-battery` needs no secret token; its `ref` is
+  pinned to an immutable commit and pip deps are pinned (`pytest==9.0.2`, `cryptography==49.0.0`).
+- `.gitattributes` (`* text=auto eol=lf`) in both repos ensures Windows `actions/checkout` (autocrlf=true)
+  checks out LF bytes so raw sha256 pins hold on CI.
