@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "caf58c59883172904c53d1a6c4d4524e5226fa36",
+ "caller": "unknown",
+ "ladder": "ladder=local-pair sha=efb944d95ca6",
+ "when": "20261225-212842",
+ "files": {
+  "spec/dataset_contract.json": {
+   "sha": "afd6a2bfdf68fb7be2c9159867f89894e3c5844b1164d3a8f5306378a064c401",
+   "model": "local:main.gguf-b65",
+   "verdict": "CLEAR",
+   "when": "20261225-212821",
+   "artifact": ".adversary/reviews/gate_20261225-212821.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261225-212821.md": "model: local:main.gguf-b65 | provider: None | usage: {'completion_tokens': 3610, 'prompt_tokens': 3983, 'total_tokens': 7593, 'prompt_tokens_details': {'cached_tokens': 767}} | scrubbed: 0 | ladder=local-pair sha=efb944d95ca6 | files: ['spec/amendments.md', 'spec/dataset_contract.json'] | caller: unknown\r\n\r\nPreamble: I reviewed both staged files in full as presented in the diff and scoped windows. In spec/amendments.md I checked the new 2026-12-25 v1.2.2 section for version/date ordering after v1.2.1, internal consistency of the stated artifact name, refusal_source_artifact_sha256, allowlist value, provenance sha256, upstream revision, kept/dropped row counts, owner-approval kind/timestamp/artifact hash, and the supersession and general-harmlessness (not cyber-specific) scope statements. In spec/dataset_contract.json I checked that the diff removes the v1 pin and replaces the allowlist, artifact filename, and sha256, that the JSON punctuation in the window remains well-formed, and that the new values match the amendments text character-for-character, including hash length/format. I also checked for leftover v1 references in the staged diff and for any staged code caller that would hardcode the old pin; none is present in this change set, and the prior v1.2.1 text describes the build as reading the contract dynamically. No surviving inconsistency, broken reference, or contract break was found in the supplied bytes.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261225-212821.md": {
+   "embedded": "0f9f532b72c059d26678413d299b21b803584bc0ab84c653fae1790b0fc25766",
+   "disk": "0f9f532b72c059d26678413d299b21b803584bc0ab84c653fae1790b0fc25766"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "15ee76bf8d59b16733be6164336a3456026f416f19e2e02b5e1dd3a176770354",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "VHNqb1FFkq9ZnHH4G6BhE2pf85alJJWuZqT2LLNaYeicm7X+917W50FXd3L6BV7emqvvyuRGjtiu+VY9BVUgBA==",
+ "mac": "863bd4749355ef1e9b7d3992e3066c4096399214c56e113fcb4b7018cfb5438a"
+}
