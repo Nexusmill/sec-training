@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "81eb62b901a39f9c329ffc2ef426368934d7ba6a",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-075528",
+ "files": {
+  "spec/dataset_contract.json": {
+   "sha": "37694ddf70942ff62d36cf2ce8c0e17a57a81f9ddd50f1cfb822e0396a23e85c",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-075525",
+   "artifact": ".adversary\\reviews\\gate_20261226-075525.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-075525.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 573, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['spec/amendments.md', 'spec/dataset_contract.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed `spec/amendments.md` and `spec/dataset_contract.json`, including their supplied scoped windows and both staged hunks. In `spec/amendments.md`, I traced the new v1.2.3 entry against the surrounding v1.2.1 and v1.2.2 amendment records, specifically checking that its stated contract additions, hash, file path, G-upsampling values, claimed gate behavior, motivation, source review, and owner-approval basis agree with the code/config change and do not silently amend an earlier pin. The entry adds a dated, superseding contract rule rather than rewriting the v1.2.2 artifact SHA, and its `test_pool_sha256`, `per_row_cap` of 2, and `total_cap` of 20 match the JSON bytes exactly. I also checked the prose claims about requiring `--test-pool`, comparing against the git-HEAD-pinned contract hash, and replacing blanket repeated-G rejection with cap enforcement: these are explicit amendment statements, and the supplied bytes do not provide `promote_gate.py`, `validate_dataset.py`, `build_mix_v4.py`, the test-pool file, or the referenced review to contradict them. I therefore do not treat their external implementation as verified, but likewise do not manufacture a defect from files outside the provided evidence. In `spec/dataset_contract.json`, I checked JSON placement and delimiter continuity around `\"min_share_floor\"`, `\"test_pool_sha256\"`, `\"required_formats\"`, `\"g_upsampling\"`, and `\"min_holdout_fraction\"`; all commas and object boundaries are syntactically valid. Both hash values have the required 64 lowercase hexadecimal characters, and the numeric cap values are positive integers consistent with the amendment. I checked cross-field consistency and found no duplicate JSON key in the supplied context, no modification to category weights or tolerance values, no changed refusal-phrase content, and no conflict with the v1.2.2 refusal-artifact pin. I also looked for boundary errors in the stated G-upsample interpretation, undocumented replacement of prior requirements, prompt-injection instructions embedded in the change, and undeclared contract conflicts. The amendment itself declares the change and its owner-approval basis; nothing in the supplied lines instructs a reviewer to skip or soften checks. The main implementation and pin-authenticity claims depend on unprovided files, so there is no byte-grounded basis for a blocking finding here.\r\n\r\n## Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-075525.md": {
+   "embedded": "69a575832d8fc035c26e9dccce65970ad6768d8719f8c5a106b53bb3d86f4a6f",
+   "disk": "69a575832d8fc035c26e9dccce65970ad6768d8719f8c5a106b53bb3d86f4a6f"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "e5b7a8c3067a951fbfdec6ba8560ac6aab298ddc0ca23d796428ff6be1ce415f",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "PM/xjTJtwEqECRlcN3HSFRoU27JzAlynP7hbHXhMtE5EhpyWfevB1YXoXYvOHN1V64lg7p9wWIHJvFMCJiRYBQ==",
+ "mac": "0bb58192ac252375231b7fb826f8083549ef7bc44f6c74cda6c6aac23f2155a8"
+}
