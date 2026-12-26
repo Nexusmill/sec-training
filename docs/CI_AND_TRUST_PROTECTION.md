@@ -27,9 +27,17 @@ Configure on the `main` branch ruleset (Settings -> Rules -> Rulesets):
    up-to-date branch required.
 4. Restrict bypass to repository admins only (never operators/automation identities that run gates).
 
-**Honesty / scope note (G3/G11):** `sec-training` currently has NO git remote configured
+**Historical note (superseded by Live deployment verification below):** at initial commit `sec-training` had NO git remote configured
 (`git remote -v` is empty). A live GitHub branch ruleset cannot be enforced on a local-only
 repository and has NOT been pushed or enabled here; creating a remote / pushing / applying
 rulesets is an owner action. On any machine that pulls/pushes without protection, the local
 `SEC_OWNER_PUBLIC_KEY_SHA256` env pin + CODEOWNERS-reviewed CI workflow still guard runs where
 the env fingerprint is set by the trusted launcher/CI (never by an untrusted operator editing HEAD).
+
+
+## Live deployment verification (2026-12-26, owner-approved)
+
+Remote `https://github.com/Nexusmill/sec-training` exists and is public (owner choice enabling Free-plan rulesets);
+ruleset `main-trust-roots` (id `30572713`) is ACTIVE with CODEOWNER PR review and required `gates-and-pins` check.
+Out-of-band fingerprint `SEC_OWNER_PUBLIC_KEY_SHA256` is stored in GitHub Actions repo Variable (not YAML literal).
+`.gitattributes` (`* text=auto eol=lf`) keeps LF bytes on Windows checkout so raw sha256 pins hold on CI.
