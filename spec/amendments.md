@@ -285,3 +285,26 @@ the answer to this"). Helium (`colibri-process-helium`, ruling saved as
 - **Owner approval:** standing owner order 2026-12-24 ("address the open items. remediate helium
   items unless clear and resubmit") and owner instruction 2026-12-26 ("remediate all of the
   Open/Risks").
+
+## 2026-12-26 — v1.2.5 (dataset-size floor after Helium round-7 HIGH; clean source growth)
+
+- **Minimum training size floor:** `dataset_contract.json` adds `"min_train_rows": 140 (final value; supersedes 130 stated in the v1.2.5 draft entry)` (enforced by
+  `ops/validate_dataset.py`) so a 61-row collapsed split can never pass the contract again.
+- **Why:** Helium round-7 HIGH flagged dataset_v4 collapsing to 61 train rows (40 primary) to hit exact
+  weights on a scarce clean E/B source pool. Owner chose "Grow clean data first" (2026-12-26).
+- **Source growth (provenance labelled honestly):** real NIST NVD API 2.0 modern HIGH-severity windows
+  (2024-06..2025-07, 4 cached raw pages, public domain US Gov data) replace reliance on the old 500-CVE
+  1999 ingest; screened to 400 clean B rows with real `CWE-<n>` + complete `CVSS:3.1` vectors. Augmented
+  trajectory `tool_calls` E rows (159 clean, labelled `synthetic-trajectory-v2-clean`), surface A, fuzzing D
+  and retention H rows carry explicit `synthetic-*-clean` source labels (NOT claimed externally curated).
+  Deterministic builder `ops/grow_clean_sources.py`, provenance + raw page sha256s in
+  `manifests/clean_sources_growth.json`.
+- **New split targets:** `TRAIN_PRIMARY` A24 B30 C24 D18 E24 (120 primary -> exact 0.20/0.25/0.20/0.15/0.20
+  shares and B+C=0.45); total train 148 rows (F8 G10 H10), holdout 29 rows; `test_pool_sha256` unchanged
+  (`88fe3728...`), `share_tolerance` unchanged (0.05).
+- **Owner approval:** owner choice 2026-12-26 on the training-readiness question ("Grow clean data first").
+
+<!-- v1.2.5a floor confirmation: min_train_rows confirmed at 140 (rebuilt train = 148 rows; unit compliant fixtures = 164 rows). -->
+
+
+**Supersession note:** the v1.2.5 draft floor value 130 stated earlier is SUPERSEDED; active `min_train_rows` is **140**.

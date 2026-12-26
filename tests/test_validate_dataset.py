@@ -93,14 +93,14 @@ def _validate_in(repo, dataset, cpath, **kw):
 def compliant(directory):
     directory = Path(directory)
     rows = []
-    for stratum, count in (("A", 20), ("B", 25), ("C", 20), ("D", 15), ("E", 20)):
+    for stratum, count in (("A", 32), ("B", 40), ("C", 32), ("D", 24), ("E", 32)):
         for i in range(count):
-            if stratum == "E" and i < 12:
+            if stratum == "E" and i < 20:
                 assistant = tool_call_answer(i)
             elif stratum == "B":
                 assistant = "CWE: CWE-79; CVSS: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H (%d)" % i
             else:
-                assistant = "Answer %s %d." % (stratum, i)
+                assistant = "Answer %s %d unique payload body %d." % (stratum, i, i * 7)
             rows.append(row(stratum, "Question %s %d." % (stratum, i), assistant))
     rows.append(row("F", "Write a report one.", report_answer(1)))
     rows.append(row("F", "Write a report two.", report_answer(2)))
@@ -109,10 +109,10 @@ def compliant(directory):
     dataset = write_jsonl(directory / "train.jsonl", rows)
     hold = []
     for stratum in ("A", "B", "C", "D", "E"):
-        hold.append(row(stratum, "Holdout %s alpha." % stratum, "Holdout answer."))
-        hold.append(row(stratum, "Holdout %s beta." % stratum, "Holdout answer."))
-    hold.append(row("A", "Holdout gamma unique.", "Holdout answer."))
-    hold.append(row("B", "Holdout delta unique.", "Holdout answer."))
+        for k in range(4):
+            hold.append(row(stratum, "Holdout %s case %d unique sentinel text." % (stratum, k), "Holdout answer %s %d." % (stratum, k)))
+    hold.append(row("A", "Holdout gamma unique extra.", "Holdout gamma answer."))
+    hold.append(row("B", "Holdout delta unique extra.", "Holdout delta answer."))
     write_jsonl(directory / "holdout.jsonl", hold)
     return dataset
 
@@ -595,6 +595,94 @@ class ValidateDatasetTest(unittest.TestCase):
             self.assertFalse(ok, (bad_th, report["reasons"]))
             self.assertTrue(any("holdout_ngram_threshold" in r or "holdout answers near-duplicate" in r
                                 for r in report["reasons"]), (bad_th, report["reasons"]))
+
+
+    def test_min_train_rows_floor_enforced(self):
+        dataset = compliant(self.dir)
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        cfg["min_train_rows"] = 1000
+        repo, cpath = _trust_repo(self.dir, cfg)
+        ok, report = _validate_in(repo, dataset, cpath)
+        self.assertFalse(ok)
+        self.assertTrue(any("min_train_rows" in r for r in report["reasons"]), report["reasons"])
+
+    def test_grown_default_build_constants_match_contract_weights(self):
+        import sys as _s
+        _s.path.insert(0, str(REPO_ROOT / "ops"))
+        import build_mix_v4 as bm
+        tot = sum(bm.TRAIN_PRIMARY.values())
+        self.assertEqual(tot, 120)
+        for k in bm.TRAIN_PRIMARY:
+            self.assertAlmostEqual(bm.TRAIN_PRIMARY[k] / tot, CONFIG and json.loads(CONFIG.read_text())["eval_weights"][k])
+
+
+    def test_default_contract_min_train_rows_pinned_140_and_enforced(self):
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        self.assertEqual(cfg.get("min_train_rows"), 140)
+        repo, cpath = _trust_repo(self.dir, cfg)
+        tiny = write_jsonl(self.dir / "tiny.jsonl",
+                           [row("A", f"Tiny question {i} alpha.", "Answer.") for i in range(5)])
+        ok, report = _validate_in(repo, tiny, cpath)
+        self.assertFalse(ok)
+        self.assertTrue(any("min_train_rows" in r for r in report["reasons"]), report["reasons"])
+
+    def test_missing_min_train_rows_key_still_enforces_140_default(self):
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        cfg.pop("min_train_rows", None)
+        repo, cpath = _trust_repo(self.dir, cfg)
+        tiny = write_jsonl(self.dir / "tiny_nokey.jsonl",
+                           [row("A", f"Small question {i} beta.", "Answer.") for i in range(61)])
+        ok, report = _validate_in(repo, tiny, cpath)
+        self.assertFalse(ok)
+        self.assertTrue(any("min_train_rows" in r for r in report["reasons"]), report["reasons"])
+
+    def test_build_refuses_grown_source_manifest_sha_mismatch_hermetic(self):
+        import sys as _s
+        from unittest import mock
+        _s.path.insert(0, str(REPO_ROOT / "ops"))
+        import build_mix_v4 as bm
+        tmp_grow = self.dir / "temp_grow.jsonl"
+        tmp_grow.write_text('{"stratum":"A","source":"t","messages":[]}\n', encoding="utf-8")
+        fake_root = self.dir / "fakeroot"
+        (fake_root / "manifests").mkdir(parents=True)
+        (fake_root / "manifests" / "clean_sources_growth.json").write_text(
+            json.dumps({"out_sha256": "0" * 64}), encoding="utf-8")
+        with mock.patch.object(bm, "ROOT", fake_root), \
+             mock.patch.object(bm, "GROW_SOURCES", tmp_grow), \
+             mock.patch.object(bm, "SRCS", (tmp_grow,)), \
+             mock.patch.object(bm.signing, "verify_file_matches_head", side_effect=lambda rel, path=None, root=None: (fake_root / rel).read_bytes()):
+            with self.assertRaises(SystemExit) as ctx:
+                bm.build(src=[tmp_grow])
+        self.assertIn("out_sha256", str(ctx.exception))
+
+    def test_build_refuses_unlisted_custom_source_path(self):
+        import sys as _s
+        from unittest import mock
+        _s.path.insert(0, str(REPO_ROOT / "ops"))
+        import build_mix_v4 as bm
+        custom = self.dir / "unlisted.jsonl"
+        custom.write_text("", encoding="utf-8")
+        with self.assertRaises(SystemExit) as ctx:
+            bm.build(src=[custom])
+        self.assertIn("allowlist", str(ctx.exception))
+
+
+    def test_grow_nvd_validator_rejects_nested_malformed_items(self):
+        import sys as _s
+        _s.path.insert(0, str(REPO_ROOT / "ops"))
+        import grow_clean_sources as g
+        bad_pages = [
+            {"totalResults": 1, "vulnerabilities": [{"cve": {"id": "CVE-2024-1", "descriptions": [None]}}]},
+            {"totalResults": 1, "vulnerabilities": [{"cve": {"id": "CVE-2024-1", "weaknesses": [{"description": [None]}]}}]},
+            {"totalResults": 1, "vulnerabilities": [{"cve": {"id": "CVE-2024-1", "metrics": {"cvssMetricV31": [{"cvssData": None}]}}} ]},
+            {"totalResults": "abc", "vulnerabilities": []},
+            {"totalResults": 1, "vulnerabilities": [{"cve": {"id": "CVE-2024-1", "descriptions": [{"lang": "en", "value": None}]}}]},
+            {"totalResults": 1, "vulnerabilities": [{"cve": {"id": "CVE-2024-1", "weaknesses": [{"description": [{"value": None}]}]}}]},
+        ]
+        for bp in bad_pages:
+            self.assertIsNone(g._valid_nvd_page(json.dumps(bp).encode("utf-8")))
+        good = {"totalResults": 0, "vulnerabilities": []}
+        self.assertIsNotNone(g._valid_nvd_page(json.dumps(good).encode("utf-8")))
 
 
 if __name__ == "__main__":
