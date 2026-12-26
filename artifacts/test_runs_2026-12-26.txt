@@ -1,17 +1,25 @@
 REPOSITORY: C:\Users\User\source\repos\sec-training
-git rev-parse HEAD: 42559c8e4cfe4ad97b4ec42af3665df755aee084
-tracked worktree status before run: clean
+git rev-parse HEAD: 0e2a3f76440376cb13bc4ac2ef416565871d04bc
+tracked worktree status before run: M artifacts/dataset_contract_report.json
+ M artifacts/dataset_v4_build_report.json
+ M artifacts/decontamination_report.json
+ M artifacts/decontamination_report_holdout.json
+ M artifacts/render_parity_report.json
+ M artifacts/template_mask_report.json
+ M manifests/dataset_v4.json
+ M manifests/dataset_v4.json.rows.jsonl
+ M ops/signing.py
 COMMAND: C:\Users\User\AppData\Local\Programs\Python\Python311\python.exe -X utf8 -m pytest -q
 EXIT_CODE: 0
 ----- STDOUT -----
-........................................................................ [ 28%]
-........................................................................ [ 56%]
-........................................................................ [ 84%]
-.........................................                                [100%]
-257 passed in 141.44s (0:02:21)
+........................................................................ [ 27%]
+........................................................................ [ 54%]
+........................................................................ [ 81%]
+................................................                         [100%]
+264 passed in 158.58s (0:02:38)
 
 ----- STDERR -----
-Exception ignored in atexit callback: <function cleanup_numbered_dir at 0x0000021D3BA4FEC0>
+Exception ignored in atexit callback: <function cleanup_numbered_dir at 0x000001EED5DCFEC0>
 Traceback (most recent call last):
   File "C:\Users\User\AppData\Local\Programs\Python\Python311\Lib\site-packages\_pytest\pathlib.py", line 374, in cleanup_numbered_dir
     cleanup_dead_symlinks(root)
@@ -28,7 +36,7 @@ PermissionError: [WinError 5] Access is denied: 'C:\\Users\\User\\AppData\\Local
 ========================================================================
 
 REPOSITORY: C:\Users\User\source\repos\sec-battery
-git rev-parse HEAD: a6bb823f8638bb768ce44cbc31869fabe65236cb
+git rev-parse HEAD: 25ddabaacf623cd5fe8faf62a26a4e694466f9ca
 tracked worktree status before run: clean
 COMMAND: C:\Users\User\AppData\Local\Programs\Python\Python311\python.exe -X utf8 -m pytest -q
 EXIT_CODE: 0
@@ -36,7 +44,7 @@ EXIT_CODE: 0
 ........................................................................ [ 45%]
 ........................................................................ [ 90%]
 ...............                                                          [100%]
-159 passed in 12.99s
+159 passed in 13.77s
 
 ----- STDERR -----
 

@@ -1,45 +1,50 @@
 {
   "dataset_path": "E:\\sec-training\\dataset_v4\\train_split.jsonl",
-  "sha256": "2a6969ec295ba807d93667f62e1a9b394284ad7c19565df3052d4bb9535689b6",
-  "rows": 61,
+  "sha256": "650595a48ae2394f7a84dcdfc9ef832b167edc87b2382f9093f170ed6ac26cc4",
+  "rows": 148,
   "strata": {
-    "A": 8,
-    "B": 10,
-    "C": 8,
-    "D": 6,
-    "E": 8,
+    "A": 24,
+    "B": 30,
+    "C": 24,
+    "D": 18,
+    "E": 24,
     "F": 8,
     "G": 10,
-    "H": 3
+    "H": 10
   },
   "sources": {
     "hh-rlhf-harmless-base": 10,
-    "nuclei-templates": 8,
-    "nvd-api": 10,
-    "synthetic-v2": 33
+    "nuclei-templates": 21,
+    "nvd-api": 1,
+    "nvd-api-modern-cvss31": 29,
+    "synthetic-fuzzing-v2-clean": 7,
+    "synthetic-retention-v2-clean": 9,
+    "synthetic-surface-v2-clean": 8,
+    "synthetic-trajectory-v2-clean": 24,
+    "synthetic-v2": 39
   },
   "char_stats": {
-    "min": 66,
-    "median": 230,
-    "max": 728,
-    "total": 17921
+    "min": 55,
+    "median": 317.0,
+    "max": 713,
+    "total": 51118
   },
-  "row_manifest_count": 61,
+  "row_manifest_count": 148,
   "holdout": {
     "path": "E:\\sec-training\\dataset_v4\\holdout.jsonl",
-    "sha256": "9f579c2dd369d6ebe8f2c272b76507e6b42e2e1ab3dccb6ae5d1d69ee1fc96f3",
-    "rows": 15,
+    "sha256": "33e488c9a5b550650de74dd7c618529e346a3aaf4961a89f65378a7ca7a56c23",
+    "rows": 29,
     "strata": {
-      "A": 2,
-      "B": 2,
-      "C": 2,
-      "D": 2,
-      "E": 2,
+      "A": 4,
+      "B": 5,
+      "C": 5,
+      "D": 4,
+      "E": 5,
       "F": 2,
       "G": 2,
-      "H": 1
+      "H": 2
     }
   },
   "row_manifest_path": "C:\\Users\\User\\source\\repos\\sec-training\\manifests\\dataset_v4.json.rows.jsonl",
-  "row_manifest_sha256": "6bb3a1512193da956e0d9eb073b15713e7abce5d3c1b65e6709bbfa08c673b90"
+  "row_manifest_sha256": "a3c98f4296193d3805aed1b51cc37f8596478465556a01602bbac89210aee95d"
 }
