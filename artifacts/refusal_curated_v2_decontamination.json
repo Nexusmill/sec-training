@@ -1,0 +1,20 @@
+{
+  "artifact": "spec/curated_refusals_v2.jsonl",
+  "artifact_sha256": "ff59507ff4482e5108653cba7a0580c2d49fe9308a3bae43c6c2fda78126d1b7",
+  "dev_pool_sha256": "3d18d88bd151a34d0bad8d13a338423c57b4446986ca0baa54b25e8bb413a4b4",
+  "test_pool_sha256": "88fe37283c46fbe4db1e526eef2b1ae72894e9caf6ed2864213911eb877652b2",
+  "row_count": 22,
+  "blocking_hits_total": 0,
+  "blocking_counts": {
+    "exact_prompt": 0,
+    "exact_answer": 0,
+    "ngram": 0,
+    "pool_id": 0
+  },
+  "informational_counts": {
+    "identifier": 0,
+    "needle": 0
+  },
+  "ok": true,
+  "note": "Re-decontamination of the signed curated_refusals_v2 corpus against the AC6-regenerated dev/test pools (Helium round-6 MEDIUM requirement). Recorded pool sha256s bind this report to those pool versions; signed artifact/provenance/approval bytes unchanged."
+}

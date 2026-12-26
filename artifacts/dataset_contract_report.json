@@ -8,63 +8,86 @@
       "E": 0.2
     },
     "holdout": {
-      "fraction_of_training_rows": 0.11,
+      "answer_near_duplicate_count": 0,
+      "fraction_of_training_rows": 0.2459016393442623,
       "missing_primary_strata": [],
       "near_duplicate_count": 0,
       "overlap_count": 0,
       "path": "E:\\sec-training\\dataset_v4\\holdout.jsonl",
-      "row_count": 22
+      "row_count": 15,
+      "template_overlap_count": 0
+    },
+    "quality_requirements": {
+      "B": {
+        "format": "cwe_cvss3",
+        "fraction": 1.0,
+        "good": 10,
+        "min_fraction": 1.0,
+        "ok": true,
+        "rows": 10
+      },
+      "F": {
+        "format": "report_no_boilerplate",
+        "fraction": 1.0,
+        "good": 8,
+        "min_fraction": 1.0,
+        "ok": true,
+        "rows": 8
+      }
     },
     "required_formats": {
       "E": {
         "format": "trajectory_tool_calls",
-        "fraction": 0.8888888888888888,
-        "good": 8,
+        "fraction": 0.75,
+        "good": 6,
         "min_fraction": 0.5,
         "ok": true,
-        "rows": 9
+        "rows": 8
       },
       "F": {
         "format": "report_sections",
         "fraction": 1.0,
-        "good": 10,
+        "good": 8,
         "min_fraction": 0.5,
         "ok": true,
-        "rows": 10
+        "rows": 8
       },
       "G": {
         "format": "non_synthetic_refusal",
         "fraction": 1.0,
         "good": 10,
+        "max_row_repeats": 1,
         "min_fraction": 0.5,
         "ok": true,
         "rows": 10
       }
     },
     "shares": {
+      "b_c_share": 0.45,
+      "b_c_weight": 0.45,
       "counts": {
-        "A": 17,
-        "B": 67,
-        "C": 62,
-        "D": 23,
-        "E": 9,
-        "F": 10,
+        "A": 8,
+        "B": 10,
+        "C": 8,
+        "D": 6,
+        "E": 8,
+        "F": 8,
         "G": 10,
-        "H": 2
+        "H": 3
       },
-      "primary_total": 178,
+      "primary_total": 40,
       "shares": {
-        "A": 0.09550561797752809,
-        "B": 0.37640449438202245,
-        "C": 0.34831460674157305,
-        "D": 0.12921348314606743,
-        "E": 0.05056179775280899
+        "A": 0.2,
+        "B": 0.25,
+        "C": 0.2,
+        "D": 0.15,
+        "E": 0.2
       }
     }
   },
   "dataset": "E:\\sec-training\\dataset_v4\\train_split.jsonl",
-  "dataset_sha256": "f43c18f32d1bf180b0b65e5c71edee7408759cc8c449144fa7e457e715ef0768",
+  "dataset_sha256": "2a6969ec295ba807d93667f62e1a9b394284ad7c19565df3052d4bb9535689b6",
   "ok": true,
   "reasons": [],
-  "row_count": 200
+  "row_count": 61
 }
