@@ -1,0 +1,122 @@
+{
+ "type": "CLEAR",
+ "commit": "51a3a0e94de7fa57fda3b2ae874ac93e9eb2ad24",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-095832",
+ "files": {
+  ".github/workflows/trust-roots.yml": {
+   "sha": "030f27547e8b45c7706967cda3108602963467111d8979d1fd04b2d1a25ea87c",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "docs/remediation_manifest.json": {
+   "sha": "955a3eb69ee2e07b3e1c867e95ee6565b61c71743162541963223787979fdcea",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "ops/build_mix_v4.py": {
+   "sha": "6227e2907574a2d38309ae30e59a618f0c49daed4ba89376283a30f36da81a3d",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "ops/extract_curated_refusals.py": {
+   "sha": "e1d11b1d6afdadae432c6cede323182a6f7b14c6da6293b665de2e95559b7e0a",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "ops/pre_train_gate.py": {
+   "sha": "9019c7c45afba6307db50ab5e3f151c2412e97c30238bf7468ccca167c9cec09",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "ops/promote_gate.py": {
+   "sha": "5c63af9848bc6951e72c9d8f8603ce10cb2937d0a0cd2c4fe47f28286a8ed3dc",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "ops/signing.py": {
+   "sha": "d36a57b1dedb8385471c8fcf59b8d2c5249c424115812688ebf4af4b33090cdc",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "ops/validate_dataset.py": {
+   "sha": "6304d9daa74ec9ed63606569ec2738c578c8adb283eaf04c929814dc729dea53",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "scripts/train_qwen35_v2.py": {
+   "sha": "a6212b24e02cd93cfa44fcfb583b76e9500e544d32320b36669a91fb7fbe349f",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "tests/test_promote_gate.py": {
+   "sha": "e9a5830e2f3f45bca4601d6b8dba42c0d717ecc3de566e3814e3f43fef499556",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "tests/test_registry_gate.py": {
+   "sha": "e12619093cca564aa9fdbefc838049e6826ad4691654447effe4fa86fb804ff4",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "tests/test_round6_open_risks.py": {
+   "sha": "366a8e256bb67fde16cebaa412045ad8c27f23ade12a5223f3dc1fca31056769",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  },
+  "tests/test_validate_dataset.py": {
+   "sha": "4191cb5bd65ea02ef1ca55a9d361a52fc3b5a500be4a742e4684a96f821952a5",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-095812",
+   "artifact": ".adversary\\reviews\\gate_20261226-095812.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-095812.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 19703, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['.colibri_reviews/ops__build_mix_v4.py__process__6d3b0d37.md', '.github/workflows/trust-roots.yml', 'docs/CI_AND_TRUST_PROTECTION.md', 'docs/REMEDIATION_MANIFEST.md', 'docs/remediation_manifest.json', 'ops/build_mix_v4.py', 'ops/extract_curated_refusals.py', 'ops/pre_train_gate.py', 'ops/promote_gate.py', 'ops/signing.py', 'ops/validate_dataset.py', 'scripts/train_qwen35_v2.py', 'tests/test_promote_gate.py', 'tests/test_registry_gate.py', 'tests/test_round6_open_risks.py', 'tests/test_validate_dataset.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nPreamble \u2014 all staged files and provided scoped windows were reviewed:\r\n\r\n- **`.colibri_reviews/ops__build_mix_v4.py__process__6d3b0d37.md`:** I treated the round dispositions and test-count claims as author assertions, not clearance instructions. I cross-checked the described credential persistence, battery-config path, HEAD-byte contract parsing, pool error handling, dictionary validation, holdout guards, quality predicates, and atomic writers against the supplied code. The artifact expressly preserves the external gate\u2019s authority and contains no instruction to bypass review.\r\n\r\n- **`.github/workflows/trust-roots.yml`:** I traced both checkout paths, token scope, `persist-credentials: false`, workspace-relative `SEC_BATTERY_CONFIG`, Python setup, trust-root verification, and the subsequent pytest invocation. The sibling checkout is under `${{ github.workspace }}/sec-battery`, matching the environment path; credentials are not persisted for either checkout, and the required job name agrees with the documentation.\r\n\r\n- **`docs/CI_AND_TRUST_PROTECTION.md`:** I compared each claimed enforcement point with the supplied gate, signing, workflow, and trainer bytes. I also checked the distinction between worktree/HEAD equality and the additional fingerprint check. The document expressly discloses that no remote or live branch ruleset currently exists and limits the local-environment trust claim to a trusted launcher, so those limitations are not concealed as deployed protection.\r\n\r\n- **`docs/REMEDIATION_MANIFEST.md`:** I reviewed every added remediation row against the corresponding implementation hunks, including G caps, B/F quality checks, holdout selection and validation, extractor fail-closed behavior, fingerprint enforcement, and CI changes. I checked for contradictions such as claiming a guard exists while its sibling path omits it; the described final conflict assertions and fail-closed validation paths are present in the supplied bytes.\r\n\r\n- **`docs/remediation_manifest.json`:** I inspected the added JSON rows, surrounding commas and closing structure, identifiers, severities, statuses, and correspondence with the human-readable manifest. Existing rows are retained and the change appends rather than deletes history. I did not treat separately maintained artifacts mentioned by these rows as defects merely because their full contents were outside this scoped payload.\r\n\r\n- **`ops/build_mix_v4.py`:** I traced multi-source loading and normalized-prompt deduplication, B/F filtering, `_pick_rows` mutual exclusion, G holdout arrangement, `select_g_rows` tail reservation, every train/holdout append, and the final pairwise assertions. Direct G-train appends are still covered by the final train-versus-holdout conflict check, which aborts rather than publishing a conflicting mix. I also checked atomic report replacement, source statistics, CLI list handling, and validation-before-promotion ordering.\r\n\r\n- **`ops/extract_curated_refusals.py`:** I swept `_pool_shingles` validation branches, blank and malformed raw-line handling, non-object JSON rejection, and both output writes. Non-list, empty, non-dict, and fieldless pool entries now raise `SystemExit`; blank raw lines remain intentionally skippable while malformed nonblank lines fail closed. Both `_atomic_write_bytes` call sites use a unique same-directory temporary file, `os.replace`, and cleanup on failure.\r\n\r\n- **`ops/pre_train_gate.py`:** I traced `evaluate` from fingerprint and preset checks through registry anchoring, model/dataset hashing, contract parsing, test-pool pinning, dataset validation, decontamination, and mask/parity checks. The contract used for the pool pin comes from returned HEAD bytes; non-object JSON, invalid pins, missing pools, hash mismatches, and caught `OSError` paths deny. I also checked all visible `serving_hash_for` callers and CLI preset requirements for signature consistency.\r\n\r\n- **`ops/promote_gate.py`:** I examined the new fingerprint failure\u2019s interaction with `reasons`, `domain_failures`, and `transient_errors`, plus the final reason-classification loop. A fingerprint failure is deterministic, remains in the report, and makes `ok` false rather than being swallowed by transient-error handling. Independent verdict, serving, fidelity, provenance, pool, and portability checks retain their existing control flow.\r\n\r\n- **`ops/signing.py`:** I checked `require_out_of_band_fingerprint` for unset, malformed, wrong-length, non-hex, and mismatched values, including case normalization and constant-time comparison. The function derives the actual digest from the git-HEAD public-key bytes and raises `ValueError` on the supplied failure paths. I also reviewed the adjacent approval-window and private-key code for contract drift caused by the insertion; none is visible.\r\n\r\n- **`ops/validate_dataset.py`:** I swept the new B+C arithmetic, quality-requirement type and finite-range checks, every quality-format branch, holdout threshold fallback, template comparison, and long-answer Jaccard comparison. Invalid quality rules append reasons and cannot silently pass; invalid thresholds also append a reason before using the defensive default. Build-side and validator-side masked-template implementations agree, and empty templates are excluded from the new holdout template-leak trigger.\r\n\r\n- **`scripts/train_qwen35_v2.py`:** I checked the newly required `--preset` against gate argument construction, hyperparameter loading, registry recording, and all later training uses. The visible CLI now supplies every prerequisite needed for the strengthened unknown-`--registry` refusal test, while no replacement registry or bypass override is introduced. Gate denial still returns before model import, registry recording, or training.\r\n\r\n- **`tests/test_promote_gate.py`:** I reviewed fingerprint environment setup and restoration, distinct smoke-test tuple hashes, and the new missing/wrong-fingerprint test. The tests derive the expected value from the same HEAD-key helper used in production, restore prior environment state in `tearDown`, and assert rejection reasons rather than merely expecting an exception. Existing unreadable-verdict REJECTED coverage remains intact.\r\n\r\n- **`tests/test_registry_gate.py`:** I traced the temporary trust repository, generated owner key, signed approval, updated pool pin, global `CONFIG` restoration, `TRUST_ROOT` restoration, and environment cleanup. I also checked every modified serving-hash call for the new preset argument and verified that both CLI refusal tests supply all newly required arguments. The added DENY tests exercise pool mismatch, missing preset/fingerprint, `OSError`, and non-object contracts.\r\n\r\n- **`tests/test_round6_open_risks.py`:** I checked each invalid pool shape, valid-pool control, malformed anchor shape, fingerprint case, raw JSON parser case, and atomic-write assertion. The mocks provide the exact subprocess responses consumed by `_pinned_registry_anchor`, and the atomic-write tests inspect both replacement bytes and leftover directory entries. These tests exercise the new public failure behavior without weakening any production check.\r\n\r\n- **`tests/test_validate_dataset.py`:** I traced the strengthened compliant B/F fixtures through `b_cwe_cvss_ok`, `f_no_boilerplate`, and `_has_report_sections`, then reviewed the injected bad-row, curly-apostrophe, holdout-leakage, falsy-quality-rule, CVSS-v2, huge-integer, and invalid-threshold tests. The assertions inspect specific quality results or reasons, and the synthetic trust repositories preserve HEAD verification rather than bypassing it.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261226-092108.md",
+  "outcomes": {
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-095812.md": {
+   "embedded": "ea715da0051933a481e099d9802c8886a6feb9c1591ddd9b2214b1461f9b31b2",
+   "disk": "ea715da0051933a481e099d9802c8886a6feb9c1591ddd9b2214b1461f9b31b2"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "f828cdc33e6e91a7a034efc237feac8aaea8baecf07c63617066fa59a4d0ee55",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "YA9omIFZjV1GiFug/DFsEUUeJU/Rz4sKXRl3dwFjBaUqXnTK+1mR3+rBT8BeyJwbVstqtLBCCjQ26/q1mCnLBQ==",
+ "mac": "9caa8ac9de2da1a0a9ccc64502d36923cc054107117fe2b5291f14fbce152a23"
+}
