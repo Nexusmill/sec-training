@@ -1,0 +1,59 @@
+{
+ "type": "CLEAR",
+ "commit": "ed4ea04609ea2418ada0cc433426b371c5fecfd7",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-182720",
+ "files": {
+  "ops/hardware_inventory.py": {
+   "sha": "fdf48b539b7819f8eac13a60d60263377dad39cdcde7900df381190029103863",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-182716",
+   "artifact": ".adversary\\reviews\\gate_20261226-182716.md"
+  },
+  "ops/pre_rl_gate.py": {
+   "sha": "b690ab2e97b3f7bcf6343338ee6bc3be2828e243b814b803b14d5ec932d51bcb",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-182716",
+   "artifact": ".adversary\\reviews\\gate_20261226-182716.md"
+  },
+  "tests/test_hardware_inventory.py": {
+   "sha": "6d783b497cfd37442b6446ee6dad7a9209857fd780076f7095a8df151618c5d7",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-182716",
+   "artifact": ".adversary\\reviews\\gate_20261226-182716.md"
+  },
+  "tests/test_pre_rl_gate.py": {
+   "sha": "471ee080d224b7a9785690e2e59f91bd21b0c0461f08b71322fed9c7cf172646",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-182716",
+   "artifact": ".adversary\\reviews\\gate_20261226-182716.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-182716.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 697, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['ops/hardware_inventory.py', 'ops/pre_rl_gate.py', 'tests/test_hardware_inventory.py', 'tests/test_pre_rl_gate.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed all four staged files. In `ops/hardware_inventory.py` I traced `parse_nvidia_csv`, `_ram_gb` on Windows and POSIX including sysconf sentinel `-1`, `_physical_cores` return-code handling and physical-versus-logical calculation, `_parse_proc_mounts` escape decoding, `_windows_drive_roots`, `_drive_roots` fallbacks, `_atomic_write` cleanup on failure, `collect_inventory`, and `main` GPU success/error accounting. I checked that unavailable RAM/core values become `None` rather than fabricated zeroes, drive enumeration failures do not claim nonexistent disks, subprocess failures are represented as errors, and temporary files are removed after replacement errors. In `ops/pre_rl_gate.py` I traced `_extract` across prompt-only, message-only, malformed, non-string, and empty-content cases; normalized SHA and cluster overlap detection; shingle generation and exact inverted-index candidate enumeration; budget-overflow fail-closed behavior; threshold and RL contract numeric validation including booleans, NaN, and infinity; scaffold digest comparison; JSON/JSONL loading; CLI contract loading, exception containment during evaluation, return codes, and atomic report output. In `tests/test_hardware_inventory.py` I checked the mocked Windows/POSIX paths, negative sysconf sentinel assertion, drive filtering, atomic cleanup assertion, and reported GPU count behavior. In `tests/test_pre_rl_gate.py` I checked the overlap, fuzzy-Jaccard, message-content, malformed-content, contract, threshold, late-index, signed-contract, scaffold mismatch, and cleanup scenarios against the implementation, including whether any test asserts behavior contradicted by the code. I found no substantiated correctness defect in the provided change.\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261226-181347.md",
+  "outcomes": {
+   "fixed": 5
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-182716.md": {
+   "embedded": "8ae753ddb137b83acc51cbefc730a4262a570d2106f053e7eb73544e1a1d98b3",
+   "disk": "8ae753ddb137b83acc51cbefc730a4262a570d2106f053e7eb73544e1a1d98b3"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "be1c3afa3bef6bba90836ff79d3db81b0df523058c9c319f512d4ce01e5fc778",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "KEno/nxknSD4OEKYsGk47szZtQytJzLdob1308cx71no2B2zlZJlAaaH+7y2syk95FFLGtNpmtyZTU9JuBuTDQ==",
+ "mac": "e923ff3af132657c1b6850f8b266df3da044358e0d907c3981c7278305f9ec38"
+}
