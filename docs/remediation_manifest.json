@@ -603,6 +603,76 @@
       "fix": "In tests/test_pre_train_intake.py setUp, patch SEC_OWNER_PUBLIC_KEY_SHA256 (signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV) via mock.patch.dict to sha256 of the test's own generated raw Ed25519 public key bytes with addCleanup stop; added test_mismatched_out_of_band_fingerprint_denied_even_for_valid_signature proving wrong fingerprint still denies a valid signature. ops/signing.py unchanged (hash-object d081c70d...). Root cause of CI PR#5 failure: .github/workflows/trust-roots.yml sets repo variable SEC_OWNER_PUBLIC_KEY_SHA256 job-wide while test fixture used random temp keypairs without setting that env, so _check_out_of_band_fingerprint correctly failed closed on CI but env was unset locally.",
       "source": "GitHub Actions gates-and-pins job 160989919807 + local RED reproduction with SEC_OWNER_PUBLIC_KEY_SHA256=1*64 — status: fixed",
       "status": "fixed"
+    },
+    {
+      "id": "YK-PIN-WIPE-ARRAY-COPY-GATE",
+      "date": "2026-12-27",
+      "severity": "MEDIUM",
+      "file": "ops/yk_java/YkRawSign.java",
+      "finding": "Adversarial pre-commit gate BLOCK: Arrays.fill(pinStr.toCharArray(), '\\0') wiped a new temporary array instead of the PIN char[] supplied to ks.load, leaving login PIN array in heap.",
+      "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
+      "source": "pre-commit gate on yk_c1 (2026-12-27) — status: fixed",
+      "status": "fixed"
+    },
+    {
+      "id": "YK-BATCH-VERIFY-DEFAULT-AND-DEAD-RUNNER",
+      "date": "2026-12-27",
+      "severity": "MEDIUM",
+      "file": "ops/yk_owner_sign.py",
+      "finding": "Adversarial gate F1 (default spki_der=None skipped local verification, returning unverified signer child bytes) and F2 LOW (documented runner= injection param ignored, subprocess.Popen hardcoded).",
+      "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
+      "source": "pre-commit gate gate_20261227-001123.md — status: fixed",
+      "status": "fixed"
+    },
+    {
+      "id": "YK-GATE-R3-OOB-BINDING-P256-TEST",
+      "date": "2026-12-27",
+      "severity": "MEDIUM",
+      "file": "ops/yk_owner_sign.py",
+      "finding": "gate_20261227-001908 F1 missing OOB fingerprint check in _expected_spki_from_head, F2 requested key hash and verification SPKI unbound (also vacuous key-mismatch test expectation), F3 LOW P-256 test signed with second unrelated key.",
+      "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
+      "source": "pre-commit gate gate_20261227-001908.md — status: fixed",
+      "status": "fixed"
+    },
+    {
+      "id": "YK-GATE-R4-AUTH-ROOT-CHILD-LIFECYCLE-PS1-BSTR",
+      "date": "2026-12-27",
+      "severity": "MEDIUM",
+      "file": "ops/yk_owner_sign.py",
+      "finding": "Gate reports gate_20261227-003038/003240: explicit spki_der bypassed HEAD/OOB signer root; KeyboardInterrupt BaseException skipped child kill+reap before temp rmtree; failed taskkill errors swallowed without liveness check; PS1 ZeroFreeBSTR linear not finally-protected (and prior review prose misstated its location and contained directive phrasing).",
+      "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
+      "source": "pre-commit gate gate_20261227-003038.md and gate_20261227-003240.md — status: fixed",
+      "status": "fixed"
+    },
+    {
+      "id": "YK-GATE-R5-CONSOLE-PIN-POLL-STATUS-BOUNDARY-DEDUP",
+      "date": "2026-12-27",
+      "severity": "MEDIUM",
+      "file": "ops/yk_owner_sign.py",
+      "finding": "Gate reports gate_20261227-004240/004427: hardcoded --check-pubkey output; PIN retained in immutable Java/PS Strings and env block; duplicate helper/test definitions; 16MiB > vs < mismatch; Popen-to-flag-set interrupt window cleaning up live child.",
+      "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
+      "source": "pre-commit gate gate_20261227-004240.md and gate_20261227-004427.md — status: fixed",
+      "status": "fixed"
+    },
+    {
+      "id": "YK-GATE-R6-STDIN-PIPE-PIN-ENTRY-ORDER-POLL",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "file": "ops/yk_owner_sign.py",
+      "finding": "gate_20261227-005434 F1 HIGH duplicate premature __main__ guard called main() before def; F2 unreaped child cleanup semantics mismatch; F3 System.console() null under redirected stdout/stderr launch; F4 stale module docstring describing PS Read-Host/env PIN flow.",
+      "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
+      "source": "pre-commit gate gate_20261227-005434.md — status: fixed",
+      "status": "fixed"
+    },
+    {
+      "id": "YK-FINAL-CONSOLIDATED",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "file": "ops/yk_owner_sign.py",
+      "finding": "Consolidated final YK trust-root and hardware batch signing remediation across gate review rounds (all classes closed; supersedes interim YK-* rows).",
+      "fix": "Canonical verified YK design: PIN via getpass.getpass -> Java System.in byte[]/char[] wiped in one outer finally before signing (no env/arg/String PIN); root always _expected_spki_from_head() (SPKI DER parse + SECP384R1 curve + SEC_OWNER_PUBLIC_KEY_SHA256 OOB pin; no caller key override). Immutable tuple-of-bytes message snapshot after pre-copy count/size checks; budget scan via json.loads on bytes (UTF-8 BOM/UTF-16/32 auto-detect, parse_float=Decimal, object_pairs_hook rejecting duplicates; all budget values type-validated before dedup) with exact Decimal typed confirmation before PIN; make_envelope confirm_budget_ceiling Decimal check with exact signature documented in spec. Bounded file/sig reads, Java readBounded, bounded _tail_text log reads and file-handle compiler output (no capture_output). rmtree cleans when child poll() confirms exit or pre_spawn_phase (pre-Popen failures clean temp dir); only uncertain post-Popen no-handle window preserves dir and unreaped child raises RuntimeError. Strict hex whitelist on signature hex; --check-pubkey exits 2 on mismatch/error in all flag combinations; test class named TestYkEcdsaRootVerify matching default Test* pytest discovery (collect-only count verified equal to AST test method count); single __main__ guard after main; JSON/MD parity. Additional final review closures: removed redundant unmocked FakeProc helper call in lifecycle test section C (all taskkill calls now mocked with asserted mock invocation so tests can never taskkill a real PID) and changed temp-dir cleanup to shutil.rmtree without ignore_errors=True so AV/permission deletion errors propagate visibly instead of silently returning success. Hermetic test hygiene verified in latest pass: rmtree spies use named factory _mk_rm_spy with optional real deletion and tearDown sweeps any test-preserved yk-sign-* dirs AFTER mocks exit; section C mocks both os.name=='nt' taskkill path and os.name=='posix' fake kill path so tests never invoke real process termination on any host OS.",
+      "source": "pre-commit adversarial review arc — final consolidated status: fixed",
+      "status": "fixed"
     }
   ]
 }

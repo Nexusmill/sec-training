@@ -1,5 +1,6 @@
-"""Signed frontier program contract loader (Ed25519 signature + optional git HEAD binding)."""
+"""Signed frontier program contract loader (Ed25519 or ECDSA P-384 signature + optional git HEAD binding)."""
 import json
+from decimal import Decimal
 import math
 from pathlib import Path
 
@@ -19,9 +20,30 @@ REQUIRED_NUMERIC = (
 POSITIVE_INT_KEYS = ("min_verified_tasks", "min_verified_traces", "reexec_audit_n", "eval_window_steps")
 
 
-def make_envelope(payload: dict, private_key_path) -> dict:
+def make_envelope(payload: dict, private_key_path=None, signer=None, confirm_budget_ceiling=None) -> dict:
     p = dict(payload)
-    sig = signing.sign(str(private_key_path), signing.canonical_record_bytes(p))
+    body = signing.canonical_record_bytes(p)
+    if signer is not None:
+        if not callable(signer):
+            raise ValueError("signer must be callable")
+        if "budget_ceiling_usd" in p:
+            b = p["budget_ceiling_usd"]
+            cb = confirm_budget_ceiling
+            ok_b = False
+            try:
+                if cb is not None and not isinstance(cb, bool) and not isinstance(b, bool) and isinstance(b, (int, float)):
+                    ok_b = (Decimal(str(cb)) == Decimal(str(b)))
+            except Exception:
+                ok_b = False
+            if not ok_b:
+                raise ValueError(
+                    "hardware signing of program contract requires explicit confirm_budget_ceiling matching budget_ceiling_usd"
+                )
+        sig = signer(body)
+    else:
+        if not private_key_path:
+            raise ValueError("private_key_path required when signer not provided")
+        sig = signing.sign(str(private_key_path), body)
     return {"schema": "frontier-program-contract-v1", "payload": p, "signature": sig}
 
 
