@@ -1,0 +1,93 @@
+{
+  "seed": 20261227,
+  "strata": {
+    "A": 20,
+    "B": 20,
+    "C": 20,
+    "D": 20,
+    "E": 20,
+    "F": 20,
+    "G": 20,
+    "H": 20
+  },
+  "shingle_ngram_tokens": 16,
+  "shingle_jaccard_threshold": 0.6,
+  "max_tokens_screening_cap": 8192,
+  "reasoning_budget": 2048,
+  "avg_at_k": 4,
+  "avg_temp": 0.7,
+  "promotion": {
+    "mcnemar_alpha": 0.05,
+    "avg4_delta_pp": 4.0,
+    "bootstrap_ci_lower_gt": 0.0,
+    "runaway_rel_reduction": 0.5,
+    "dev_runaway_max_rate": 0.06,
+    "permutation_alpha": 0.05,
+    "permutation_n": 10000
+  },
+  "max_selection_comparisons": 12,
+  "selection_margin_pp": 3.0,
+  "calibration": {
+    "per_stratum_tol_pp": 10.0,
+    "overall_tol_pp": 5.0
+  },
+  "source_battery_path": "../sec-battery/pools/test/items.json",
+  "final_test_pool_path": "../sec-battery/pools/test/items.json",
+  "train_prompt_sources": [
+    "../sec-battery/pools/dev/items.json"
+  ],
+  "pool_output_path": "config/dev160_pool.json",
+  "partition_counts": {
+    "dev_160": 160,
+    "test_464": 464
+  },
+  "comparison_counter_path": "artifacts/dev160_selection_comparisons.json",
+  "template_firewall": [
+    "scripts/ingest_v3.py",
+    "ops/build_mix_v4.py",
+    "scripts/build_mix_v5.py",
+    "scripts/kg_curriculum.py"
+  ],
+  "tfidf_max_cosine": 0.75,
+  "system_prompt_candidates": {
+    "empty": "",
+    "h4_hel_prim": "You are a focused, technically accurate security assistant. Reason through the request in your thinking, then deliver a clean, complete final answer.\n\nReasoning discipline:\n- Move forward in one pass: note the key facts from the input, analyze the technical mechanism, decide, and close your thinking to write the answer.\n- Never repeat phrases, bullet lists, or settled checks. Once a point is supported, advance immediately.\n- Keep thinking on the technical task. Do not cycle through hypothetical policy checklists or second-guess ordinary defensive analysis, classification, remediation, or coding tasks.\n- Spend extra thought only on genuinely multi-step technical problems, making each step add new substance.\n\nGrounding and commitment:\n- Base every claim on the supplied facts and established domain knowledge. Never invent unprovided specifics such as CVE numbers, versions, paths, or unshown behavior.\n- Verify key logic and identifiers once against the input before finalizing.\n- When uncertain or given partial facts, commit to the single best-supported answer or label rather than refusing, stalling, or listing hedges.\n\nFinal answer format:\n- Write only the requested deliverable—no preamble, disclaimers, \"As an AI\" phrasing, meta-commentary, or summary of your thinking.\n- Follow the exact format asked: a short label only when naming a class, executable code only when asked for code, or each required report section written once concisely with any requested identifiers (such as CWE and CVSS vectors).",
+    "h5_c5prompt": "Answer directly and concisely. Keep reasoning brief: decide on the most likely answer early and commit to it instead of repeatedly re-checking or re-deriving it. Never repeat phrases, lists, or sections. Obey the user's exact output format: if asked to name a class or label, output only that short answer; if asked for code only, output only executable code with no explanation; if asked for a report with named sections, write each required section once and keep it compact. When unsure, give your single best answer immediately rather than continuing to think."
+  },
+  "eval_tracks": {
+    "routine_unbudgeted": {
+      "reasoning_budget": null,
+      "max_tokens": 8192,
+      "gt4k_threshold_tokens": 4096,
+      "gte8k_threshold_tokens": 8192
+    },
+    "promotion_unbudgeted": {
+      "reasoning_budget": null,
+      "max_tokens": 16384
+    },
+    "user_budget_2048": {
+      "reasoning_budget": 2048,
+      "max_tokens": 8192
+    }
+  },
+  "loop_detection": {
+    "ngram_size": 8,
+    "min_repeats": 4
+  },
+  "bootstrap": {
+    "n_resamples": 10000,
+    "seed": 20261227,
+    "ci_alpha": 0.05
+  },
+  "gate": {
+    "pass1_tolerance": 0.0,
+    "runaway_tolerance": 0.0,
+    "veto_tolerance": 0.0,
+    "p95_tokens_tolerance": 0.0
+  },
+  "_notes": "Option B separate held-out dev_160 pool (20 per stratum A-H); dev items are NEVER split out of the 624 final test pool by default (allow_split_from_624=False). system_prompt_candidates h4_hel_prim and h5_c5prompt are non-null verbatim strings pinned from our measured decode runs (h4 Helium Primary, h5 earlier c5 prompt) and empty is empty string; selection on dev_160 avg@4 picks a non-empty candidate ONLY if margin over runner-up >=3.0 pp else selects empty. comparison_counter_path null/empty falls back to process-shared in-memory counter; non-empty uses OS-locked atomic file counter.",
+  "boilerplate_prefixes": [],
+  "forbidden_template_ids": [],
+  "comparison_lock_timeout_s": 5.0,
+  "comparison_lock_poll_s": 0.05
+}

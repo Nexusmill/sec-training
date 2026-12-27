@@ -336,3 +336,488 @@ Human view of `docs/remediation_manifest.json`. Rows are never deleted.
 - **ID:** KG-T2-SAMPLER-ONESHOT-ITER
 - **Finding:** compute_sampling_weights rebuilt set(node_ids) per node exhausting one-shot iterators.
 - **Fix:** Materializes wanted_ids = set(node_ids) ONCE before filtering.
+
+- **ID:** DEV160-T6-DIRECTIONAL-STATS
+- **File:** ops/dev160_eval.py
+- **Finding:** One-sided McNemar used P(X<=min(b,c)) so significant candidate regression passed promotion gate; greater/less alternatives returned identical values; less permutation used greater tail.
+- **Fix:** mcnemar_exact exposes p_cand_greater=P(X>=b) (improvement) and p_cand_less=P(X<=b); mcnemar_exact_pvalue maps greater/one_sided and less to distinct tails; permutation greater vs less branched; promotion_gate requires b_wins > c_wins AND p_cand_greater<alpha and permutation alternative='greater'; selftest direction updated.
+
+- **ID:** DEV160-T6-TRACK-RUNAWAY-EMPTY
+- **File:** ops/dev160_eval.py
+- **Finding:** Non-routine track runaway_rate checked tokens>=cap only and omitted empty final answers.
+- **Fix:** track_metrics non-routine branch computes tokens>=cap OR empty/whitespace answer.
+
+- **ID:** DEV160-T6-FIREWALL-FAILCLOSED
+- **File:** ops/dev160_pool.py
+- **Finding:** Template firewall skipped missing/SyntaxError sources and returned ok=True with zero templates.
+- **Fix:** extract_generator_templates raises PoolError on missing/OSError/SyntaxError; check_template_firewall raises PoolError if configured sources yield zero templates.
+
+- **ID:** DEV160-T6-NOTES-AND-SELFTEST-SYNC
+- **File:** config/dev160.json
+- **Finding:** _notes still claimed non-null pinned candidates were null and selftest sp_null used default non-null config.
+- **Fix:** config/_notes updated truthfully; _selftest passes explicit null candidates override; both --selftest CLIs verified rc=0 in unit tests.
+
+- **ID:** DEV160-T6-MEM-COUNTER-SHARED
+- **File:** ops/dev160_eval.py
+- **Finding:** No-path ComparisonBudget used per-instance _mem instead of shared _MEM_COUNTER.
+- **Fix:** No-path ComparisonBudget reads/writes shared _MEM_COUNTER under process RLock.
+
+- **ID:** DEV160-T6-FILE-COUNTER-ATOMIC
+- **File:** ops/dev160_eval.py
+- **Finding:** File-backed budget check-then-write had no inter-process lock or atomic replace.
+- **Fix:** allow uses process RLock + OS file lock (msvcrt/fcntl with config timeout) with fresh disk reload inside lock and temp-file os.replace; 8-thread/8-instance test yields exactly 12 allows.
+
+- **ID:** DEV160-R2-CONFIG-FINAL-POOL-LOADED
+- **File:** ops/dev160_pool.py
+- **Finding:** Separate-dev build with only config paths left test_ref empty (fallback required explicit source_path argument) so ID/SHA held-out overlap checks were vacuous.
+- **Fix:** build_pool separate_dev branch loads config['final_test_pool_path'] whenever explicit test_624_items/test_624_path absent and test_ref still empty, raising PoolError fail-closed if path unset/missing or loads zero items; unit test verifies clean build and injected test-pool ID/prompt refusal without explicit test args.
+
+- **ID:** DEV160-R2-BINARY-MCNEMAR-EXCLUSIVE
+- **File:** ops/dev160_eval.py
+- **Finding:** Binary promotion ORed stat_avg/stat_perm into stat_ok so single [1] vs [0] (McNemar p=0.5 non-significant) passed via bootstrap.
+- **Fix:** promotion_gate sets stat_ok = stat_mcn if binary else (stat_avg or stat_perm): binary inputs require direction-guarded exact McNemar (b_wins>c_wins and p_cand_greater<alpha); continuous avg@4 uses bootstrap/permutation. Unit test verifies single [1] vs [0] returns pass=False.
+
+- **ID:** DEV160-R2-POSIX-NB-LOCK-DEADLINE
+- **File:** ops/dev160_eval.py
+- **Finding:** POSIX budget lock used blocking fcntl.flock(LOCK_EX) ignoring comparison_lock_timeout_s.
+- **Fix:** POSIX _acquire_os_lock uses LOCK_EX|LOCK_NB in retry loop with monotonic deadline = lock_timeout_s and poll interval = lock_poll_s raising TimeoutError; hermetic unit test injects fake fcntl module and asserts TimeoutError within <3s.
+
+- **ID:** DEV160-R3-EMPTY-EXPLICIT-REFUSED
+- **File:** ops/dev160_pool.py
+- **Finding:** Explicit test_624_items=[] or zero-row test_624_path suppressed fallback and left test_ref empty with vacuous overlap checks.
+- **Fix:** build_pool separate_dev branch raises PoolError whenever separate_dev and not test_ref after all loading/fallback steps before overlap checks; unit test covers both forms.
+
+- **ID:** DEV160-R3-SINGLE-CANDIDATE-MARGIN
+- **File:** ops/dev160_eval.py
+- **Finding:** select_prompt fabricated 0.0 runner-up for len(ranked)==1.
+- **Fix:** select_prompt returns empty fallback with margin_pp=0.0 when len(ranked)<2; unit tests cover select_prompt and wrapper.
+
+- **ID:** DEV160-R3-BUDGET-AFTER-VALIDATION
+- **File:** ops/dev160_eval.py
+- **Finding:** budget.allow charged durable counter before validation so malformed calls denied later valid comparison.
+- **Fix:** promotion_gate validates required runaway metrics first and charges budget only inside valid non-empty paired statistical branch; 24 malformed calls leave counter unchanged and subsequent valid call not budget-exceeded.
+
+- **ID:** DEV160-R3-PROVENANCE-CONSISTENCY
+- **File:** ops/dev160_pool.py
+- **Finding:** Path+memory args mixed file A sha with memory B rows and emitted path A with canonical hash of memory B.
+- **Fix:** test_src_sha recomputed as sha256(canonical_json(test_ref)) when test_624_items supplied; source_battery_path None and kind='in_memory_items' for dev_items; partition records test_624_source_kind; unit test asserts exact consistency.
+
+- **ID:** DEV160-R3-HERMETIC-TESTS
+- **File:** tests/test_dev160_pool_and_eval.py
+- **Finding:** R2 test used hardcoded machine C:/... pool path; template-ID test could false-pass ValueError on missing file.
+- **Fix:** R2 test writes hermetic jsonl ref pool via write_jsonl and points cfg_local.final_test_pool_path to it with 'overlap' message assertion; template-ID test passes explicit test_624_items and asserts 'template_id' in message.
+
+- **ID:** DEV160-R3-TFIDF-LIST-LEN
+- **File:** ops/dev160_pool.py
+- **Finding:** max_tfidf_cosine used len(query_prompts) after list() exhausted generator.
+- **Fix:** Uses qn = len(q_list); unit test passes generator query iterable and asserts 2 per-query values.
+
+- **ID:** DEV160-R4-RUNAWAY-DOMAIN
+- **File:** ops/dev160_eval.py
+- **Finding:** promotion_gate and gate_decision compared runaway_rate without finite [0,1] domain check (e.g. -0.01 gave rel=1.1 and pass=True).
+- **Fix:** Added _valid_rate01 finite non-bool [0,1] validator enforced in BOTH promotion_gate and gate_decision immediately after missing-key checks. Unit tests cover negative, >1, 'bad', nan, inf, bool.
+
+- **ID:** DEV160-R4-BUDGET-AFTER-CONVERT
+- **File:** ops/dev160_eval.py
+- **Finding:** budget.allow ran before float conversions on paired items/runaway values so malformed ['bad'] or 'bad' runaway charged counter then raised.
+- **Fix:** Deltas converted with try/except and finiteness-checked BEFORE budget.allow and runaway domain-checked earlier; malformed calls return pass=False with zero durable increment (24 malformed triggers then valid call passes).
+
+- **ID:** DEV160-R4-TRAIN-ZERO-REFUSED
+- **File:** ops/dev160_pool.py
+- **Finding:** Existing train source yielding zero usable prompts or empty train_sources produced vacuous train decontamination.
+- **Fix:** Each configured train source must yield >=1 non-empty prompt and global train_prompts non-empty else PoolError. Tests cover unsupported dict, non-dict rows, empty prompts and empty list.
+
+- **ID:** DEV160-R4-STR-TEMPLATE-IDS
+- **File:** ops/dev160_pool.py
+- **Finding:** Raw integer template IDs in direct/config reference sets never intersected stringified dev IDs.
+- **Fix:** All train_tids unions use str(x) matching dev item normalization; numeric 123 vs '123' firewall unit test.
+
+- **ID:** DEV160-R4-COMBINED-PROVENANCE
+- **File:** ops/dev160_pool.py
+- **Finding:** Combined split replaced test_ref without recomputing external test_src_sha/kind.
+- **Fix:** Unified post-mode block computes test_kind='combined_partition' for split and test_src_sha from canonical test_ref in both modes.
+
+- **ID:** DEV160-R4-COMBINED-EMPTY-REFUSED
+- **File:** ops/dev160_pool.py
+- **Finding:** Combined split with 160 source items and omitted test_464 count succeeded with empty remainder test_ref.
+- **Fix:** Mandatory if not test_ref PoolError guard placed after final test_ref assignment covering BOTH modes; exact 160-item unit test asserts refusal.
+
+- **ID:** DEV160-R5-PROMPTLESS-HELDOUT
+- **File:** ops/dev160_pool.py
+- **Finding:** Held-out test_624_path containing '{}' or test_624_items with prompt-less rows passed length-only guard with empty prompt.
+- **Fix:** load_items rejects unsupported single JSON object schemas lacking items/pool/data lists (with multi-line JSONL exception); train load wraps PoolError with train context; unified post-mode block requires EVERY test_ref prompt non-blank string else PoolError. Unit test covers '' prompt, missing prompt field and literal '{}' file.
+
+- **ID:** DEV160-R5-UNKNOWN-STRATA-CONSERVATION
+- **File:** ops/dev160_pool.py
+- **Finding:** Combined split iterated only strata_cfg and silently dropped items in unconfigured strata while still reporting source_total=625.
+- **Fix:** Combined mode raises PoolError on any by_stratum key outside configured strata BEFORE selection and verifies src_total == len(selected) + len(test_ref) after partition. Unit test 624 A-H + 1 stratum X item asserts refusal.
+
+- **ID:** DEV160-R5-MCNEMAR-LOGSPACE
+- **File:** ops/dev160_eval.py
+- **Finding:** _binom_pmf computed math.comb(n,k)*(0.5**n) which underflows 0.5**2000 to 0 and raises OverflowError converting huge comb to float.
+- **Fix:** _binom_pmf uses log-space lgamma(n+1)-lgamma(k+1)-lgamma(n-k+1)-n*log(2) and mcnemar_exact precomputes pmfs once. Unit tests mcnemar_exact(1000,1000) -> two_sided~1, greater~0.5 and (1200,800) extreme tail non-zero.
+
+- **ID:** DEV160-R5-METRIC-DOMAIN-ALL
+- **File:** ops/dev160_eval.py
+- **Finding:** pass1/veto_failure out of [0,1], p95_tokens invalid, calibration rates 2.0, paired scores 2.0, avg4_pass1='bad' and select_prompt score 2.0 passed or raised.
+- **Fix:** _valid_rate01 enforced on gate_decision pass1/veto_failure, calibration_check all rates (+ non-empty legacy), promotion_gate ALL paired elements BEFORE budget.allow and scalar avg4_pass1; _valid_nonneg on p95_tokens; select_prompt filters candidates via _valid_rate01 and _valid_nonneg. Regression tests for every trigger incl. budget non-consumption.
+
+- **ID:** DEV160-R5-WHITESPACE-TRAIN
+- **File:** ops/dev160_pool.py
+- **Finding:** Train prompt '   ' is truthy so non-vacuous train guard passed though normalized shingles are empty.
+- **Fix:** Train usable prompt checks require r['prompt'].strip() for both per-source check and accumulated train_prompts; unit test whitespace-only train file asserts PoolError with train context.
+
+- **ID:** DEV160-R5-PROVENANCE-TEST-ASSERT
+- **File:** tests/test_dev160_pool_and_eval.py
+- **Finding:** Combined provenance test compared emitted sha to unrelated first dev prompt hash so stale external ext hash would not fail it.
+- **Fix:** Test now computes exact canonical stale external hash sha256(canonical_json([_normalize_ref(r, t-i) for ext])) and asserts emitted test_624_sha256 != stale_ext_sha plus remainder length 40.
+
+- **ID:** DEV160-R6-EMPTY-GATE-DECISION-N
+- **File:** ops/dev160_eval.py
+- **Finding:** gate_decision(compute_metrics([], cfg), base, cfg) passed on all-zero candidate metrics with n=0.
+- **Fix:** gate_decision rejects any side carrying an 'n' key that is not a positive non-bool int (n>=1) before comparisons. Unit test uses compute_metrics([]) trigger.
+
+- **ID:** DEV160-R6-SCORE-PRECOERCE-RAW
+- **File:** ops/dev160_eval.py
+- **Finding:** _score_of float() coerced bool True and string '0.9' before validators, laundering them into valid scores.
+- **Fix:** _score_of validates RAW values with _valid_rate01/_valid_nonneg before float() and raises on bool/non-dict non-numeric entries; select_prompt try/except skips invalid entries. Tests cover True, False, dict bool fields and '0.9' string.
+
+- **ID:** DEV160-R6-CALIBRATION-DEV-KEYS
+- **File:** ops/dev160_eval.py
+- **Finding:** calibration_check defaulted missing dev/stratum entries to 0.0 so {} dev vs all-zero legacy passed.
+- **Fix:** calibration_check requires non-empty dev AND legacy mappings with identical key sets and all _valid_rate01 values before computing deltas; miscalibration_report non-empty on refusal. Tests cover {} dev with zero legacy and partial dev strata.
+
+- **ID:** DEV160-R6-LOADER-NONDICT-FAILCLOSED
+- **File:** ops/dev160_pool.py
+- **Finding:** load_items silently `continue`d past non-dict rows mixed with dict rows, truncating decontamination reference.
+- **Fix:** load_items raises PoolError on non-dict row at index i instead of skipping; train wrapper adds train context. Test feeds [valid_dict, 42] jsonl to load_items and build_pool test_624_path.
+
+- **ID:** DEV160-R6-PAIRED-MCNEMAR-LEN
+- **File:** ops/dev160_eval.py
+- **Finding:** paired_mcnemar zip-truncated unequal lists and exhausted one-shot generators across two sum() passes.
+- **Fix:** Materializes c_l/b_l once, raises ValueError on unequal lengths, and computes b/c in one pass. Tests unequal lengths raise and generator inputs give exact (b,c).
+
+- **ID:** DEV160-R6-ABS2PCT-COUNT-DOMAIN
+- **File:** ops/dev160_eval.py
+- **Finding:** absolute_2pct_on_624(-1, 624) returned True for negative failure count.
+- **Fix:** Requires n non-bool int == 624 and fail_or_runaway_count non-bool finite in [0, 12]. Tests -1, True and 12.
+
+- **ID:** DEV160-R6-RESAMPLE-BEFORE-CHARGE
+- **File:** ops/dev160_eval.py
+- **Finding:** n_resamples=0 or permutation_n=-1 crashed after budget.allow durably incremented the counter.
+- **Fix:** promotion_gate validates effective n_resamples and permutation_n (non-bool integer >=1) BEFORE compute/charge, and moves budget.allow AFTER bootstrap and permutation computations finish; paired_bootstrap_ci and paired_permutation_pvalue also validate positive integer counts directly. Tests fire 12x each malformed case then verify valid call not budget-blocked.
+
+- **ID:** DEV160-R6-BUDGET-NEG-COUNTER
+- **File:** ops/dev160_eval.py
+- **Finding:** Negative stored counter (-100) bypassed cap allowing 112 successes; non-dict counter JSON unvalidated.
+- **Fix:** ComparisonBudget._check_data validates top-level dict and every value non-bool int >=0 on every _load (called fresh inside OS lock in allow); corrupt files raise ValueError fail-closed. Tests write -100 and list JSON and assert repeated allow raises without granting.
+
+- **ID:** DEV160-R7-BUDGET-LAST-CONFIG-PREPARSE
+- **File:** ops/dev160_eval.py
+- **Finding:** budget.allow ran before float() conversions of avg4_delta_pp/permutation_alpha/runaway_rel_reduction/dev_runaway_max_rate/bootstrap_ci_lower_gt so 'bad' config raised after charging.
+- **Fix:** All six promotion thresholds and seed pre-parsed via float() and finiteness-checked in a try/except returning pass=False before branch/charge; budget.allow moved to the ABSOLUTE last statement after result dict `out` is fully constructed (for paired branch only). Tests fire 12x per 6 bad keys then verify valid call passes budget.
+
+- **ID:** DEV160-R7-ZERO-ITEM-ID
+- **File:** ops/dev160_pool.py
+- **Finding:** item_id used item.get('id') or ... turning numeric id=0 into '' and fallback dev-0/t-0 so ID overlap was missed.
+- **Fix:** item_id iterates ('id','item_id') checking key presence and `is not None` and non-empty str — returns '0' (truthy string) for numeric 0 so all callers' `or fallback` keep '0' and overlap checks intersect. In-memory and file-backed tests assert overlap refusal.
+
+- **ID:** DEV160-R7-RESAMPLE-NAN-INF-TOTAL
+- **File:** ops/dev160_eval.py
+- **Finding:** int(rv) inside resample guard raised ValueError/OverflowError on NaN/Inf instead of returning False / raising clean ValueError.
+- **Fix:** Added _valid_pos_int total predicate wrapping float(v) in try/except (OverflowError, ValueError, TypeError) plus math.isfinite and is_integer checks; used in promotion_gate (returns pass=False) and both paired_bootstrap_ci and paired_permutation_pvalue (raise ValueError). Tests cover nan/inf/-inf.
+
+- **ID:** DEV160-R7-PERM-EMPTY-COUNT-VALIDATE
+- **File:** ops/dev160_eval.py
+- **Finding:** paired_permutation_pvalue returned 1.0 on empty deltas before validating n_permutations.
+- **Fix:** Moved n_permutations validation above `if not n: return 1.0` so invalid counts always raise ValueError on empty or non-empty inputs; valid counts still return 1.0 on empty.
+
+- **ID:** DEV160-R7-ABS2PCT-HUGE-INT
+- **File:** ops/dev160_eval.py
+- **Finding:** float(10**1000) in absolute_2pct_on_624 raised OverflowError.
+- **Fix:** Replaced float() conversions with direct numeric chained comparison `0 <= fail_or_runaway_count <= 12` (exact on arbitrary ints, False on NaN/Inf without raising). Test asserts 10**1000 and nan return False.
+
+- **ID:** DEV160-R8-ALPHA-OPEN-INTERVAL
+- **File:** ops/dev160_eval.py
+- **Finding:** mcnemar_alpha=2.0 or permutation_alpha=2.0 passed finiteness-only checks making p<alpha trivially true; ci_alpha=2.0 inverted bootstrap CI bounds and empty deltas skipped alpha validation.
+- **Fix:** _parse_alpha01 enforces strict (0,1) domain on non-bool numeric values (rejecting NaN/Inf/bool/str); paired_bootstrap_ci parses/validates ci_alpha BEFORE empty early return and index math; promotion_gate validates mcnemar_alpha, permutation_alpha and bootstrap.ci_alpha inside pre-branch try block returning pass=False without charging budget. Tests cover all triggers and 12x budget non-consumption.
+
+- **ID:** DEV160-R8-PERM-ALT-BEFORE-EMPTY
+- **File:** ops/dev160_eval.py
+- **Finding:** paired_permutation_pvalue returned 1.0 on empty deltas before validating alternative enum (typo 'greather' accepted on empty only).
+- **Fix:** Moved alternative normalization and membership check above `if not n: return 1.0` (alongside count validation). Tests assert ValueError for typo on empty and non-empty, and 1.0 for valid alternative on empty.
+
+- **ID:** DEV160-R8-DOCSTRING-LGAMMA
+- **File:** ops/dev160_eval.py
+- **Finding:** Module docstring still said 'math.comb exact binomial McNemar' after switching _binom_pmf to log-space lgamma.
+- **Fix:** Updated module docstring to 'log-space lgamma exact binomial McNemar, no scipy' matching implementation. Unit test asserts docstring names lgamma and not math.comb.
+
+- **ID:** DEV160-R9-DELTAS-FINITE-HELPERS
+- **File:** ops/dev160_eval.py
+- **Finding:** Direct paired_permutation_pvalue/paired_bootstrap_ci float()-converted deltas without isfinite check: NaN deltas gave false p~1/10001 and NaN CIs.
+- **Fix:** Both helpers wrap float() conversion in try/except and require all(math.isfinite(v) for v in vals) else raise ValueError before computing means/tails. Tests cover nan/inf/-inf/'bad' on both.
+
+- **ID:** DEV160-R9-SCORE-NO-KEY-NO-ZERO
+- **File:** ops/dev160_eval.py
+- **Finding:** _score_of defaulted dict with no avg4/pass1/avg4_pass1 to 0.0, fabricating a 0-score runner-up and passing the >=2-candidate margin guard.
+- **Fix:** _score_of scans ('avg4','pass1','avg4_pass1') for first present non-None key and raises ValueError if none exists so select_prompt skips it; single genuine candidate then hits the <2 fallback to empty. Tests use exact review trigger {avg4:0.60} vs {} and {p95_tokens:100}.
+
+- **ID:** DEV160-R9-BUDGET-PATH-ROOT-ANCHOR
+- **File:** ops/dev160_eval.py
+- **Finding:** Relative comparison_counter_path 'artifacts/dev160_selection_comparisons.json' resolved against process CWD, creating independent 12-call counter files from different directories.
+- **Fix:** ComparisonBudget resolves any relative configured/override path against module ROOT (and calls .resolve()) before _load/lock/write, so one logical counter maps to one absolute file regardless of CWD; explicit absolute paths unchanged. Test constructs budgets from a foreign temp CWD and verifies identical .path.
+
+- **ID:** DEV160-R10-PROMO-THRESHOLD-DOMAINS
+- **File:** ops/dev160_eval.py
+- **Finding:** Negative avg4_delta_pp/bootstrap_ci_lower_gt (-30) and runaway_rel_reduction=-1 / dev_runaway_max_rate=2.0 allowed candidate regressions to pass promotion_gate.
+- **Fix:** In pre-branch promotion_gate try block enforce avg4_delta_pp>=0, bootstrap_ci_lower_gt>=0, runaway_rel_reduction in (0,1], dev_runaway_max_rate in [0,1] via _valid_rate01; invalid values return pass=False with zero budget charge. Unit tests reproduce both exact reviewer false-pass routes plus 12x budget non-consumption.
+
+- **ID:** DEV160-R10-TOKEN-BEARING-REFS
+- **File:** ops/dev160_pool.py
+- **Finding:** Prompt '!!!' passed .strip() non-empty guards while tokens('!!!')=[] produced empty shingles and TF-IDF vectors in train and held-out references.
+- **Fix:** Train per-source and accumulated prompt checks require `tokens(prompt)` non-empty, and unified held-out guard requires `tokens(t['prompt'])` non-empty (also subsumes whitespace check). Unit test asserts PoolError for sole '!!!' train row and '!!!' held-out row.
+
+- **ID:** DEV160-R10-LOCK-TIMEOUT-DOMAIN
+- **File:** ops/dev160_eval.py
+- **Finding:** NaN comparison_lock_timeout_s made `time.monotonic() >= deadline` permanently False so OS lock retry loops never timed out while holding _THREAD_LOCK.
+- **Fix:** ComparisonBudget.__init__ parses lock_timeout_s/lock_poll_s in try/except and requires finite lock_timeout_s >= 0 and finite lock_poll_s > 0, raising ValueError before any lock acquisition. Unit tests cover nan/inf/negative/bad timeout and nan/inf/zero/negative poll.
+
+- **ID:** DEV160-R11-PERM-ABS-SLACK
+- **File:** ops/dev160_eval.py
+- **Finding:** paired_permutation_pvalue used fixed 1e-12 absolute slack so tiny obs (e.g. 1e-13) counted opposite-sign draws and returned 1.0 instead of 0.5.
+- **Fix:** Removed fixed 1e-12 slack in all three permutation tail comparisons (exact abs(m)>=abs(obs), m>=obs, m<=obs matching docstring). Regression test covers all 3 reviewer triggers asserting 0.5.
+
+- **ID:** DEV160-TA-REAL-FIREWALL-COVERAGE
+- **File:** tests/test_dev160_pool_and_eval.py
+- **Finding:** test_template_id_and_skeleton_and_tfidf_firewalls never called build_pool for skeleton/TF-IDF refusals (cfg2 dead variable, helper checks only) so both build_pool refusal branches could be deleted undetected.
+- **Fix:** Rewrote test to run build_pool with 160 distinct-skeleton dev rows asserting PoolError messages contain 'skeleton' (planted shared skeleton with held-out ref), 'TF-IDF' (low tfidf_max_cosine near-duplicate body with no skeleton collision), and 'template firewall' (hermetic .py template source file refusal branch).
+
+- **ID:** DEV160-TA-VACUOUS-ASSERTS
+- **File:** tests/test_dev160_pool_and_eval.py
+- **Finding:** Tautologies assertIsInstance(pass,bool), p_zero>0.2 (identically 1.0), lo<=hi on sorted means and 0<r<=1 did not verify claimed properties; False coercion passed via ranking order anyway.
+- **Fix:** Replaced with mcnemar is None + pass True on fractional pass list, two-sided identity plus one-sided null 0.2<p<0.8, positive CI width hi_pp-lo_pp>0, directional r_greater<r_less, direct _score_of ValueError on bool/str/dict-bool/missing-key inputs and _binom_pmf(2000,1000) numerical range check.
+
+- **ID:** DEV160-TA-BUDGET-EXHAUST-AND-STATE
+- **File:** tests/test_dev160_pool_and_eval.py
+- **Finding:** R7 budget test only made 6 malformed calls (<12 cap) so 6 wrongful charges would still pass; shared _MEM_COUNTER tag never cleaned; R9 relative budget test wrote into tracked repo artifacts/ and never asserted shared counter value; R4 provenance lacked positive sha equality.
+- **Fix:** Expanded R7 malformed calls to 12x6=72 (>12 cap); addCleanup pops _MEM_COUNTER test tag; rewrote R9 relative-path test to monkeypatch eval_mod.ROOT to a temp dir (zero repo-tree writes) and asserts shared on-disk JSON counter == 2 after two allows from different CWDs; added R4 positive sha equality across identical deterministic splits with/without external test_624_items; added message assert on empty test path.
+
+- **ID:** DEV160-R12-TRAIN-ID-RETAINED
+- **File:** ops/dev160_pool.py
+- **Finding:** build_pool dropped row['id'] from train rows and rebuilt ref_items with synthetic train-i IDs so train/dev shared ID with different prompt bypassed ID decontamination despite policy claiming ID disjointness.
+- **Fix:** Accumulate train_ref_rows preserving original load_items id and build ref_items directly from them (fallback train-i only if empty id). Regression test plants dev and train sharing id 'shared-1' with disjoint token-bearing prompts and asserts PoolError 'decontamination failed'.
+
+- **ID:** DEV160-R12-BOOL-THRESHOLD-LAUNDER
+- **File:** ops/dev160_eval.py
+- **Finding:** float(pr.get(...)) converted raw bool True->1.0 / False->0.0 before domain checks so dev_runaway_max_rate=True allowed 50% candidate runaway to pass promotion_gate (RED verified True on prior bytes).
+- **Fix:** Build raw_thr mapping first and raise ValueError inside pre-branch try/except if any(isinstance(v, bool)) before float() conversion; returns pass=False with zero budget charge. Tests cover exact reviewer trigger plus True/False on all 6 keys 12x each (>12 cap) and subsequent valid call pass.
+
+- **ID:** DEV160-R12-LOCK-DEADLINE-CAP
+- **File:** ops/dev160_eval.py
+- **Finding:** Lock retry loops slept full lock_poll_s (e.g. 60s for timeout 0.01s) and attempted lock acquisition at loop top without checking expired deadline, allowing post-deadline acquisition and stalling _THREAD_LOCK.
+- **Fix:** _acquire_os_lock unified across Windows/POSIX: tracks `first` attempt (so timeout=0 allows one immediate nonblocking try), checks `if not first and time.monotonic() >= deadline: raise TimeoutError` BEFORE each acquisition, and sleeps `min(self.lock_poll_s, remaining)` on OSError. Tests fake msvcrt and fcntl contention on BOTH branches with poll=5.0, timeout=0.03 asserting <1s elapsed and exactly 1 lock attempt.
+
+- **ID:** DEV160-R13-TRAIN-ALL-IDS-DECON
+- **File:** ops/dev160_pool.py
+- **Finding:** Prompt-unusable train rows were omitted from train ID references so dev sharing an ID with a prompt-less train row (alongside another valid train row) bypassed ID decontamination.
+- **Fix:** Collect train_all_ids from EVERY loaded train row regardless of prompt usability and refuse build_pool with PoolError 'train/dev ID decontamination failed' when selected dev IDs intersect it (placed before shingle/TF-IDF/skeleton checks, keeping prompt-based vectors clean). Regression test reproduces exact mixed train file trigger.
+
+- **ID:** DEV160-R13-CONTAINER-TYPE-GUARDS
+- **File:** ops/dev160_pool.py
+- **Finding:** test_624_items dict/str became keys/chars via list(); extra_ref_items dict/str similarly consumed; dev_items non-dict rows str()-ified; _normalize_ref(None) raised AttributeError; max_tfidf_cosine('abc') split chars.
+- **Fix:** Added _item_sequence guard rejecting None/str/bytes/dict containers for test_624_items, dev_items, extra_ref_items and both max_tfidf_cosine prompt arguments (generators/lists still accepted). dev_items non-dict rows and _normalize_ref non-dict/non-str rows raise PoolError. Tests cover dict, string, [None], [42] triggers and assert ValueError (never AttributeError).
+
+- **ID:** DEV160-R13-DECISION-THRESHOLD-DOMAINS
+- **File:** ops/dev160_eval.py
+- **Finding:** Negative selection_margin_pp (-1) selected tied non-empty prompt; infinite gate tolerances or calibration tolerances certified strictly worse/miscalibrated candidates; bool tolerances coerced.
+- **Fix:** Raw-value _valid_nonneg checks BEFORE float() on selection_margin_pp (invalid -> conservative 'empty' prompt fallback), all four gate tolerances (invalid -> pass=False) and calibration tolerances (+ dict type guards) -> non-empty miscalibration_report and pass=False. Tests cover negative/inf/nan/bool margins and exact inf-tolerance gate/calibration triggers.
+
+- **ID:** DEV160-R14-ZERO-QUOTA-POOL
+- **File:** ops/dev160_pool.py
+- **Finding:** Zero strata quotas + empty partition_counts yielded selected=[] and expected_dev=0 passing the size check and returning an empty dev pool manifest.
+- **Fix:** Added common postcondition `if expected_dev <= 0 or not selected: raise PoolError` before size-equality check covering both separate-dev and combined-split modes. Unit tests assert refusal for zero quotas in both modes.
+
+- **ID:** DEV160-R14-ANON-ROW-IDS
+- **File:** ops/dev160_pool.py
+- **Finding:** load_items fallback `row-{i}` was reused independently in each anonymous file so anonymous dev/train/test files collided on synthetic row-i identities causing false ID refusals.
+- **Fix:** Fallback ID for ID-less rows in load_items is now self-identifying and file-path-scoped `__anon__:{resolved_path}#row-{i}` while explicit source item_id values stay verbatim; genuine explicit ID overlaps still refuse. Unit test verifies two anonymous JSONL dev/ref/train sets with same indices succeed and explicit shared ID still refuses.
+
+- **ID:** DEV160-R14-FRACTIONAL-FAIL-COUNT
+- **File:** ops/dev160_eval.py
+- **Finding:** absolute_2pct_on_624 accepted fractional failure counts like 1.5 or 0.5 returning True.
+- **Fix:** Tightened count check to `isinstance(fail_or_runaway_count, int) and not isinstance(..., bool)` plus existing 0..12 and n==624 bounds (also rejects 12.0 float and NaN without float conversion). Unit test covers 1.5, 0.5, 12.5, 12.0, bool and integer 12/13.
+
+- **ID:** DEV160-R15-PAIRED-MCNEMAR-BINARY-ONLY
+- **File:** ops/dev160_eval.py
+- **Finding:** paired_mcnemar counted truthiness so [0.25]*20 vs [0.0]*20 fabricated b=20 binary wins (p=0.5**20); _is_binary_seq accepted bool True/False.
+- **Fix:** Require _is_binary_seq(c_l) and _is_binary_seq(b_l) in paired_mcnemar (raises ValueError on fractional/string/bool/>1) and tightened _is_binary_seq to exclude bool; count with == 1/== 0. Unit tests cover 0.25, strings, booleans, 2 and confirm valid binary passes.
+
+- **ID:** DEV160-R15-TID-NO-CHAR-SPLIT
+- **File:** ops/dev160_pool.py
+- **Finding:** train_template_ids/taskgen_template_ids/config forbidden_template_ids expanded via {str(x) for x in val}: scalar string 'fam-train' became {'f','a','m'...} chars bypassing firewall.
+- **Fix:** Added _tid_coll guard raising PoolError on str/bytes/bytearray/dict containers while preserving list/iterable str() normalization; None -> empty set. Unit tests cover direct args and config string 'fam-train' matching dev template_id.
+
+- **ID:** DEV160-R15-QUOTA-RAW-DOMAIN
+- **File:** ops/dev160_pool.py
+- **Finding:** quota=int(strata_cfg[s]) allowed A=-1 negative slicing pool_s[:-1]=24 items compensating B=16 so len(selected)==160 while stratum A quota=-1 (and float/bool quotas coerced).
+- **Fix:** Validate every strata_cfg quota is raw non-bool int >=0 before selection loop (quota = strata_cfg[s] with no int() coercion) and partition_counts dev_160/test_464 raw non-bool ints. Unit test reproduces exact compensated A=-1,B=16 trigger plus 20.5, True, '20'.
+
+- **ID:** DEV160-R15-SOURCE-SINGLE-READ-HASH
+- **File:** ops/dev160_pool.py
+- **Finding:** load_source_file called load_items(p) (read 1) then file_sha256(p) (read 2) so atomic replacement between reads emitted A's rows with B's hash.
+- **Fix:** load_source_file reads p.read_bytes() ONCE into raw_bytes, parses items via shared _parse_items_text(raw_bytes.decode('utf-8'), str(p)) from same buffer and computes hashlib.sha256(raw_bytes) on that exact buffer. Unit test with UTF-8 multibyte + CRLF bytes verifies hash equals sha256(raw_bytes)==file_sha256.
+
+- **ID:** DEV160-R16-PROMPT-STR-LAUNDER
+- **File:** ops/dev160_pool.py
+- **Finding:** item_prompt coerced truthy non-string prompt via str() so list ['alpha','beta'] became token-bearing text and passed non-vacuity checks.
+- **Fix:** item_prompt raises PoolError on non-dict item or non-string non-None prompt value (no str() laundering); messages content parts also filter only string text values. Unit test covers list/int/bool/dict prompts through train files, dev_items and test_624_items.
+
+- **ID:** DEV160-R17-NONFINITE-SIM-THRESHOLDS
+- **File:** ops/dev160_pool.py
+- **Finding:** shingle_jaccard_threshold or tfidf_max_cosine 'nan'/'inf' strings or NaN/inf floats passed float() making j>=NaN or max_cos>=inf always False and disabling decontamination/TF-IDF firewalls.
+- **Fix:** _finite_threshold requires raw non-bool int/float with math.isfinite; build_pool validates both config thresholds AND positive integer shingle_ngram_tokens BEFORE check_decontamination, and check_decontamination independently validates its threshold argument. Unit tests cover 'nan','inf',nan,inf,-inf,True on both config keys and direct check_decontamination.
+
+- **ID:** DEV160-R17-UNICODE-MULTILINGUAL-FEATURES
+- **File:** ops/dev160_pool.py
+- **Finding:** tokens() used ASCII-only [a-z0-9]+ and skeleton used [^a-z]+ so 'x '+CJK and 'y '+CJK became single-token 'x'/'y' items passing token guards with 0 Jaccard/0 TF-IDF/disjoint skeletons for a shared large CJK body.
+- **Fix:** tokens() now matches Unicode word runs the Unicode-alphanumeric regex class (word characters excluding underscore) for all scripts PLUS overlapping character bigrams inside CJK runs (ideographs/kana/hangul) so CJK bodies produce shared vocabulary and 16-shingles overlap; skeleton retains Unicode letters the Unicode alphanumeric non-digit regex class instead of ASCII-only. Pure-ASCII token and skeleton output unchanged (verified inline on samples); existing all-English tests/selftests unchanged. Unit test runs exact 'x '+C vs 'y '+C trigger with differing prompt & skeleton hashes and asserts ValueError containing decontamination or TF-IDF, plus CJK-only prompt token-bearing.
+
+- **ID:** DEV160-R18-NONBMP-CJK-BIGRAMS
+- **File:** ops/dev160_pool.py
+- **Finding:** CJK bigram regex ranges omitted supplementary CJK blocks (e.g. Ext-B U+20000) so a 100-char U+20000 run collapsed to one the Unicode-alphanumeric character class token with Jaccard 0 and TF-IDF ~0.336 for 'x '+C vs 'y '+C.
+- **Fix:** Extended CJK run range to include codepoints U+20000 through U+2FA1F (Ext B-F and compatibility supplement) so supplementary CJK also emits overlapping character bigrams. Unit test exact chr(0x20000) repeated 100 times trigger asserts >50 tokens, TF-IDF cosine >0.75 and build_pool refusal.
+
+- **ID:** DEV160-R18-PASSED-IS-TRUE
+- **File:** ops/dev160_eval.py
+- **Finding:** pass_at_1 and avg_at_k counted truthy r.get('passed') so string 'false' or int 1 counted as a pass, inflating pass1 and avg@k.
+- **Fix:** Changed predicates to `r.get('passed') is True` (and x.get for avg_at_k) so ONLY boolean True counts as a pass. Unit tests verify 'false' and 1 give pass1 0.0 while True gives 1.0.
+
+- **ID:** DEV160-R18-REPO-RELATIVE-CFG-PATHS
+- **File:** config/dev160.json
+- **Finding:** Shipped config dev160.json embedded machine-specific C:/Users/... and E:/sec-training/... absolute paths so default build_pool is non-functional on clean checkouts on other hosts/OSes.
+- **Fix:** Set config source_battery_path/final_test_pool_path to repo-relative '../sec-battery/pools/test/items.json' and train_prompt_sources to existing '../sec-battery/pools/dev/items.json' (ROOT-resolved via new _resolve_cfg_path with env expansion at all three config-default consumption sites; explicit arg paths unchanged). Unit tests assert non-absolute config strings, existing resolved files and CWD-independence after chdir.
+
+- **ID:** DEV160-R18-UNIFIED-ANSWER-EMPTY
+- **File:** ops/dev160_eval.py
+- **Finding:** is_runaway tested `ans is None or not str(ans).strip()` while track_metrics tested `not str(r.get('answer') or '').strip()` -> answer=0/[]/{} classified inconsistently (0.0 vs 1.0 runaway).
+- **Fix:** Added single shared predicate _answer_is_empty(ans) (true for non-str or blank str) used by is_runaway, track_metrics empty_final_rate and track_metrics runaway_rate so compute_metrics and all tracks agree on every input. Unit tests verify identical runaway/empty rates on 0, [], {}, None, False, blank strings and non-empty on '0'.
+
+- **ID:** DEV160-R19-SIM-THRESHOLD-INTERVAL
+- **File:** ops/dev160_pool.py
+- **Finding:** _finite_threshold accepted finite 1.1 (>1) so j>=1.1 and max_cos>=1.1 could never fire; tests themselves used 1.1 to disable shingle checks.
+- **Fix:** Enforced closed interval [0.0, 1.0] in _finite_threshold (used by both build_pool and direct check_decontamination); updated isolation tests to use domain-max 1.0 (non-identical prompts have Jaccard/cosine <1.0) instead of 1.1. Tests cover 1.1/1.5/-0.1/'1.1' refused and 1.0 accepted.
+
+- **ID:** DEV160-R19-GENERAL-RUN-BIGRAM-NOSHORT-TUPLE
+- **File:** ops/dev160_pool.py
+- **Finding:** tokens bigram-split only explicit CJK ranges so U+F900, Thai or long unbroken ASCII runs collapsed to one token; token_shingles len<n emitted one whole-sequence tuple giving Jaccard 0 for 'x '+body vs 'y '+body.
+- **Fix:** tokens() now splits ANY run of >12 chars (any script or long ASCII run) plus all CJK/compat ranges into overlapping char bigrams; token_shingles for len<n emits unigrams+bigrams instead of one whole-sequence tuple. Tests cover U+F900, Thai U+0E01 and long ASCII 'z' bodies (tokens>50, TF-IDF>0.8, build_pool refusal) and short shingle non-empty overlap.
+
+- **ID:** DEV160-R19-VETO-IS-TRUE
+- **File:** ops/dev160_eval.py
+- **Finding:** compute_metrics veto_failure counted truthy r.get('veto') so string 'false' or 1 counted as a veto, distorting gate_decision veto comparisons.
+- **Fix:** Changed to r.get('veto') is True (strict boolean True, matching passed is True). Unit test covers True plus 'false','true',1,[1],dict and False.
+
+- **ID:** DEV160-R19-MANIFEST-MD-JSON-EXACT-PARITY
+- **File:** docs/REMEDIATION_MANIFEST.md
+- **Finding:** Manual MD append for DEV160-R16 row used shortened Finding/Fix text differing from JSON fields (and risked same for R17/R18 rows).
+- **Fix:** Regenerated the entire DEV160-* section of REMEDIATION_MANIFEST.md programmatically from remediation_manifest.json so every DEV160 row's - **Finding:** and - **Fix:** lines equal JSON finding/fix strings verbatim; added parity test asserting exact substring presence for all DEV160 rows.
+
+- **ID:** DEV160-R20-NO-AUTO-BOILERPLATE-DELETION
+- **File:** ops/dev160_pool.py
+- **Finding:** max_tfidf_cosine auto-detected shared leading blocks and stripped them before scoring: a shared 15-word header plus unique 16th word left 1 residual token each giving TF-IDF cosine 0 while exact 16-token shingle tuple Jaccard was also 0.
+- **Fix:** Removed auto-detection/stripping loop from max_tfidf_cosine: TF-IDF scores FULL prompts unless caller explicitly supplies boilerplate_prefixes (explicit prefix behavior and test_boilerplate explicit strip preserved; default test now asserts shared headers score >0.75 not stripped). Also token_shingles boundary changed len<n to len<=n so exactly-n-token sequences emit unigrams+bigrams instead of one whole-sequence tuple. Exact reviewer 15-word+unique-16th header test with shipped 0.6/0.75 thresholds asserts build_pool refusal and cos>0.85.
+
+- **ID:** DEV160-R20-TWOWAY-MANIFEST-PARITY-TEST
+- **File:** tests/test_dev160_pool_and_eval.py
+- **Finding:** R19 parity test guarded assertions behind `if rid ... and rid in bmap` and built dict comprehension collapsing duplicate MD IDs -> missing/extra/orphan/duplicate MD blocks not caught.
+- **Fix:** Rewrote test to assert no duplicate MD IDs and no duplicate JSON IDs, exact two-way set equality AND equal list lengths between MD and JSON DEV160 ID sets, bmap key set equality, and unconditional `self.assertIn(rid, bmap)` before verbatim Finding/Fix checks.
+
+- **ID:** DEV160-R21-CHAR4-NO-CLIFF-IDEMPOTENT-LEX
+- **File:** ops/dev160_pool.py
+- **Finding:** Branching tokens() switching between atomic words and char bigrams at length 12 caused 12-char 'abcdefghijkl' vs 13-char 'abcdefghijklz' to share zero run-derived terms (Jaccard 0.037, cosine ~0.117); non-idempotent mixed bigram tokens also broke lexical round-trip.
+- **Fix:** tokens() is clean join-idempotent lexical tokens (ASCII words whole; non-ASCII runs single chars); token_shingles and _tfidf_vectors add tagged character 4-gram features ('~c4~' prefix in disjoint namespace) computed directly from normalized text, so scoring is edit-sensitive across all scripts with no length branch in tokens and no lexical round-trip corruption. Reviewer 12/13-char trigger now J=0.80 (>0.6) and cos=0.80 (>0.75); pool selftest 17/17 and boilerplate cosine tests pass.
+
+- **ID:** DEV160-R21-TEST-CONTRACT-THRESHOLDS
+- **File:** tests/test_dev160_pool_and_eval.py
+- **Finding:** Two prior tests coupled to tokenizer internals rather than contract: asserted len(tokens('x '+z*100))>50 (internal representation) and direct header cosine >0.85 (arbitrary above shipped 0.75 cap).
+- **Fix:** Aligned tests to exact decontamination contracts: long-run test asserts non-empty tokens plus cos>0.8 and build_pool refusal; shared-header test asserts direct cosine > shipped tfidf_max_cosine cap (0.75). No production behavior weakened.
+
+- **ID:** DEV160-R22-NFC-CANONICAL-NORMALIZE
+- **File:** ops/dev160_pool.py
+- **Finding:** Prompt normalization/tokens/char-ngrams/skeleton/template matching lowercased and whitespace-stripped without Unicode canonical NFC normalization, so canonically equivalent strings U+F900 and U+8C48 produced different hashes and disjoint features.
+- **Fix:** Applied unicodedata.normalize('NFC', ...) consistently inside normalize_prompt (hence prompt_sha256), tokens, skeleton and _char_ngrams (via normalize_prompt) and NFC-normalized template literal at comparison in check_template_firewall. Pure-ASCII text unchanged (NFC identity on ASCII). Added reviewer exact U+F900/U+8C48 regression test covering hash, skeleton, tokens, Jaccard, TF-IDF, template firewall and full build_pool refusal.
+
+- **ID:** DEV160-R23-HERMETIC-RELPATH-TEST
+- **File:** tests/test_dev160_pool_and_eval.py
+- **Finding:** test_r18_default_config_paths_repo_relative_and_root_resolved asserted is_file() on real sibling ../sec-battery paths, failing environmental false-failure on clean checkouts without sibling checkout.
+- **Fix:** Rewrote test hermetically: checks config strings are non-absolute and then patches pool_mod.ROOT to a temporary fake sec-training repo with a temporary sibling ../sec-battery tree created by the test itself (paths verified confined under tmp_root), asserting resolution and CWD independence without touching real external repositories. (Prior R22 NFC production change unchanged.)
+
+- **ID:** DEV160-R24-COMBINED-EXTERNAL-REF-CHECKED
+- **File:** ops/dev160_pool.py
+- **Finding:** In combined split mode, external test_624_items / test_624_path loaded earlier into test_ref were overwritten by remainder_items before overlap checks, silently discarding external held-out references.
+- **Fix:** Preserve external_extra_refs before remainder overwrite and build deduplicated check_ref_list = partition remainder refs union external refs used for ID overlap, prompt SHA overlap AND shingle/TF-IDF ref_items decontamination, while partition summary fields (test_ref, test_624_sha256, test_464_ids) continue to describe the partition remainder. Unit test deterministically selects all 160 source rows and asserts both external ID-only overlap and prompt-only overlap refuse.
+
+- **ID:** DEV160-R26-SCALAR-ID-GUARD
+- **File:** ops/dev160_pool.py
+- **Finding:** item_id and template_id str() coerced dict/list container IDs so equal mappings with different key insertion order produced non-matching strings, bypassing ID and template firewalls.
+- **Fix:** Added _scalar_id_str rejecting dict/list/set/tuple/bytes containers with PoolError, used by item_id, all three row template_id assignments and _tid_coll inner elements. Unit tests cover dict id, dict template_id on dev row and dict in train_template_ids.
+
+- **ID:** DEV160-R26-CHECKED-COUNTS-AND-R24-TEST-REAL-REACH
+- **File:** ops/dev160_pool.py
+- **Finding:** test_624_checked/test_partition_checked reported len(remainder test_ref) while decon checked larger check_ref_list; R24 test source had 160 rows (empty remainder) so it passed on generic empty-reference guard containing word 'overlap'.
+- **Fix:** Both checked count fields now report len(check_ref_list) while test_464/test_464_ids describe partition remainder. R24 test rewritten with 200 source rows and quotas summing to 160 with A=25 (guarantees A rows selected AND remainder=40 non-empty), asserts exact branch messages 'dev IDs overlap' and 'prompt SHA-256 overlaps', and verifies disjoint 5 external refs yield test_464=40 and test_624_checked=45. Parity test uses b.rstrip() followed by splitlines() for newline-ending robustness.
+
+- **ID:** DEV160-R28-EXTERNAL-AND-EXTRA-REF-PROMPT-GUARDS
+- **File:** ops/dev160_pool.py
+- **Finding:** Combined external_extra_refs and caller extra_ref_items were added to checked/decontamination reference lists without the non-blank token prompt guard applied to primary test_ref rows, so blank prompts inflated checked counts and added empty similarity features.
+- **Fix:** Validate external_extra_refs before building check_ref_list and validate each normalized extra_ref_items row before appending to ref_items; raise PoolError on blank or non-string prompts. Regression test covers both blank external and blank extra references.
+
+- **ID:** DEV160-R28-PROMOTION-NESTED-MAPPING-GUARD
+- **File:** ops/dev160_eval.py
+- **Finding:** promotion_gate dereferenced cfg promotion and bootstrap nested values with .get without verifying they are mappings, so promotion=None/list/True or bootstrap=True/list raised uncaught AttributeError instead of controlled fail-closed dict.
+- **Fix:** Validate cfg and nested promotion/bootstrap types at function entry, returning {'pass': False, 'reasons': [...]} on non-mapping values; bind validated local pr and bs mappings and route every sibling bootstrap lookup through bs. Tests cover None, list, bool and string malformed values.
+
+- **ID:** DEV160-R28-SHORT-SHINGLE-BIGRAM-CONTRACT
+- **File:** ops/dev160_pool.py
+- **Finding:** For token sequences of length <= n, token_shingles emitted only 1-token unigram tuples while manifest documentation stated unigrams+bigrams.
+- **Fix:** Emit adjacent 2-token bigram tuples alongside unigrams in the short-sequence branch (single-token prompts still emit their unigram plus character 4-grams). Test asserts ('alpha', 'beta') bigram presence.
+
+- **ID:** DEV160-R28-LOCK-SLEEP-EARLY-WAKE-GUARD
+- **File:** ops/dev160_eval.py
+- **Finding:** Single time.sleep(remaining) in budget lock retry could wake slightly before the monotonic deadline on coarse OS timers, allowing one extra acquisition attempt past the configured timeout (observed as intermittent TimeoutError-not-raised flake).
+- **Fix:** Loop the sleep until monotonic clock reaches min(deadline, now+poll) so lock acquisition is never re-attempted at or past the deadline; preserves poll-interval cap and raises TimeoutError fail-closed.
+
+- **ID:** DEV160-R29-NULL-NESTED-MAPPINGS-REJECTED
+- **File:** ops/dev160_eval.py
+- **Finding:** Explicit None values for promotion or bootstrap keys were exempted by the is not None check: promotion=None fell back to default thresholds and could return pass=True on a 20-0 trigger, and bootstrap=None passed entry validation then caused AttributeError at paired_bootstrap_ci bcfg.get.
+- **Fix:** Reject any present promotion or bootstrap key whose value is not a dict (including None), bind pr/bs directly from validated mapping values, and make paired_bootstrap_ci coerce non-dict bootstrap config to an empty dict locally so direct calls never raise AttributeError.
+
+- **ID:** DEV160-R29-UNCHAINED-UNITTEST-ASSERTIONS
+- **File:** tests/test_dev160_pool_and_eval.py
+- **Finding:** Chained statement self.assertIsInstance(res, dict) and self.assertFalse(res['pass']) never executed assertFalse because assertIsInstance returns None, making malformed-config pass=False checks vacuous.
+- **Fix:** Split into two standalone assertion statements, expanded malformed cases to include None/bool/list/str for both promotion and bootstrap, added the exact 20-vs-0 promotion=None false-promotion trigger assertion, and swept the test file to confirm zero remaining 'and self.assert' patterns.
+
+- **ID:** DEV160-R30-STRICT-SPLIT-OPTIN-BOOL
+- **File:** ops/dev160_pool.py
+- **Finding:** allow_split_from_624 was guarded only by truthiness (if not allow_split_from_624), so truthy non-boolean values such as the string 'False' or 'no' enabled combined-source splitting.
+- **Fix:** Changed opt-in guard to strict identity check allow_split_from_624 is not True. Test refuses 'False', 'no', 1, 0 and None while boolean True continues to pass.
+
+- **ID:** DEV160-R30-VALIDATE-POOL-QUOTA-SYMMETRY
+- **File:** ops/dev160_pool.py
+- **Finding:** validate_pool converted stratum quotas via int(want_raw) without checking raw type, laundering 20.5 or '20' or bool into 20/1 so validate_pool certified quota configs that build_pool rejects.
+- **Fix:** Validate raw stratum quota as non-boolean int >= 0 inside validate_pool before use, appending an error entry for invalid raw values and comparing integer equality directly without int() coercion. Test covers float, string, bool and negative quotas.
+
+- **ID:** DEV160-R31-DEGENERATE-BOOTSTRAP-CI-REJECTED
+- **File:** ops/dev160_eval.py
+- **Finding:** paired_bootstrap_ci accepted n_resamples=1 so lower and upper order-statistic indices collapsed to the same sole replicate (zero-width CI), letting a two-item 4pp delta pass the bootstrap CI lower-bound requirement via promotion_gate n_resamples=1.
+- **Fix:** Require B >= 2, expected tail mass B*alpha/2 >= 1, and distinct lower/upper order-statistic indices in paired_bootstrap_ci (raises ValueError); wrap promotion_gate paired_bootstrap_ci call in try/except returning controlled pass=False on invalid resampling config. Unit tests cover reviewer seed=1 B=1 trigger, B=2 refusal and valid B=50.
+
+- **ID:** DEV160-R31-GATE-AND-SELECTOR-CFG-GUARDS
+- **File:** ops/dev160_eval.py
+- **Finding:** gate_decision dereferenced cfg.get('gate') before checking cfg is a mapping, select_prompt dereferenced cfg.get('system_prompt_candidates') before its non-dict margin fallback, and select_system_prompt forwarded truthy non-mapping cfg via cfg or load_config(), causing AttributeError instead of controlled fail-closed/empty-prompt fallback.
+- **Fix:** Guard non-dict cfg in gate_decision returning pass=False dict and in select_prompt returning selected='empty' fallback; in select_system_prompt load default config only when cfg is None and forward non-None values through select_prompt's mapping guard. Tests cover None, list and bool configs on all three entry points.
+
+- **ID:** DEV160-R32-UTF8-BOM-AND-JSONL-POOLERROR
+- **File:** ops/dev160_pool.py
+- **Finding:** UTF-8 BOM at file start survived decode('utf-8') causing json.loads to fall through to unguarded JSONL json.loads and raise bare JSONDecodeError instead of documented PoolError.
+- **Fix:** Decode text sources with utf-8-sig in load_items and load_source_file (provenance sha256 still computed over exact raw file bytes including BOM) and wrap JSONL line parsing so JSONDecodeError is re-raised as PoolError. Tests cover BOM JSON array, BOM JSONL, provenance hash over raw BOM bytes and malformed JSONL raising PoolError.
