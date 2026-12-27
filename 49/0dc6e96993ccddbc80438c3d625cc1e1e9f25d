@@ -1,0 +1,81 @@
+{
+ "type": "CLEAR",
+ "commit": "490dc6e96993ccddbc80438c3d625cc1e1e9f25d",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261227-024926",
+ "files": {
+  "docs/remediation_manifest.json": {
+   "sha": "caef7d92927478b38f850cf78a976bbe0f14684e456a1fb8e8cc7a2de9b51c4c",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-024908",
+   "artifact": ".adversary\\reviews\\gate_20261227-024908.md"
+  },
+  "ops/program_contract.py": {
+   "sha": "b04bc536d98fabaef4b6e2d2cef2e5ae5a9edac2ab309b8687a7ab6177a00498",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-024908",
+   "artifact": ".adversary\\reviews\\gate_20261227-024908.md"
+  },
+  "ops/signing.py": {
+   "sha": "0145a037791899eb32df86dc40dbdf3a8fcaa468cd7b7cf65f85734b20e45632",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-024908",
+   "artifact": ".adversary\\reviews\\gate_20261227-024908.md"
+  },
+  "ops/yk_java/YkRawSign.java": {
+   "sha": "e1cac433ecbc583dac67a7614ceebcac49fbed90f2bd61931b53371a09dbb5aa",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-024908",
+   "artifact": ".adversary\\reviews\\gate_20261227-024908.md"
+  },
+  "ops/yk_owner_sign.py": {
+   "sha": "6a328ccee87d0babf41e394e26a978ebff05973625cbb99b27b9cbfc3e72ecfa",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-024908",
+   "artifact": ".adversary\\reviews\\gate_20261227-024908.md"
+  },
+  "tests/test_signing.py": {
+   "sha": "5a9e26870a76108987e279f1e84448ea8fc9bf4f27f07027f0a7f14b4321c01e",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-024908",
+   "artifact": ".adversary\\reviews\\gate_20261227-024908.md"
+  },
+  "tests/test_yk_signing_root.py": {
+   "sha": "553157cd561dc830d75525d89b06a1cb743d83575d79c5c512c6501c980a6454",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-024908",
+   "artifact": ".adversary\\reviews\\gate_20261227-024908.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-024908.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 17609, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['docs/REMEDIATION_MANIFEST.md', 'docs/YUBIKEY_OWNER_TRUST_ROOT_SPEC.md', 'docs/remediation_manifest.json', 'ops/program_contract.py', 'ops/signing.py', 'ops/yk_java/YkRawSign.java', 'ops/yk_owner_sign.py', 'tests/test_signing.py', 'tests/test_yk_signing_root.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n## Preamble\r\n\r\n- **`docs/REMEDIATION_MANIFEST.md`** \u2014 I checked every appended `YK-*` row against the corresponding implementation rather than accepting its \u201cfixed\u201d status as evidence. I traced the PIN-wipe, local-verification, HEAD/OOB binding, child-lifecycle, bounded-read, budget-confirmation, and `__main__`-guard claims into the staged Python and Java sources. I also checked that prior rows remain present, the consolidated row does not delete history, and the documentation contains no reviewer-directed instruction that changes the review contract. The stated remedies match the visible code, so I found no documentation-driven defect.\r\n\r\n- **`docs/YUBIKEY_OWNER_TRUST_ROOT_SPEC.md`** \u2014 I compared the product rules and interface declarations with `load_public_key`, `verify`, `_verify_with_head_key`, `make_envelope`, `sign_messages_batch`, and `YkRawSign.main`. Specific checks included raw-Ed25519 versus P-384 SPKI selection, signature length and hex limits, mandatory budget confirmation, PIN transport and wiping, local verification, cleanup behavior, and `--check-pubkey` exit statuses. The migration digest matches `PINNED_SPKI_SHA256`, and the documented fail-closed rotation has no legacy fallback in the staged verifier. No spec/code conflict was substantiated.\r\n\r\n- **`docs/remediation_manifest.json`** \u2014 I inspected the appended object boundaries, commas, required fields, IDs, severities, statuses, and final array/object closures. I compared the seven new IDs and consolidated fix text with the Markdown manifest, looking for duplicate or fragmented records and JSON/Markdown divergence. The new rows are uniquely keyed and syntactically consistent with the surrounding array; the historical findings are retained rather than silently removed.\r\n\r\n- **`ops/program_contract.py`** \u2014 I traced both branches of `make_envelope`: callable `signer` and legacy `private_key_path`. I checked non-callable rejection, missing-key fallback, canonical-body construction, signer invocation order, omitted/mismatched/boolean budget confirmation, exact `Decimal(str())` comparison, and the unchanged envelope return shape. I also compared the new path with `validate_payload` and `_num`, including boolean, non-finite, positive-integer, and positive-budget handling. The new confirmation gate refuses omission and mismatch before calling the signer, and no existing caller signature or return-contract break is visible.\r\n\r\n- **`ops/signing.py`** \u2014 I followed key bytes through `_git_head_public_key_hex`, `load_public_key`, `verify`, and `_verify_with_head_key`, then into `verify_curated_refusals_approval`. Checks included default-path HEAD equality, OOB fingerprinting of decoded bytes, raw 32-byte Ed25519 handling, DER parsing, mandatory SECP384R1 curve type, ECDSA(SHA-384) verification, strict hex whitelists, odd-length rejection, Ed25519\u2019s 128-hex requirement, and fail-closed exception handling. Algorithm selection remains keyed to trusted key bytes rather than record-controlled metadata, and the curated-approval payload still excludes only `sig` before canonicalization.\r\n\r\n- **`ops/yk_java/YkRawSign.java`** \u2014 I checked argument-count arithmetic, input ordering, `readBounded` at empty, exact-16-MiB, oversized, and near-boundary files, and the PIN loop\u2019s maximum-length condition. I verified that the same `pinChars` array passed to `ks.load` is wiped, that `pinRaw` is also wiped on every exceptional path, and that no Java `String` PIN is constructed. Finally I traced SPKI-SHA-256 alias selection, message-to-`sig_<i>` indexing, SHA384withECDSA signing, JCA self-verification, and nonzero error exits; no off-by-one, wrong-array wipe, or unverified-success path was found.\r\n\r\n- **`ops/yk_owner_sign.py`** \u2014 I traced `sign_messages_batch` from count/type/size validation and immutable snapshotting through HEAD/OOB resolution, nested budget parsing, duplicate-key refusal, exact Decimal confirmation, PIN validation, Java argument construction, `communicate`, signature loading, and local P-384 verification. I separately reviewed `_read_bounded_file`, `_tail_text`, `_compile_java`, `_terminate_and_reap_child`, both inner and outer cleanup paths, and every `main` combination of `--check-pubkey`, `--files`, and `--out-sigs`. The child handle is checked before recursive deletion, uncertain post-`Popen` failure preserves the directory, bad signatures are not returned, and configuration newline injection and unbounded output capture are not present.\r\n\r\n- **`tests/test_signing.py`** \u2014 I reviewed the changed real-repository key test in both root states. The new branch serializes an EC key back to DER SPKI and an Ed25519 key to raw bytes before comparing with HEAD, preserving the original equality assertion rather than weakening it. The added `serialization` and `ec` imports are used, the existing fingerprint and wrong-key assertions remain intact, and the temporary-repository setup continues to exercise actual `git show HEAD:...` behavior.\r\n\r\n- **`tests/test_yk_signing_root.py`** \u2014 I checked the `TestYkEcdsaRootVerify` class for default discovery and counted 21 test methods. I compared fake `Popen` argument indexing with the real Java CLI, reviewed wrong-root and oversized-signature refusal tests, and checked that the P-256 refusal test first proves its signature valid under that P-256 key. I also traced the whitespace, duplicate-key, escaped-key, UTF BOM/UTF-16, large-integer/Decimal, mutable-bytearray, timeout, unreaped-child, and pre-/post-`Popen` cleanup cases. The mocks match the production call shapes, and no vacuous success assertion or production-contract mismatch was substantiated.\r\n\r\n## Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261227-023421.md",
+  "outcomes": {
+   "cleared-unedited": 1,
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-024908.md": {
+   "embedded": "60f53cd8d45c944c6a2289d71bbb38260a4914eb5e1669bac13baf85ae332a84",
+   "disk": "60f53cd8d45c944c6a2289d71bbb38260a4914eb5e1669bac13baf85ae332a84"
+  }
+ },
+ "mac_key_created": "2026-12-27T02:49:26",
+ "chain_prior": "5952565090ef42a063fc2a7aed80ff375070f5df58bc57cb35b641610a8e7a04",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "0HkAn0vcJeFeXK1ZhhYn72Xf7mRNMsx/ML7xlA4N0IF6IFKRph90lneD4/BZHjRC58AY93EE4pEb+7W5P6EDBQ==",
+ "mac": "d2dc2cd41b965c0ff51b667b5293dd8b048526c08e3f115550c8bab5d6c2cc01"
+}
