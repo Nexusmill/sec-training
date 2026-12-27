@@ -100,3 +100,193 @@ Human view of `docs/remediation_manifest.json`. Rows are never deleted.
 - **Finding:** Plan v2.2 required tamper-evident override/skip accounting in promote_gate (no pre-existing override ledger file existed in repo HEAD before this change).
 - **Fix:** Hash-chained Ed25519-signed ledger read under shared cross-process lock via verify_for_gate; external HEAD-verified spec/override_ledger_anchor.json provides exact count/head match (blocks truncation and in-flight generation races) AND supplies integer diagnostic_only_skip_max cap enforced unconditionally from that anchor (not from any program contract); override requires 64-hex amendment_sha256 matching existing amendment_path bytes; I/O/lock OSError returns status='io_error' classified into transient_errors so main() never persists a transient REJECTED.
 - **Source:** Helium frontier plan review #2 condition 2 — status: fixed
+
+
+## Phase 0 tier-2 daily-docket audit remediation (2026-12-26)
+
+- **ID:** P0-REC-DS-REPLAY (HIGH, `ops/pre_train_gate.py`)
+- **Finding:** Audit finding 47f5 F1 HIGH: Phase 1 audit and license receipts could be replayed against a different dataset (dataset_path only row-counted).
+- **Fix:** Verified dataset sha256 required in receipts AND passed as expected_dataset_sha256 + expected_license_manifest_sha256 into verify_audit_report_file; both fields live inside Ed25519-signed reexec audit payload so neither dataset swap, unsigned receipt edit, nor manifest swap passes. Tested with cross-dataset, manifest-swap and tampered-JSON cases.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+- **ID:** P0-SBG-FOREIGN-PORT (HIGH, `ops/serving_bench_gate.py`)
+- **Finding:** Audit finding 47f5 F2 HIGH: ignore-EOS benchmark could measure an unrelated server already occupying --port.
+- **Fix:** Added _port_in_use pre-spawn refusal (never spawns on occupied port) and proc.poll() liveness checks during startup loop, before each probe and after each response so an exited spawn cannot redirect probes. Tested with real occupied socket (Popen mocked to assert never called) and early-exit fake Popen.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+- **ID:** P0-REC-TEACHER-DEFAULT (MEDIUM, `ops/pre_train_gate.py`)
+- **Finding:** Audit finding 47f5 F3 MEDIUM: missing or empty teacher_kind defaulted to clearance-exempt local_open_weight (fail open).
+- **Fix:** teacher_kind must be explicitly present non-empty string; only exact local_open_weight skips signed legal clearance. Tested missing key, empty string and whitespace-only string.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+- **ID:** P0-SBG-NAN-PASS (MEDIUM, `ops/serving_bench_gate.py`)
+- **Finding:** Audit finding 47f5 F4 MEDIUM: --min-tok-s nan and NaN/Inf measurement tok_s bypassed comparisons yielding pass=True and non-standard JSON.
+- **Fix:** min_tok_s validated finite >0 and every measurement tok_s validated finite non-bool numeric; non-finite values replaced with None in report measurements copy so json.dumps(..., allow_nan=False) succeeds. Tested nan/inf/-inf/0/negative thresholds and nan/inf measurements.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+- **ID:** P0-SBG-PRESET-CRASH (MEDIUM, `ops/serving_bench_gate.py`)
+- **Finding:** Audit finding 47f5 F5 MEDIUM: evaluate_ignore_eos lacked explicit missing-preset guard before preset access.
+- **Fix:** Explicit guard for parse error, non-dict or empty preset returning structured (False, report) with preset-missing reason and models_ini_sha256; tested on real ini missing preset and mocked None parse result.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+- **ID:** P0-SBG-MEDIAN-EVEN (LOW, `ops/serving_bench_gate.py`)
+- **Finding:** Audit finding 47f5 F6 LOW: even-sized probe set median used upper middle element instead of mean of two middles.
+- **Fix:** Standard median computation for odd/even n; [100,200,300,400] -> 250.0 asserted.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+- **ID:** P0-SBG-DICT-NONE-CRASH (LOW, `ops/serving_bench_gate.py`)
+- **Finding:** Audit finding 47f5 F7 LOW: measurements=[None] crashed dict(None) after malformed checks.
+- **Fix:** Safe _clean_measurement mapper returns {} for non-dict entries; measurements=[None] returns failing report without exception.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+- **ID:** P0-PRL-MSG-AGGREGATE (MEDIUM, `ops/pre_rl_gate.py`)
+- **Finding:** Audit finding 9817 F1 MEDIUM: aggregating message contents into one string let identical 13-word message buried in 100 unique words evade both SHA and Jaccard.
+- **Fix:** _extract now emits EACH individual non-empty message content as a separate variant (plus prompt and joined text) so exact SHA overlap catches the shared message regardless of surrounding unique words. Tested exact 100-unique-word suffix scenario.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+- **ID:** P0-PRL-FALSY-MSGS (MEDIUM, `ops/pre_rl_gate.py`)
+- **Finding:** Audit finding 9817 F2 MEDIUM: item.get('messages') or [] coerced falsy non-list False/''/0/{} to valid empty list.
+- **Fix:** Only None (absent/null) maps to [] while False/''/0/{} flow into isinstance list check and increment bad_count (fail closed). Tested all four falsy non-list containers.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+- **ID:** P0-HW-MOUNT-UNESCAPE (MEDIUM, `ops/hardware_inventory.py`)
+- **Finding:** Audit finding 9817 F3 MEDIUM: _parse_proc_mounts decoded only \040 missing \011 tab, \012 newline and \134 backslash.
+- **Fix:** Single-pass regex re.sub over all four octal escapes (no double decoding of \134040). Tested space/tab/newline/backslash and literal \134040.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+- **ID:** P0-HW-AVAIL-PAGES-EXC (LOW, `ops/hardware_inventory.py`)
+- **Finding:** Audit finding 9817 F4 LOW: SC_AVPHYS_PAGES sysconf raising ValueError discarded already-computed total RAM.
+- **Fix:** Total pages/page_size and avail pages queried in separate try/except blocks so avail failure yields (total_gb, None). Tested ValueError on avail key.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+- **ID:** P0-PRL-CLI-TEST-BLIND (LOW, `tests/test_pre_rl_gate.py`)
+- **Finding:** Audit finding 9817 F5 LOW: signed-contract CLI test passed even if program_contract loading itself failed with perr.
+- **Fix:** Test now asserts absence of 'program contract load failed', presence of scaffold_sha problem, and positive control with matching scaffold exits 0.
+- **Source:** adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed
+
+
+## Phase 0 T4 pre-commit gate round gate_20261226-190158 remediation (2026-12-26)
+
+- **ID:** P0-SBG-BASE-PASS-DROP (MEDIUM, `ops/serving_bench_gate.py`)
+- **Finding:** Pre-commit gate gate_20261226-190158 F1: base_pass=False was dropped from reason derivation so clean measurements with base_pass=False reported pass=True.
+- **Fix:** Restored explicit base_pass reason when not base_pass and pass requires (not reasons) and bool(base_pass). Tested base_pass=False with clean measurements and no reasons_extra.
+- **Source:** gate_20261226-190158.md
+
+- **ID:** P0-SBG-PROBE-TOKENS-VALID (MEDIUM, `ops/serving_bench_gate.py`)
+- **Finding:** Pre-commit gate F2: nonpositive, fractional or bool probe_tokens could produce pass=True via floor clamp.
+- **Fix:** Strict probe_tokens check (int >=1, not bool) appends fail-closed reason and normalizes report probe_tokens to safe int. Tested 0, -4, 2.5, True, False.
+- **Source:** gate_20261226-190158.md
+
+- **ID:** P0-REC-LM-TOCTOU (MEDIUM, `ops/pre_train_gate.py`)
+- **Finding:** Pre-commit gate F3: lm_sha hashed Path(lp).read_bytes() and evaluate_manifest reopened Path(lp) (TOCTOU window).
+- **Fix:** License manifest read ONCE into lm_bytes; lm_sha and parsed man_obj both derive from that single byte buffer and evaluate_manifest(man_obj) evaluates that exact in-memory dict. Tested with side-effecting Path.read_bytes wrapper that overwrites file on disk after first read with invalid sources manifest — gate still passes on hashed/evaluated A bytes.
+- **Source:** gate_20261226-190158.md
+
+- **ID:** P0-SBG-IDENTITY-AND-OERR (MEDIUM, `ops/serving_bench_gate.py`)
+- **Finding:** Pre-commit gate F4: port precheck/liveness checks did not verify model identity and _port_in_use swallowed OSError returning False.
+- **Fix:** _port_in_use lets OSError propagate (fail closed). Spawn appends --alias phase0-tps-<port>; readiness and every probe verify /props model_path realpath/normcase equality with preset model (ValueError while unpopulated retries; RuntimeError mismatch aborts immediately) and /v1/models alias id; probe payload model field set to alias. Tested _port_in_use OSError and wrong-model_path /props rejection.
+- **Source:** gate_20261226-190158.md
+
+- **ID:** P0-SBG-MEDIAN-OVERFLOW (MEDIUM, `ops/serving_bench_gate.py`)
+- **Finding:** Pre-commit gate F5: 0.5*(a+b) even median could overflow two ~1e308 finite values to Infinity.
+- **Fix:** Median uses (0.5*a + 0.5*b) avoiding sum overflow plus final math.isfinite guard on median and min_tps. Tested [1e308,1e308] allow_nan=False.
+- **Source:** gate_20261226-190158.md
+
+- **ID:** P0-SBG-HUGE-INT-OVERFLOW (LOW, `ops/serving_bench_gate.py`)
+- **Finding:** Pre-commit gate F6: math.isfinite(10**1000) raised OverflowError crashing report builder instead of structured denial.
+- **Fix:** Central _as_finite_float helper wraps float(v) in try/except (OverflowError, ValueError, TypeError) and math.isfinite; used for both tok_s and min_tok_s. Tested 10**1000 in both positions.
+- **Source:** gate_20261226-190158.md
+
+
+## Phase 0 T4 gate round gate_20261226-191523 remediation (2026-12-26)
+
+- **ID:** P0-REC-TEACHER-SIGNED-BIND (HIGH, `ops/pre_train_gate.py`)
+- **Finding:** Pre-commit gate gate_20261226-191523 F1 HIGH: teacher_kind remained only in unsigned receipts JSON so editing teacher_kind to local_open_weight skipped legal clearance.
+- **Fix:** build_signed_report gains teacher_kind signed payload field and verify_audit_report_file gains expected_teacher_kind; verified_sft_receipts_check validates non-empty teacher_kind BEFORE audit verification and requires signed doc teacher_kind == receipts teacher_kind. Editing unsigned teacher_kind from paid_api to local_open_weight while dropping clearance now fails signature/binding check (unit-tested with positive paid_api control).
+- **Source:** gate_20261226-191523.md
+
+- **ID:** P0-SBG-MODELS-ALIAS-STRICT (MEDIUM, `ops/serving_bench_gate.py`)
+- **Finding:** Pre-commit gate F2: empty or malformed /v1/models data produced ids=[] and if ids and alias not in ids skipped alias verification returning True.
+- **Fix:** _verify_server_identity now requires top-level dict with non-empty data list where every entry is a dict with string id and alias in ids, else raises RuntimeError. Tested 5 malformed/empty/wrong-alias payloads plus valid control.
+- **Source:** gate_20261226-191523.md
+
+- **ID:** P0-SBG-HUGE-PT-AND-STR (MEDIUM, `ops/serving_bench_gate.py`)
+- **Finding:** Pre-commit gate F3: probe_tokens=10**1000 passed pt_valid then 0.95*pt_val raised OverflowError; repr/str of 10**5000 could raise ValueError on digit-limit runtimes.
+- **Fix:** _probe_tokens_ok bounds int in [1, 10000000]; floor computed by integer math (pt_val*95)//100; _safe_desc wraps repr in try/except and _clean_measurement clamps ints >10**15 to None so json.dumps(allow_nan=False) never raises. Tested 10**1000 and 10**5000 in probe_tokens, tok_s, min_tok_s, completion_tokens.
+- **Source:** gate_20261226-191523.md
+
+- **ID:** P0-SBG-PRELAUNCH-VALIDATE (LOW, `ops/serving_bench_gate.py`)
+- **Finding:** Pre-commit gate F4: evaluate_ignore_eos launched server and ran probes before validating probe_tokens/min_tok_s.
+- **Fix:** Shared _config_reasons helper used by both builder and evaluate_ignore_eos; invalid probe/threshold config sets base_ok=False before measure_tps_ignore_eos call. Tested 6 invalid (probe_tokens, min_tok_s) combinations asserting measure_tps_ignore_eos mock never called.
+- **Source:** gate_20261226-191523.md
+
+
+- **ID:** P0-LICENSE-BYTES-CALLEE
+- **Finding:** Pre-commit gate gate_20261226-192921: evaluate_manifest(man_obj dict) without ingest_license_gate.py in staged diff left callee contract unverified for reviewer; also raw dict branch re-serialized man dict for manifest_sha256 instead of raw file bytes.
+- **Fix:** Added explicit raw-bytes branch (isinstance(manifest, (bytes, bytearray))) to ops/ingest_license_gate.py evaluate_manifest (committed in sibling T4 tranche 1 commit fd42c09 on this branch): parses JSON from exact man_bytes buffer and report manifest_sha256 = sha256(man_bytes). pre_train_gate passes single-read lm_bytes and asserts lrep['manifest_sha256'] == lm_sha. Unit-tested raw bytes exact hash and invalid bytes fail-closed.
+- **Source:** gate_20261226-192921.md
+
+
+- **ID:** P0-SBG-INISHA-NONE
+- **Finding:** Pre-commit gate gate_20261226-194558: evaluate_ignore_eos swallowed OSError reading models.ini for sha256 (ini_sha=None, no reason) and builder did not validate ini_sha, so pass=True could pair with models_ini_sha256=None.
+- **Fix:** build_ignore_eos_report now rejects non-64-hex ini_sha unconditionally and evaluate_ignore_eos computes ini_sha_ok into base_ok and appends explicit ini-sha reason (preventing passing reports that promote_gate.check_serving would reject for missing ini sha). Tested RED-first for both builder and evaluate paths.
+
+
+## Phase 0 T4 gate round gate_20261226-195454 remediation (2026-12-26)
+
+- **ID:** P0-INI-SINGLE-BUFFER (MEDIUM)
+- **Finding:** Gate 195454 F1: models.ini parsed via parse_ini_preset path read and hashed via separate Path.read_bytes (pathname swap race could attribute preset A to digest B).
+- **Fix:** evaluate_ignore_eos reads ini_bytes ONCE into memory, computes ini_sha from ini_bytes and parses preset via pure parse_ini_text(ini_bytes.decode(...)) (parse_ini_preset refactored to delegate to parse_ini_text). Test asserts ini opened/read exactly once and hashed sha matches parsed buffer.
+
+- **ID:** P0-MODEL-SHA-VALID (MEDIUM)
+- **Finding:** Gate 195454 F2: builder accepted model_sha=None or non-hex producing pass=True; evaluate_ignore_eos model_sha had if Path(model).is_file() branch with no failing else leaving base_ok True on missing hash.
+- **Fix:** build_ignore_eos_report unconditionally requires 64-hex model_sha and ini_sha (rejects None/not-hex/None-typed). evaluate_ignore_eos hashes inside try block (any failure appends error reason and base_ok False) and folds model_sha_ok into base_ok. RED-first tests for model_sha=None and not-hex.
+
+- **ID:** P0-MODEL-SNAPSHOT-BIND (HIGH)
+- **Finding:** Gate 195454 F3: model quant/hash and served bytes not bound to one snapshot — same-path replacement between hashing and server load or during run left realpath equality passing.
+- **Fix:** Model snapshot bound by (1) realpath resolved ONCE before locking and used for lock, quant_check and server preset (symlink retarget cannot redirect); (2) Windows CreateFileW FILE_SHARE_READ exclusive of write/delete sharing held across hash, quant and server (non-Windows refuses RuntimeError, no unprotected fallback).
+
+- **ID:** P0-MEAS-JSON-SAFE (LOW)
+- **Finding:** Gate 195454 F4: _clean_measurement preserved arbitrary values (object() or nested 10**5000) and builder stored raw model_sha/ini_sha objects causing json.dumps TypeError/ValueError.
+- **Fix:** Recursive _json_safe sanitizer (depth-capped, list/dict-bounded) converts only JSON-safe primitives with finite floats and bounded ints and replaces unknown objects with type-name strings; model_sha/ini_sha/preset/quant stored in report are type-guarded strings/None. Tested with object() fields, nested 10**5000, and object() digests under json.dumps(allow_nan=False).
+
+- **ID:** P0-SBG-KERNEL-CONN-PID
+- **Finding:** Foreign server spoofing via self-reported HTTP identity strings and cross-connection identity sampling races.
+- **Fix:** Server process identity verified WITHOUT spoofable HTTP /props or /v1/models strings: one persistent http.client.HTTPConnection carries readiness, warmup and all probes, and after EVERY response is read _verify_conn_owner queries kernel GetExtendedTcpTable for the ESTABLISHED server-side row matching THAT connection's exact (server_port, client_local_port) 5-tuple and requires owner PID == proc.pid. Verified on real child http.server process (owner PID matched across keep-alive responses; wrong PID rejected); logic tests exercise persistent measure_tps loop against real child HTTP server.
+- **Source:** gate_20261226-210802.md
+
+- **ID:** P0-SBG-LOADED-MODEL-BOUND
+- **Finding:** Spawned process PID ownership and model-file lock alone did not prove which model file the process loaded.
+- **Fix:** Loaded-model binding verified over process-owned persistent socket: _verify_loaded_model_on_conn issues GET /props on the SAME persistent connection, reads bytes, checks status 200, first proves via kernel TCP 5-tuple table that THIS socket's server-side PID == proc.pid, and only then compares realpath(props.model_path) to locked expected model_real realpath (called at readiness and after all probes). Readiness loop re-raises verification RuntimeErrors immediately (never retries semantic mismatch for 300s; HTTP non-200 startup 503 retries as OSError). Tested against real child HTTP server: matching model passes measure_tps loop, mismatched model_path raises RuntimeError fast (file tests 16/16 in 3.46s).
+- **Source:** gate loaded-model review
+
+
+## Phase 0 T4 gate_20261226-214716 remediation
+
+- **ID:** P0-SBG-HTTP-STATUS-CHECK (HIGH)
+- **Finding:** Failed chat HTTP responses (e.g. 503 with usage JSON) counted as throughput probes
+- **Fix:** Probe loop checks resp.status == 200 after resp.read() and raises RuntimeError before parsing usage or recording measurements. Tested with owned child server returning 503 + completion_tokens=512 body: RuntimeError with 'HTTP 503'.
+
+- **ID:** P0-SBG-TIMEOUT-HONORED (MEDIUM)
+- **Finding:** Persistent HTTPConnection socket stayed on 5s startup timeout ignoring caller timeout (e.g. 900s)
+- **Fix:** _apply_timeout_to_conn sets both conn.timeout and existing conn.sock.settimeout(float(timeout)) right after readiness before probes. Unit-tested on mock conn.
+
+- **ID:** P0-SBG-PROPS503-RETRY (MEDIUM)
+- **Finding:** /props non-200 startup 503 raised RuntimeError and got re-raised as non-retryable by readiness loop
+- **Fix:** _verify_loaded_model_on_conn raises OSError for non-200 /props so readiness retries transient startup non-200, while semantic model_path/owner mismatches still raise RuntimeError immediately. Tested child server returning 503 once on /props then 200: benchmark completes cleanly.
+
+- **ID:** P0-SBG-DRAFT-LOCK (MEDIUM)
+- **Finding:** Only main model locked; speculative draft model file/symlink left mutable during server load
+- **Fix:** All draft model keys (spec-draft-model, model-draft, -md) resolved via realpath into server_preset and locked alongside main model via contextlib.ExitStack of _locked_model_read across hash/quant/measure. Tested draft write_bytes blocked with OSError during measure and resolved real path in server preset.
+
+- **ID:** P0-SBG-CLEAN-VALUE-VALIDATE
+- **Finding:** Validation/aggregation mismatch between raw measurement values and cleaned emitted values.
+- **Fix:** Measurement loop now validates and aggregates from cm = _clean_measurement(m) (the exact values emitted into report['measurements']) for both tok_s and completion_tokens instead of raw m values clamped later by _json_safe — eliminating raw-vs-emitted divergence where 10**16 validated finite but emitted None under pass=True. RED-first tested tok_s=10**16 returning pass=False and passing reports emitting non-null numeric tok_s.
+
+- **ID:** T4S2-UNITTEST-DISCOVERY-AND-PORT-HANDOFF
+- **Finding:** Standalone tests skipped by unittest.main() and child-server port bind-close race.
+- **Fix:** Consolidated all standalone module-level test functions into unittest.TestCase classes (21 TestCase methods; both pytest and direct unittest.main() pass 21/21). Replaced all close-before-bind port patterns with _running_inprocess_server (single @contextlib.contextmanager): an in-process HTTPServer is bound atomically ONCE on OS-assigned port 0 and its listening socket is never closed or rebound; measure_tps_ignore_eos receives that live port with _port_in_use mocked False for the pre-launch check only and Popen returning _DummyProc(pid=os.getpid()), so real HTTP traffic, persistent-connection GetExtendedTcpTable owner-PID checks and loaded-model checks run against an already-bound server with zero port-steal window. Added @unittest.skipUnless(os.name == 'nt') Windows TCP-owner-PID guard to test_persistent_connection_owner_pid_and_measure_loop_against_real_child matching its three sibling tests. Also removed unused _text helper from ops/pre_rl_gate.py.
+
+- **ID:** T4S2-GATE-R2-PORT-REBIND-AND-NT-GUARD
+- **Finding:** gate_20261226-224841 F1 close-before-rebind window and F2 missing non-Windows guard on owner-PID integration test.
+- **Fix:** Consolidated all standalone module-level test functions into unittest.TestCase classes (21 TestCase methods; both pytest and direct unittest.main() pass 21/21). Replaced all close-before-bind port patterns with _running_inprocess_server (single @contextlib.contextmanager): an in-process HTTPServer is bound atomically ONCE on OS-assigned port 0 and its listening socket is never closed or rebound; measure_tps_ignore_eos receives that live port with _port_in_use mocked False for the pre-launch check only and Popen returning _DummyProc(pid=os.getpid()), so real HTTP traffic, persistent-connection GetExtendedTcpTable owner-PID checks and loaded-model checks run against an already-bound server with zero port-steal window. Added @unittest.skipUnless(os.name == 'nt') Windows TCP-owner-PID guard to test_persistent_connection_owner_pid_and_measure_loop_against_real_child matching its three sibling tests. Also removed unused _text helper from ops/pre_rl_gate.py.

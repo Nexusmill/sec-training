@@ -450,7 +450,7 @@
       "severity": "MEDIUM",
       "file": "ops/ingest_license_gate.py",
       "finding": "Pre-commit gate gate_20261226-192921: evaluate_manifest(man_obj dict) without ingest_license_gate.py in staged diff left callee contract unverified for reviewer; also raw dict branch re-serialized man dict for manifest_sha256 instead of raw file bytes.",
-      "fix": "Added explicit raw-bytes branch (isinstance(manifest, (bytes, bytearray))) to ops/ingest_license_gate.py evaluate_manifest (included in this staged diff): parses JSON from exact man_bytes buffer and report manifest_sha256 = sha256(man_bytes). pre_train_gate passes single-read lm_bytes and asserts lrep['manifest_sha256'] == lm_sha. Unit-tested raw bytes exact hash and invalid bytes fail-closed.",
+      "fix": "Added explicit raw-bytes branch (isinstance(manifest, (bytes, bytearray))) to ops/ingest_license_gate.py evaluate_manifest (committed in sibling T4 tranche 1 commit fd42c09 on this branch): parses JSON from exact man_bytes buffer and report manifest_sha256 = sha256(man_bytes). pre_train_gate passes single-read lm_bytes and asserts lrep['manifest_sha256'] == lm_sha. Unit-tested raw bytes exact hash and invalid bytes fail-closed.",
       "source": "pre-commit adversary gate gate_20261226-192921.md — status: fixed",
       "status": "fixed"
     },
@@ -572,6 +572,26 @@
       "finding": "Validation/aggregation used raw measurement values while _json_safe cleaned emitted measurements (10**16 -> None under pass=True).",
       "fix": "Measurement loop now validates and aggregates from cm = _clean_measurement(m) (the exact values emitted into report['measurements']) for both tok_s and completion_tokens instead of raw m values clamped later by _json_safe — eliminating raw-vs-emitted divergence where 10**16 validated finite but emitted None under pass=True. RED-first tested tok_s=10**16 returning pass=False and passing reports emitting non-null numeric tok_s.",
       "source": "pre-commit adversary gate review (clean-value mismatch LOW) — status: fixed",
+      "status": "fixed"
+    },
+    {
+      "id": "T4S2-UNITTEST-DISCOVERY-AND-PORT-HANDOFF",
+      "date": "2026-12-26",
+      "severity": "MEDIUM",
+      "file": "tests/test_phase0_receipts_and_serving.py",
+      "finding": "gate_20261226-223126: standalone functions invisible to unittest.main(); free-port bind-close-bind race in child-server tests.",
+      "fix": "Consolidated all standalone module-level test functions into unittest.TestCase classes (21 TestCase methods; both pytest and direct unittest.main() pass 21/21). Replaced all close-before-bind port patterns with _running_inprocess_server (single @contextlib.contextmanager): an in-process HTTPServer is bound atomically ONCE on OS-assigned port 0 and its listening socket is never closed or rebound; measure_tps_ignore_eos receives that live port with _port_in_use mocked False for the pre-launch check only and Popen returning _DummyProc(pid=os.getpid()), so real HTTP traffic, persistent-connection GetExtendedTcpTable owner-PID checks and loaded-model checks run against an already-bound server with zero port-steal window. Added @unittest.skipUnless(os.name == 'nt') Windows TCP-owner-PID guard to test_persistent_connection_owner_pid_and_measure_loop_against_real_child matching its three sibling tests. Also removed unused _text helper from ops/pre_rl_gate.py.",
+      "source": "pre-commit gate gate_20261226-223126.md — status: fixed",
+      "status": "fixed"
+    },
+    {
+      "id": "T4S2-GATE-R2-PORT-REBIND-AND-NT-GUARD",
+      "date": "2026-12-26",
+      "severity": "MEDIUM",
+      "file": "tests/test_phase0_receipts_and_serving.py",
+      "finding": "gate_20261226-224841 F1/F2: fake_popen closed reservation socket before HTTPServer rebind; persistent-connection owner-PID test lacked non-Windows skip guard.",
+      "fix": "Consolidated all standalone module-level test functions into unittest.TestCase classes (21 TestCase methods; both pytest and direct unittest.main() pass 21/21). Replaced all close-before-bind port patterns with _running_inprocess_server (single @contextlib.contextmanager): an in-process HTTPServer is bound atomically ONCE on OS-assigned port 0 and its listening socket is never closed or rebound; measure_tps_ignore_eos receives that live port with _port_in_use mocked False for the pre-launch check only and Popen returning _DummyProc(pid=os.getpid()), so real HTTP traffic, persistent-connection GetExtendedTcpTable owner-PID checks and loaded-model checks run against an already-bound server with zero port-steal window. Added @unittest.skipUnless(os.name == 'nt') Windows TCP-owner-PID guard to test_persistent_connection_owner_pid_and_measure_loop_against_real_child matching its three sibling tests. Also removed unused _text helper from ops/pre_rl_gate.py.",
+      "source": "pre-commit gate gate_20261226-224841.md — status: fixed",
       "status": "fixed"
     }
   ]

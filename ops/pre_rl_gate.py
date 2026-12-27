@@ -65,9 +65,6 @@ def _extract(item):
     return uniq, bad_count
 
 
-def _text(item):
-    vs, _ = _extract(item)
-    return " ".join(vs)
 
 
 def _norm(s):
