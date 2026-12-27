@@ -1,0 +1,66 @@
+{
+ "type": "CLEAR",
+ "commit": "225aeb95b9d44b08cb53bdb8146769dc02c40239",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-183736",
+ "files": {
+  "ops/pre_train_gate.py": {
+   "sha": "4e64b6642ab808cdcb36164d1afd1b4050756c2e172d122c162dd65115da228a",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-183731",
+   "artifact": ".adversary\\reviews\\gate_20261226-183731.md"
+  },
+  "ops/serving_bench_gate.py": {
+   "sha": "263957301ec7d8da710c62b1e9d5b10aac44847d8a6990adf5ecdc9d58120cb4",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-183731",
+   "artifact": ".adversary\\reviews\\gate_20261226-183731.md"
+  },
+  "spec/phase0_dataset_policy.json": {
+   "sha": "5a2801f0da2a7816888eb602a80310244bd2a49b5665f2ef5f514b86acbd6c1a",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-183731",
+   "artifact": ".adversary\\reviews\\gate_20261226-183731.md"
+  },
+  "tests/test_phase0_pretrain_policy.py": {
+   "sha": "28391eb289cfa0f61eef67590710f044e69ecfe2f0112c1837d69acd2ed1ab68",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-183731",
+   "artifact": ".adversary\\reviews\\gate_20261226-183731.md"
+  },
+  "tests/test_phase0_receipts_and_serving.py": {
+   "sha": "2bbfbd86796ef8d08ec055e9233143a16f08c9a4efc885a1a187689cbc3d3974",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-183731",
+   "artifact": ".adversary\\reviews\\gate_20261226-183731.md"
+  },
+  "tests/test_registry_gate.py": {
+   "sha": "ecab7e88cedc85e5a367e8f73f093a88066fd610e41d46bdb0da56ba17894e9c",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-183731",
+   "artifact": ".adversary\\reviews\\gate_20261226-183731.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-183731.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 865, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['ops/pre_train_gate.py', 'ops/serving_bench_gate.py', 'spec/phase0_dataset_policy.json', 'tests/test_phase0_pretrain_policy.py', 'tests/test_phase0_receipts_and_serving.py', 'tests/test_registry_gate.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed `ops/pre_train_gate.py`, including `_active_bypass`, `verified_sft_receipts_check`, the new `(b2)` policy block in `evaluate`, and the new CLI option in `main`. I traced the ordering of HEAD-pinned contract and policy verification, frozen-hash equality, phase selection, failure propagation, `min_train_rows` type and floor checks, dataset row counting, re-execution audit and license-manifest delegation, non-local teacher clearance requirements, Ed25519 verification, and exception-to-denial behavior. I also checked compatibility with existing `GateTestCase` callers that do not pass `phase1_receipts`, noting that the attribute is read with `getattr` and receipt checks run only when the contract phase matches the configured verified-SFT phase.\r\n\r\nI reviewed `ops/serving_bench_gate.py`, tracing `build_ignore_eos_report`, `measure_tps_ignore_eos`, `evaluate_ignore_eos`, and the `--throughput-ignore-eos` CLI branch. I checked min-of-N throughput selection, empty/malformed measurement rejection, completion-token sanity flooring, `base_pass` propagation, hash failure handling, warmup exclusion, server cleanup in `finally`, output serialization, and exit-status mapping. I did not find a concrete reachable pass on failed base checks or on zero measured throughput; the separate CLI branch returns failure whenever the report fails.\r\n\r\nI reviewed `spec/phase0_dataset_policy.json` and verified its field names and types against the consumer in `evaluate`: the freeze flag is boolean, the frozen hash is a lowercase 64-character hex string, the verified-trace floor is an integer, and the phase name is nonempty. I reviewed `tests/test_phase0_pretrain_policy.py` for temporary-repository setup, policy commit versus uncommitted-tamper behavior, shared global `TRUST_ROOT` usage, argument construction, and teardown pairing. I reviewed `tests/test_phase0_receipts_and_serving.py` for key-path restoration, temporary-directory cleanup, positive and negative receipt cases, legal-clearance signing consistency, producer/consumer serving-report interoperability, and failed-throughput propagation. I reviewed `tests/test_registry_gate.py` specifically for the newly added policy fixture, its alignment with the gate\u2019s HEAD trust-root verification and default non-verified-SFT phase behavior, and preservation of the existing contract setup and approval fixture. No substantiated defect survived verification against the supplied bytes.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-183731.md": {
+   "embedded": "16cd8b0200283a1b3b11e126471de3be8bd3e1fd89fa1e0371c47d1e76af69ab",
+   "disk": "16cd8b0200283a1b3b11e126471de3be8bd3e1fd89fa1e0371c47d1e76af69ab"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "0c319237bda37d99388d1570def16f866f02b67192d15217c26bcc3e0249f475",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "s0Rnc0NWZ1ONXaxrFC2HgC4qcHDeiid9G2qzYJ48b9q/OFsH1qE4oyQAk8kxXM+u3Witj8uhvwYw1pg3yjYkAQ==",
+ "mac": "0072af503caf3bee7bc6e863007f012ca81f439bcdb7ca2e926f745f9046553a"
+}
