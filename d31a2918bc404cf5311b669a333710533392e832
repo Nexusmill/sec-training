@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "d31a2918bc404cf5311b669a333710533392e832",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-180837",
+ "files": {
+  "ops/ingest_license_gate.py": {
+   "sha": "40a142480e5807d746e02b651660bc41b021a8f8666a0ee9ff7e2368bbf83683",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180833",
+   "artifact": ".adversary\\reviews\\gate_20261226-180833.md"
+  },
+  "ops/reexec_audit.py": {
+   "sha": "d5105c7b891e46089eb8eb10277c5653470ad9bb9e67f5653aaf12e5d4aa5951",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180833",
+   "artifact": ".adversary\\reviews\\gate_20261226-180833.md"
+  },
+  "spec/license_policy.json": {
+   "sha": "373a0ad779a8b7400078d3f7d6f56847953fa37bca2b620bc7d8b4e06a4248a1",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180833",
+   "artifact": ".adversary\\reviews\\gate_20261226-180833.md"
+  },
+  "tests/test_license_and_audit.py": {
+   "sha": "67ae2d1dc588fe92994d9911e1b7ca786e64d3f8f3f4db298c8e9f7fba910f73",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180833",
+   "artifact": ".adversary\\reviews\\gate_20261226-180833.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-180833.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 908, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['ops/ingest_license_gate.py', 'ops/reexec_audit.py', 'spec/license_policy.json', 'tests/test_license_and_audit.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed all four staged files in full against the provided diff and the two enclosing-symbol windows: `ops/ingest_license_gate.py`, `ops/reexec_audit.py`, `spec/license_policy.json`, and `tests/test_license_and_audit.py`. For `ops/ingest_license_gate.py`, I traced `evaluate_manifest` and `main` across policy loading failures, unknown scopes, path versus in-memory manifest inputs, non-dict or empty `sources`, non-dict `src` entries, missing `id`/`repo_url`/`commit_sha` fields, `wrapper_spdx` and per-component `spdx` validation, empty or non-list `components`, non-dict components, and atomic receipt writing via `mkstemp`/`os.replace`. I checked `_spdx_tokens` and `_check_spdx` for allowlist bypass via `AND`/`OR`/`WITH`, parentheses, slashes, lowercase substrings, and `UNKNOWN`/`NOASSERTION`/`NONE`, confirming disallowed compound parts are each checked and therefore fail closed. For `ops/reexec_audit.py`, I traced `_check_kn`, `wilson_lower_95`, `wilson_cc_lower_95`, `build_signed_report`, `verify_audit_doc`, and `verify_audit_report_file`, including bool/float rejection, `passes < 0` and `passes > n`, `n <= 0` division safety, empty outcomes handling, signature payload reconstruction excluding only `signature`, contract count and pass-rate checks, and fail-closed exception handling; verification correctly derives bounds from `passes`/`n` rather than trusting document fields, and `pass_rate` plus bound fields are covered by the signed canonical payload. For `spec/license_policy.json`, I verified that its `train_allowed_spdx`, `eval_only_extra_spdx` (`CC-BY-4.0`), and `forbidden_spdx_substrings` (`NC`, `AGPL`, `GPL-`, `BUSL`, `SSPL`) align with the gate's scope union logic and test expectations, with no syntax or key-name drift. For `tests/test_license_and_audit.py`, I checked fixtures, policy scoping cases, receipt path invocation, Wilson numerical expectations, keypair setup and `PUBLIC_KEY_PATH` restoration in `finally`, and forged-signature handling for consistency with implementation behavior. I noted only minor non-blocking hygiene points (for example, the docstring claim \"Never raises on malformed input\" could be exceeded by non-JSON-serializable values in an in-memory dict during `json.dumps`, and temporary files in `main` are not unlinked on write failure), neither of which meets the medium-or-higher blocking threshold or produces an incorrect accept decision on realistic inputs.\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-180833.md": {
+   "embedded": "5bba977933b5bc3a7b00ab648d5ecaaa5bc1e53fc23acf1ee5eb27f20749d47a",
+   "disk": "5bba977933b5bc3a7b00ab648d5ecaaa5bc1e53fc23acf1ee5eb27f20749d47a"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "ab8337f9a3b3f95daa67f750843d0db4db656b344c86b906d5487f183c49bf07",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "6a4+4eHUWQlPqKFGCceya6qD7RJN/CaKq9qxVLQpKQysK83Ur1FXr6KwidpwRpsA0JCjfka2djM0mDcawImlDA==",
+ "mac": "be1c3afa3bef6bba90836ff79d3db81b0df523058c9c319f512d4ce01e5fc778"
+}
