@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "3a55a162382fb9f827b8b755ad919f28e39c6234",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-232237",
+ "files": {
+  "scripts/build_kg_tasks.py": {
+   "sha": "9b5e7dcc81eae73e6af74df762ff1e4f3a83f964d907d2197d402e9b0c02ad41",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-232224",
+   "artifact": ".adversary/reviews/gate_20261226-232224.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261226-232224.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 853, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['scripts/build_kg_tasks.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed staged file `scripts/build_kg_tasks.py` in full from the provided diff (lines 1\u2013251). I traced the CLI entry point `main(argv)` through `argparse` validation, configuration loading, decontamination-hash loading via `_load_hashes`, task generation in `build_tasks`, and persistence in `write_outputs`, checking return codes, negative-count handling, output/manifest consistency, and path handling. In `build_tasks`, I checked hop-bound validation (`min_hops < 1 or max_hops < min_hops`), count validation, seeded RNG usage, attempt budgeting (`max_attempts_multiplier * max(int(count), 1)`), duplicate-path and duplicate-prompt suppression (`seen` and `emitted_prompts`), exact hash decontamination, optional cosine-similarity leakage filtering, and the shapes of `kg_path`, `cwe_capec_chain`, and `rubric`. In `_walk`, I checked candidate seed selection against `out_adj`, weighted choice with `weights`, preferred-relation selection and fallback random relation choice, neighbor deduplication/sorting, and early termination when an intermediate node has no outgoing edges; no out-of-bounds indexing or fabricated edge construction is reachable from those loops. I also traced `_canonical_skeleton`, `_sha256_text`, `_sha256_file`, `_load_hashes` (JSON list versus line-oriented fallback), and `write_outputs` (byte serialization, SHA-256 manifest fields, parent directory creation, and config hash path resolution) for internal consistency and determinism. Finally, I walked `_selftest` step by step: byte-identical same-seed runs, manifest hash verification, per-row hop/relation/template assertions, negative `--count` raising nonzero `SystemExit` before overwriting `o1`, hash-based decontamination avoiding the target prompt hash, and the cosine helper sanity check. I considered whether silent fewer-than-requested output after `max_attempts` or unexercised CLI cosine decontamination warranted a blocking finding, but the code explicitly exposes `max_attempts` and `decontam_hashes` behavior without a stated all-or-nothing count contract in the supplied bytes, and exact-hash decontamination is wired through the CLI. No concrete reachable crash, data corruption, security exposure, or falsified stated contract was substantiated from the provided bytes.\r\n\r\nFindings:\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261226-232224.md": {
+   "embedded": "5f5ecb59ecefbff383737c7e62c6484f7e184e5b902227b8ddd1ad1713a32ef7",
+   "disk": "5f5ecb59ecefbff383737c7e62c6484f7e184e5b902227b8ddd1ad1713a32ef7"
+  }
+ },
+ "mac_key_created": "2026-12-26T23:06:23",
+ "chain_prior": "343cbdba1dcb9761e7bfbfdcaf4b157bbd0882e5637f8b13dbb663e2e1d5ce93",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "+xqyeefYDbT8ZvODKb92J8tbYUh1JID3l/PTTKeeY+UnTVi0HLulCjMytSDv4bOVR98cNvd4ikl6716Tcbg8CA==",
+ "mac": "30608325e07ed5a20b3a04283cced0d341a5cb60b3ec7ae863c1527217a45d10"
+}
