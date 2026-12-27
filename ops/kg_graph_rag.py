@@ -127,16 +127,14 @@ def _not_found(node_id):
 def lookup_cwe_graph(id, config_path=None):
     """Return {id, name, found, relations: {rel: [{id, name, ...}]}, node_kind, mitigation_text}.
 
-    Never raises on str input. Deterministic for a fixed config/KG snapshot.
+    Never raises on a str ID value (unknown/malformed IDs under a valid graph return found=False).
+    Operational config/KG load or parse failures PROPAGATE (never disguised as an unknown ID).
     """
     if not isinstance(id, str):
         return _not_found("")
     nid = id.strip()
-    try:
-        config = load_config(config_path)
-        graph = _graph(config)
-    except Exception:
-        return _not_found(nid)
+    config = load_config(config_path)
+    graph = _graph(config)
     kind = _node_kind(nid)
     idx = graph["id_to_idx"].get(nid)
     if idx is None or kind == "unknown":
@@ -161,6 +159,8 @@ def lookup_cwe_graph(id, config_path=None):
     }
 
 
+
+
 def compute_sampling_weights(node_ids=None, config_path=None):
     """Balanced sampling WEIGHTS only, inversely proportional to KG neighborhood frequency.
 
@@ -173,7 +173,8 @@ def compute_sampling_weights(node_ids=None, config_path=None):
     min_freq = max(float(sc["min_hub_frequency"]), 1.0)
     graph = _graph(config)
     nodes, degrees = graph["nodes"], graph["degrees"]
-    ids = [n for n in nodes if node_ids is None or n in set(node_ids)]
+    wanted_ids = set(node_ids) if node_ids is not None else None
+    ids = [n for n in nodes if wanted_ids is None or n in wanted_ids]
     freqs = [max(float(degrees[graph["id_to_idx"][n]]), min_freq) for n in ids]
     mean_freq = sum(freqs) / len(freqs) if freqs else 1.0
     weights = {}

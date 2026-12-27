@@ -23,6 +23,8 @@ CONFIG_PATH = ROOT / "config" / "kg_graphrag.json"
 REQUIRED_LOOKUP_KEYS = ("id", "name", "found", "relations", "node_kind")
 
 
+from pathlib import Path
+
 class TestConfigValues(unittest.TestCase):
     """Discharges the CHAIR-ruled t1 JSON-parse proof by real json.loads + asserts."""
 
@@ -104,6 +106,12 @@ class TestLookupCweGraph(unittest.TestCase):
         p95 = samples[int(0.95 * (len(samples) - 1))]
         self.assertLess(p95, budget_ms)
         self.assertLessEqual(budget_ms, 50.0)
+    def test_t2_missing_or_bad_config_raises_not_reported_as_unknown_id(self):
+        with self.assertRaises(Exception):
+            kgr.lookup_cwe_graph("CWE-79", config_path="/definitely/missing/nonexistent_config_xyz.json")
+        res = kgr.lookup_cwe_graph("CWE-99999999")
+        self.assertIs(res["found"], False)
+
 
 
 class TestMitigationPack(unittest.TestCase):
@@ -154,6 +162,12 @@ class TestSamplerWeights(unittest.TestCase):
         rare = min(deg, key=lambda n: deg[n])
         hub = max(deg, key=lambda n: deg[n])
         self.assertGreaterEqual(w[rare], w[hub])
+    def test_t2_one_shot_generator_node_ids_materialized_once(self):
+        w = kgr.compute_sampling_weights(node_ids=iter(["CWE-79", "CWE-89"]))
+        self.assertIn("CWE-79", w)
+        self.assertIn("CWE-89", w)
+        self.assertGreater(len(w), 1)
+
 
 
 class TestCosineHelper(unittest.TestCase):
@@ -226,6 +240,38 @@ class TestTaskGeneratorAndCli(unittest.TestCase):
             self.assertNotEqual(ctx.exception.code, 0)
             self.assertFalse(neg.exists())
             self.assertRaises(ValueError, gen.build_tasks, -1, 1)
+    def test_t2_malformed_hash_file_fails_closed_and_uppercase_api_normalized(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "bad_hashes.json"
+            target = "a" * 64
+            p.write_text('["' + target, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                gen._load_hashes(p)
+            p2 = Path(td) / "bad.txt"
+            p2.write_text("not-a-sha256-hash\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                gen._load_hashes(p2)
+        base = gen.build_tasks(1, 11)
+        h = hashlib.sha256(base[0]["prompt"].encode("utf-8")).hexdigest().upper()
+        rows = gen.build_tasks(5, 11, decontam_hashes=["  " + h + "  "])
+        prompts = {r["prompt"] for r in rows}
+        self.assertNotIn(base[0]["prompt"], prompts)
+
+    def test_t2_attempt_exhaustion_and_bad_multiplier_fail_without_partial_output(self):
+        import tempfile, json as _json
+        cfg = gen.load_config(None)
+        cfg["generator"]["max_attempts_multiplier"] = 0
+        with tempfile.TemporaryDirectory() as td:
+            cp = Path(td) / "cfg.json"
+            cp.write_text(_json.dumps(cfg), encoding="utf-8")
+            out = Path(td) / "out.jsonl"
+            with self.assertRaises((ValueError, RuntimeError)):
+                gen.build_tasks(1, 0, config_path=str(cp))
+            with self.assertRaises((ValueError, RuntimeError)):
+                gen.main(["--count", "1", "--seed", "0", "--out", str(out), "--config", str(cp)])
+            self.assertFalse(out.exists(), "partial/empty output file must not be written on failure")
+
 
 
 if __name__ == "__main__":

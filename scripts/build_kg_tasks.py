@@ -54,13 +54,26 @@ def _sha256_file(path):
 def _load_hashes(path):
     p = pathlib.Path(path)
     text = p.read_text(encoding="utf-8")
-    try:
-        parsed = json.loads(text)
-        if isinstance(parsed, list):
-            return {str(h).strip().lower() for h in parsed}
-    except ValueError:
-        pass
-    return {line.strip().lower() for line in text.splitlines() if line.strip()}
+    stripped = text.strip()
+    is_json_like = str(path).lower().endswith(".json") or stripped.startswith(("[", "{"))
+    if is_json_like:
+        try:
+            parsed = json.loads(text)
+        except ValueError as exc:
+            raise ValueError(f"malformed decontamination JSON file refused: {path}") from exc
+        if not isinstance(parsed, list) or not all(isinstance(x, str) for x in parsed):
+            raise ValueError("decontamination JSON must be a list of sha256 hex strings")
+        vals = [x.strip().lower() for x in parsed]
+    else:
+        vals = [ln.strip().lower() for ln in text.splitlines() if ln.strip()]
+    out = set()
+    for v in vals:
+        if len(v) != 64 or any(c not in "0123456789abcdef" for c in v):
+            raise ValueError(f"invalid 64-hex sha256 value in decontamination file {path}")
+        out.add(v)
+    return out
+
+
 
 
 def _walk(rng, graph, cfg, hop_len, weights):
@@ -91,7 +104,7 @@ def _walk(rng, graph, cfg, hop_len, weights):
 
 
 def build_tasks(count, seed, config_path=None, decontam_hashes=None, dev_prompts=None):
-    """Return a list of `count` task rows (deterministic under seed)."""
+    """Return a list of exactly `count` task rows (deterministic under seed); fail closed on shortfall."""
     cfg = load_config(config_path)
     gcfg = cfg["generator"]
     min_hops, max_hops = int(gcfg["min_hops"]), int(gcfg["max_hops"])
@@ -99,13 +112,16 @@ def build_tasks(count, seed, config_path=None, decontam_hashes=None, dev_prompts
         raise ValueError("invalid hop bounds in config")
     if int(count) < 0:
         raise ValueError("--count must be >= 0")
+    mult = int(gcfg["max_attempts_multiplier"])
+    if mult < 1:
+        raise ValueError("generator.max_attempts_multiplier must be >= 1")
+    max_attempts = mult * max(int(count), 1)
     graph = _graph(cfg)
     rels_set = set(graph["rels"])
     weights = compute_sampling_weights(config_path=config_path)
-    decontam = set(decontam_hashes or [])
+    decontam = {str(h).strip().lower() for h in (decontam_hashes or [])}
     dev_prompts = list(dev_prompts or [])
     leak_thresh = float(gcfg["leakage_cosine_threshold"])
-    max_attempts = int(gcfg["max_attempts_multiplier"]) * max(int(count), 1)
     rng = random.Random(seed)
     prefix = str(gcfg["template_id_prefix"])
     skeleton = _canonical_skeleton(TEMPLATE_TEXT)
@@ -153,7 +169,11 @@ def build_tasks(count, seed, config_path=None, decontam_hashes=None, dev_prompts
             "skeleton_sha256": skeleton,
             "train_only_template": True,
         })
+    if len(rows) != int(count):
+        raise RuntimeError(f"KG task generation exhausted {max_attempts} attempts yielding {len(rows)}/{count} unique decontaminated tasks")
     return rows
+
+
 
 
 def write_outputs(rows, out_path, seed, config_path=None):
