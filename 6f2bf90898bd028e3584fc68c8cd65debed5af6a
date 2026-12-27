@@ -1,0 +1,101 @@
+{
+ "type": "CLEAR",
+ "commit": "6f2bf90898bd028e3584fc68c8cd65debed5af6a",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-180527",
+ "files": {
+  "docs/remediation_manifest.json": {
+   "sha": "993520d510977bdc2064622df512c5c124dd3326dd2eae4802367dab605d308e",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180519",
+   "artifact": ".adversary\\reviews\\gate_20261226-180519.md"
+  },
+  "ops/override_ledger.py": {
+   "sha": "9bebffc3b6ef9d2680a5a6859e7c0646945ed349ba3f69996efe4f059da46158",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180519",
+   "artifact": ".adversary\\reviews\\gate_20261226-180519.md"
+  },
+  "ops/program_contract.py": {
+   "sha": "b68e2cf22a4a9f4667207523513c6494a30865f943a6d1a324a242e4e18a1575",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180519",
+   "artifact": ".adversary\\reviews\\gate_20261226-180519.md"
+  },
+  "ops/promote_gate.py": {
+   "sha": "3da3f46657357476b6b1120303b155a99dff5651d9898dd277204ee2392cb560",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180519",
+   "artifact": ".adversary\\reviews\\gate_20261226-180519.md"
+  },
+  "spec/override_ledger.json": {
+   "sha": "29ef94ebab2a148103d22b2dfb6d5ade9e12f187b808408b94a9a4d012176d9e",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180519",
+   "artifact": ".adversary\\reviews\\gate_20261226-180519.md"
+  },
+  "spec/override_ledger_anchor.json": {
+   "sha": "bbe0046363792f4f6b38949b5714ca07293bd9faa95cc5e411d30fac627b711b",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180519",
+   "artifact": ".adversary\\reviews\\gate_20261226-180519.md"
+  },
+  "tests/test_ledger_anchor_and_lock.py": {
+   "sha": "5c72f1aa776ac0423679f6d384846f67c00fd5924a598cfef7a18061919b075b",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180519",
+   "artifact": ".adversary\\reviews\\gate_20261226-180519.md"
+  },
+  "tests/test_promote_gate.py": {
+   "sha": "a9fd7b09683102d327b57230c74ef50aa48395c030640529d49cbc9fba1c7fe7",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180519",
+   "artifact": ".adversary\\reviews\\gate_20261226-180519.md"
+  },
+  "tests/test_signed_contract_ledger.py": {
+   "sha": "0c3683c8745480983b569c64ef15c3a77beab76110737652f987d285f6c5af0f",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180519",
+   "artifact": ".adversary\\reviews\\gate_20261226-180519.md"
+  },
+  "tests/test_t1_review_fixes.py": {
+   "sha": "75bfcb3380be537862223287f72c4a7d3784872646ffbd5d74c3387ba86d6c2e",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-180519",
+   "artifact": ".adversary\\reviews\\gate_20261226-180519.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-180519.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 18848, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['.colibri_reviews/ops__override_ledger.py__process__9bebffc3.md', 'docs/REMEDIATION_MANIFEST.md', 'docs/remediation_manifest.json', 'ops/override_ledger.py', 'ops/program_contract.py', 'ops/promote_gate.py', 'spec/override_ledger.json', 'spec/override_ledger_anchor.json', 'tests/test_ledger_anchor_and_lock.py', 'tests/test_promote_gate.py', 'tests/test_signed_contract_ledger.py', 'tests/test_t1_review_fixes.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### Preamble\r\n\r\n- **`.colibri_reviews/ops__override_ledger.py__process__9bebffc3.md`:** I checked each F1\u2013F3 disposition against the actual implementation and tests rather than treating the process artifact as clearance. The `.json` ledger and anchor are both present in the diff, `init_ledger` refuses non-empty targets while holding `_LedgerLock`, and `_atomic_write` attempts staged-temp cleanup before re-raising. I also checked the retained-invariant claims covering anchor count/head, amendment hashes, validation before locking, rollback errors, and the absence of changes to `ops/signing.py`; the supplied bytes support those claims.\r\n\r\n- **`docs/REMEDIATION_MANIFEST.md`:** I compared the newly appended remediation rows with the corresponding code and tests visible in this change set, especially the single-snapshot contract reads, dev-pool evidence binding, throughput validation, and signed override-ledger integration. Several rows describe earlier or separate arcs, so I did not infer that unstaged files were missing or unfixed merely because they were absent here. I found no newly introduced contradiction that is provable from the supplied bytes.\r\n\r\n- **`docs/remediation_manifest.json`:** I checked the JSON insertion structure, commas, row fields, IDs, severities, and consistency with the human-readable Markdown rows. The new entries append cleanly after the existing round-7 row and preserve the surrounding array/object structure. I also compared the override-ledger row\u2019s count/head, cap, amendment, locking, and transient-error claims with `ops/override_ledger.py` and `ops/promote_gate.py`; no substantiated documentation defect emerged.\r\n\r\n- **`ops/override_ledger.py`:** I traced `genesis_record`, `verify_chain_bytes`, `init_ledger`, `append_event`, `append_and_anchor`, `write_anchor`, `_atomic_write`, `_LedgerLock`, and `verify_for_gate`. Checks included malformed UTF-8/JSON, empty and missing ledgers, genesis and chain validation, signature failures, timestamp validation, anchor type/count/head/cap validation, lock release on every return, concurrent append serialization, both replace-order failures, rollback failure, and staged-temp cleanup. Missing or invalid evidence fails closed, while the explicitly handled storage I/O paths retain their transient status.\r\n\r\n- **`ops/program_contract.py`:** I traced `make_envelope`, `validate_payload`, `_num`, and `load_program_contract`, including required-key presence, nulls, booleans, NaN/Infinity, positive-integer fields, SHA shape, numeric bounds, payload/signature binding, HEAD-verified versus explicit-path loading, and malformed envelopes. The loader returns errors rather than accepting invalid payloads, and signature verification covers the exact validated payload dictionary. I found no reachable fail-open path or caller/signature mismatch in the supplied code.\r\n\r\n- **`ops/promote_gate.py`:** I traced the new imports and constants, `_amendment_evidence_ok`, and the complete ledger block in `evaluate`, then followed its reasons through the final flattening and transient/domain classification loops. I checked absolute and traversing amendment paths, resolved-path containment, missing files, hash mismatches, malformed ledger/anchor statuses, diagnostic-skip counting from `lentries[1:]`, cap enforcement, and override evidence for every entry. Ledger I/O reasons are inserted into `transient_errors` before domain classification; integrity reasons remain deterministic failures, and `ok` remains false whenever reasons exist.\r\n\r\n- **`spec/override_ledger.json`:** I checked the document shape against `SCHEMA`, the genesis field names, zero `prev_hash`, index zero, and the event/entry hash fields. The document contains exactly one genesis entry, matching the expected initial count used by the anchor. I also checked it against `verify_chain_bytes`\u2019s requirement for a nonempty `entries` list and exact genesis-record comparison; no structural inconsistency is visible in the supplied bytes.\r\n\r\n- **`spec/override_ledger_anchor.json`:** I verified that `count` is the integer `1`, `head` exactly equals the staged genesis ledger\u2019s `entry_hash`, and `diagnostic_only_skip_max` is the non-negative integer `10`. Those values satisfy the explicit bool/int checks and exact count/head comparison in `verify_for_gate`. With only the genesis entry present, the derived diagnostic-skip count is zero and therefore does not exceed the cap.\r\n\r\n- **`tests/test_ledger_anchor_and_lock.py`:** I reviewed the tests as executable specifications and checked their mocks for false confidence. The cases cover concurrent appenders, invalid input before directory mutation, invalid append atomicity, second-replace rollback, explicit rollback failure, signed-but-invalid timestamps, anchor mismatch, I/O status, lock-descriptor cleanup, non-destructive reinitialization, and temp cleanup. The failure-injection call counts correctly distinguish the initial two replaces from rollback writes, and the lock test verifies actual descriptor closure.\r\n\r\n- **`tests/test_promote_gate.py`:** I checked fixture setup/teardown for restoration of all newly introduced module globals and traced the signed-ledger tests through `evaluate`. The fixtures now provide matching test/dev pool hashes and a valid temporary ledger/anchor pair. Negative cases cover unamended, malformed, missing, mismatched, and traversing amendment evidence; truncation; unanchored append; invalid UTF-8; and cap excess. The positive amended-override and within-cap cases exercise the corresponding acceptance branches rather than merely asserting rejection everywhere.\r\n\r\n- **`tests/test_signed_contract_ledger.py`:** I checked the contract tests against `base_payload` and `validate_payload`, including valid loading, post-signing tampering, missing/null required numerics, and non-finite numbers. The ledger tests exercise genesis creation, valid append chains, event tampering, and missing-ledger failure. Although some temporary filenames retain a `.jsonl` suffix, the implementation deliberately treats the suffix as irrelevant and writes the same JSON document format, so this does not contradict the production `.json` migration claim.\r\n\r\n- **`tests/test_t1_review_fixes.py`:** I examined the modified contract-snapshot fake and the new transient-ledger test for interactions with the additional anchor read. The fake now distinguishes non-contract HEAD reads, preventing them from inflating the dataset-contract call count. The transient test mocks `verify_for_gate` directly and verifies that its I/O reasons appear in `transient_errors` but not `domain_failures`. Existing throughput boundary tests remain intact, and I found no new test-only production override or signature mismatch.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261226-172520.md",
+  "outcomes": {
+   "fixed": 5
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-180519.md": {
+   "embedded": "971012833f6bd0e4c8e79bae1c2441b8e9ffa3c4351c0367e91c183157ffe4af",
+   "disk": "971012833f6bd0e4c8e79bae1c2441b8e9ffa3c4351c0367e91c183157ffe4af"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "609e03ee5c723323aed679db0f514879639379d6401179c36c7614a9626dc696",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "Ms2BM8Eo0kCO7G3ikHPHUgJ3MbIQFkdB1UpVdtuqZFmnMMAapxtL8DBDc2y3yAK34u2yeCS9IafooZnwPaBlCw==",
+ "mac": "ab8337f9a3b3f95daa67f750843d0db4db656b344c86b906d5487f183c49bf07"
+}
