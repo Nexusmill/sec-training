@@ -1,0 +1,81 @@
+{
+ "type": "CLEAR",
+ "commit": "cdd40cc18f445915fcccf39b40e695cb5f655d29",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261227-032040",
+ "files": {
+  "docs/remediation_manifest.json": {
+   "sha": "2d5229ecb42284019709bd3c3620187227afdaf28195008b7e8fd82de231c125",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-032034",
+   "artifact": ".adversary\\reviews\\gate_20261227-032034.md"
+  },
+  "ops/program_contract.py": {
+   "sha": "b04bc536d98fabaef4b6e2d2cef2e5ae5a9edac2ab309b8687a7ab6177a00498",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-032034",
+   "artifact": ".adversary\\reviews\\gate_20261227-032034.md"
+  },
+  "ops/signing.py": {
+   "sha": "0145a037791899eb32df86dc40dbdf3a8fcaa468cd7b7cf65f85734b20e45632",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-032034",
+   "artifact": ".adversary\\reviews\\gate_20261227-032034.md"
+  },
+  "ops/yk_java/YkRawSign.java": {
+   "sha": "e1cac433ecbc583dac67a7614ceebcac49fbed90f2bd61931b53371a09dbb5aa",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-032034",
+   "artifact": ".adversary\\reviews\\gate_20261227-032034.md"
+  },
+  "ops/yk_owner_sign.py": {
+   "sha": "f0db304cf2afb3e8881fb8be3f37c8dae9395995dc31ed5a30f4b9abf279b0b2",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-032034",
+   "artifact": ".adversary\\reviews\\gate_20261227-032034.md"
+  },
+  "tests/test_signing.py": {
+   "sha": "5a9e26870a76108987e279f1e84448ea8fc9bf4f27f07027f0a7f14b4321c01e",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-032034",
+   "artifact": ".adversary\\reviews\\gate_20261227-032034.md"
+  },
+  "tests/test_yk_signing_root.py": {
+   "sha": "da9352154b85ec2c75b5fadcfbe27005c2ab0b77d6567384f8a01c501843972f",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-032034",
+   "artifact": ".adversary\\reviews\\gate_20261227-032034.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-032034.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 19573, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['docs/REMEDIATION_MANIFEST.md', 'docs/YUBIKEY_OWNER_TRUST_ROOT_SPEC.md', 'docs/remediation_manifest.json', 'ops/program_contract.py', 'ops/signing.py', 'ops/yk_java/YkRawSign.java', 'ops/yk_owner_sign.py', 'tests/test_signing.py', 'tests/test_yk_signing_root.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n## Preamble\r\n\r\n- `docs/REMEDIATION_MANIFEST.md`: I compared every added YK-* row with the corresponding implementation and with the JSON manifest, including the consolidated PIN-wiping, HEAD/OOB root binding, unconditional verification, bounded-read, child-reaping, and cleanup claims. I checked that interim rows remain present rather than being deleted and that the consolidated row does not introduce an instruction aimed at this review. The prose is sometimes more summarized than the JSON, but I found no substantive contradiction with the supplied code.\r\n\r\n- `docs/YUBIKEY_OWNER_TRUST_ROOT_SPEC.md`: I traced the documented interfaces against `sign_messages_batch`, `make_envelope`, `load_public_key`, `verify`, `_verify_with_head_key`, and the Java launcher. I specifically checked algorithm selection from pinned key bytes, Ed25519/P-384 signature bounds, the mandatory hardware-budget confirmation, stdin-versus-argument PIN handling, local verification, and `--check-pubkey` exit behavior. Historical inventory and sandbox-pass statements were treated as claims about supplied evidence, not as reasons to invent requirements about unprovided files.\r\n\r\n- `docs/remediation_manifest.json`: I checked the appended object comma/brace structure, unique row IDs, status fields, and semantic parity with the Markdown rows. I also compared the consolidated fix text with the actual Python and Java implementations, particularly the claims about duplicate-key rejection, exact Decimal comparisons, bounded signature reads, and preservation of the uncertain post-`Popen` temporary directory. No malformed JSON or duplicate added ID is present in the staged hunk.\r\n\r\n- `ops/program_contract.py`: I traced both branches of `make_envelope`: callable `signer` and positional/file-based Ed25519 signing. For the new branch I tested mentally omission, mismatch, booleans, large integers, floats, and Decimal conversion failures, and confirmed that the signer is not invoked when confirmation fails. I also checked that the original payload is canonicalized before signing and that existing `validate_payload` finite-number and positive-budget checks remain intact. No new caller/signature mismatch was found.\r\n\r\n- `ops/signing.py`: I followed key loading from working-tree bytes through the git-HEAD comparison and optional OOB fingerprint, then through both verification entry points. I checked raw 32-byte Ed25519 versus DER SPKI dispatch, explicit SECP384R1 enforcement, P-256/RSA refusal, odd-length and non-hex signatures, whitespace rejection, the 128-hex Ed25519 rule, and the 16..1024-hex ECDSA envelope. The curated-refusals caller still supplies canonical payload bytes and fails closed on verification errors.\r\n\r\n- `ops/yk_java/YkRawSign.java`: I checked argument indexing against the Python launcher, the 1..16 input count, exclusive 16-MiB reads, empty/oversized rejection, and signature-file indexing. I traced every PIN exit through the inner `finally`, including conversion and `ks.load` failures, and verified that both arrays actually supplied/derived from stdin are wiped. Key selection is bound to the requested SPKI SHA-256, each signature is self-verified before writing, and nonzero failures cannot be mistaken for success by the Python caller.\r\n\r\n- `ops/yk_owner_sign.py`: I traced snapshot validation, nested/escaped budget discovery, duplicate-key propagation, UTF BOM/UTF-16/32 parsing, Decimal confirmation, HEAD/OOB SPKI resolution, Java argument construction, bounded log/signature reads, and local verification. I also walked success, nonzero exit, timeout, `KeyboardInterrupt`, pre-spawn failure, uncertain `Popen` failure, and unreaped-child cleanup paths. The production cleanup uses the specific owned `td`, not a global temporary-directory sweep; the separate test-only global sweep is reported below.\r\n\r\n- `tests/test_signing.py`: I checked the modified real-repository assertion under both key encodings, including DER SPKI serialization for P-384 and raw serialization for Ed25519. I looked for changed trust-root expectations, accidental removal of the HEAD comparison, and caller assumptions about the concrete key class. The new branch preserves the original comparison against `_git_head_public_key_hex` and does not weaken the existing Ed25519 tests.\r\n\r\n- `tests/test_yk_signing_root.py`: I reviewed the fake-process argument indexing, signature generation, wrong-root and oversized-signature cases, budget-confirmation tests, lifecycle mocks, and Windows/POSIX termination branches. I checked that real taskkill calls are mocked and that temporary-directory spies are installed after factory capture. One concrete test-isolation hazard survives: `tearDown` recursively deletes every newly appearing global `yk-sign-*` directory rather than only directories owned by that test, which can interfere with a concurrent signer or parallel test process.\r\n\r\n## Findings\r\n\r\n- **FINDING 1 [SEVERITY: LOW] \u2014 Global test temporary-directory sweep can delete another process\u2019s live signing files**\r\n  - **File / Line / Symbol:** `tests/test_yk_signing_root.py:69-73` (`TestYkEcdsaRootVerify.tearDown`)\r\n  - **Quoted Code:** `for d in set(Path(_tf.gettempdir()).glob(\"yk-sign-*\")) - pre:`  \r\n    `_sh.rmtree(d, ignore_errors=True)`\r\n  - **Producing Caller:** pytest or `unittest` invokes `TestYkEcdsaRootVerify.tearDown` after every test method in the new test class.\r\n  - **Trigger Input / Sequence:** The test records existing `yk-sign-*` paths in `setUp`. Before its `tearDown`, a parallel test process or a real invocation of `sign_messages_batch` creates another live `yk-sign-*` directory containing message, configuration, log, or signature files.\r\n  - **Broken Behavior / Impact:** The tearDown treats that other process\u2019s directory as test residue and recursively deletes it. A concurrent signing operation can consequently fail while reading inputs or signatures, or lose its preserved diagnostic directory. This is LOW because exploitation requires concurrent activity outside the individual test; sequential test runs only remove residue intended to be cleaned.\r\n  - **CLASS SWEEP:**\r\n    - **Class & Testable Predicate:** Unscoped temporary-resource deletion \u2014 recursively deletes paths selected from a shared global namespace by name prefix and snapshot difference, without proving that the current test created or owns each path.\r\n    - **Matching Sites in Reviewed Bytes:**\r\n      - None beyond the primary site above. Swept: all `tearDown`/cleanup blocks in `tests/test_yk_signing_root.py` and `tests/test_signing.py`; `_mk_rm_spy`; every `shutil.rmtree` call and pre-spawn/post-spawn branch in `ops/yk_owner_sign.py`; and temporary-file handling in `ops/yk_java/YkRawSign.java`. Production `sign_messages_batch` calls `shutil.rmtree(td)` only on its specific `mkdtemp` result and therefore does not match the global-namespace predicate.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261227-030115.md",
+  "outcomes": {
+   "cleared-unedited": 1,
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-032034.md": {
+   "embedded": "b043741a4ec95f602869e4eca6b7e42a7245b277c97d341b0caae0eff337eda8",
+   "disk": "b043741a4ec95f602869e4eca6b7e42a7245b277c97d341b0caae0eff337eda8"
+  }
+ },
+ "mac_key_created": "2026-12-27T03:20:40",
+ "chain_prior": "5952565090ef42a063fc2a7aed80ff375070f5df58bc57cb35b641610a8e7a04",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "JO5F245Zvtp8sgKC3dB0Giw7WTd97c2QBSGNgZ/KDl6BywsQPf+quOblTRcby1Bv5SX9o/4+OZsmwEh+Ao9vDg==",
+ "mac": "732f1bcba5a862e5471e3e2d1af3524be3b152297cc36ec1e29aed636868387a"
+}
