@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "38dcca3dc2df4cf810036d8e1412145d592e21d1",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-230721",
+ "files": {
+  "docs/remediation_manifest.json": {
+   "sha": "79d1e939c03096543f36882a67e7448d0de3bc4e1f27140821ec383eff699116",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-230717",
+   "artifact": ".adversary\\reviews\\gate_20261226-230717.md"
+  },
+  "tests/test_pre_train_intake.py": {
+   "sha": "ae3dd4818fa53a4e9ec3987d218007f95fa264b863c15d1f2c8e6706d05cc9ee",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-230717",
+   "artifact": ".adversary\\reviews\\gate_20261226-230717.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-230717.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 613, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['docs/REMEDIATION_MANIFEST.md', 'docs/remediation_manifest.json', 'tests/test_pre_train_intake.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed all three staged files: `docs/REMEDIATION_MANIFEST.md`, `docs/remediation_manifest.json`, and `tests/test_pre_train_intake.py`. In the Markdown manifest, I checked that the appended `CI-OOB-FINGERPRINT-ENV-INTAKE-TEST` row follows the existing row-preserving structure and accurately describes the environment patch, its cleanup registration, and the new negative regression test. In the JSON manifest, I checked the closing delimiter transition from the preceding row, object and array structure, field consistency with the Markdown entry, and the added identifier\u2019s correspondence to the documented test change. In `tests/test_pre_train_intake.py`, I traced `ApprovalIntakeWindowTest.setUp`, `_write_rec`, the existing CLI rejection test, `tearDown`, and the added `test_mismatched_out_of_band_fingerprint_denied_even_for_valid_signature`. I specifically checked that `os` is imported, that `pub_hex` is the exact stripped content previously written to the repository\u2019s pinned public-key file, and that `hashlib.sha256(bytes.fromhex(pub_hex)).hexdigest()` hashes the decoded raw public-key bytes rather than hashing their hexadecimal text representation. I also checked environment isolation and restoration: `mock.patch.dict(..., clear=False)` preserves unrelated CI variables, changes only `signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV`, and is registered with `addCleanup`, so restoration occurs even when a test fails or raises. The nested patch in the new negative test overrides the setUp value temporarily and restores it on exit. Its replacement fingerprint consists of 64 repetitions of `0` or `1`, is a syntactically valid lowercase hexadecimal SHA-256 string, and is distinct from the test key\u2019s computed fingerprint barring only a computationally negligible collision. The negative test constructs a fresh future-dated signed record through `_write_rec` and calls the approval verification API directly with the matching artifact, provenance, and contract hash, isolating the out-of-band fingerprint check rather than failing earlier on signature or record integrity. I found no broken callers, cleanup leaks, cross-test environment contamination, manifest syntax damage, or unsupported behavioral claims in the reviewed bytes.\r\n\r\nFindings:\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-230717.md": {
+   "embedded": "43b6ceb76de7f560ee05cad995f465a8d5623e36702213736e2b383469af4c20",
+   "disk": "43b6ceb76de7f560ee05cad995f465a8d5623e36702213736e2b383469af4c20"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "ece6b7e42c36ad19430572450822dd4434c902373af013a7f13c10416d896189",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "DiiMR+pq/WUe/e7OeJnKh2IvuAuNN2WwsvY/0MfnyguwNOM1aiEwCaJNDUoORQoOf8RKwbfaEAkGDTVF+RwdDQ==",
+ "mac": "5952565090ef42a063fc2a7aed80ff375070f5df58bc57cb35b641610a8e7a04"
+}
