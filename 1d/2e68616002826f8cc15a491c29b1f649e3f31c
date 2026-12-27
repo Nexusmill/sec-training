@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "1d2e68616002826f8cc15a491c29b1f649e3f31c",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-232712",
+ "files": {
+  "config/dev160.json": {
+   "sha": "511e4c4ea7d94aeebc47c4755a9fd6765028a788824036197ab3d8fa90d82b7b",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-232700",
+   "artifact": ".adversary/reviews/gate_20261226-232700.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261226-232700.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 769, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['config/dev160.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed staged file `config/dev160.json`, including the entire 87-line added JSON object, its internal cross-references, numeric thresholds, path settings, partition arithmetic, candidate values, evaluation-track overrides, and the explanatory `_notes` field. I traced the stratum allocations by summing all eight `strata` values (`20 * 8 = 160`), which matches both the filename\u2019s `dev160` designation and `partition_counts.dev_160`. I also checked `partition_counts`: `160 + 464 = 624`, consistent with the note\u2019s stated 624-item pool and the requirement to partition it into disjoint `dev_160` and `test_464` subsets. The two battery/pool paths naming the same `items.json` are therefore consistent with a single source pool being partitioned, rather than evidence by themselves that the resulting subsets overlap; the disjointness guarantee belongs to the consuming partitioner, whose code is not provided here, so I do not infer overlap from these bytes alone. I checked `shingle_jaccard_threshold`, `tfidf_max_cosine`, `mcnemar_alpha`, `ci_alpha`, `bootstrap_ci_lower_gt`, `runaway_rel_reduction`, and `dev_runaway_max_rate` for plausible ranges and cross-field consistency; none contains an intrinsically invalid value. `max_tokens_screening_cap` (8192), `reasoning_budget` (2048), `avg_at_k` (4), and `avg_temp` (0.7) are positive and internally coherent with the evaluation-track settings. In `eval_tracks`, I compared `routine_unbudgeted`, `promotion_unbudgeted`, and `user_budget_2048`: the explicit `max_tokens` values are 8192, 16384, and 8192 respectively, and `gt4k_threshold_tokens` (4096) plus `gte8k_threshold_tokens` (8192) do not exceed `routine_unbudgeted.max_tokens`. I examined `system_prompt_candidates`: `empty` is a concrete empty string, while `h4_hel_prim` and `h5_c5prompt` are `null`. Unlike an unexplained silent fallback, this is explicitly disclosed in `_notes`, which states that verbatim texts are absent and that selection handles null entries by never selecting them. I cannot verify that consumer behavior from the omitted implementation, but the configuration itself accurately documents the assumption and does not fabricate prompt text. I also checked `comparison_counter_path`, `pool_output_path`, `train_prompt_sources`, `source_battery_path`, `final_test_pool_path`, and `template_firewall` for obvious internal contradictions, duplicated path-list entries, or JSON syntax problems; none was found. Finally, `bootstrap.seed` matches the top-level `seed` (20261227), `bootstrap.n_resamples` is positive, and the three zero-valued gate tolerances are explicit policy values rather than arithmetic mistakes. No concrete input or state grounded in these reviewed bytes establishes broken behavior, and the missing consumer code does not justify speculative findings.\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261226-232700.md": {
+   "embedded": "6fd74ba8f47190e86d513ff358030389c378df007b02720112a32ebf63963a4c",
+   "disk": "6fd74ba8f47190e86d513ff358030389c378df007b02720112a32ebf63963a4c"
+  }
+ },
+ "mac_key_created": "2026-12-26T23:27:12",
+ "chain_prior": "9e5f6e3d6596c9e211576788568971c14e58dba15573615e9b4008d910d8219c",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "LygmEDxULzu9qlXhGKlS8WXXqC4Ha6yHc85BZixuEzjAuQugYsiVo+itDWC2ltgoI6y4M8n0XhB7Bk+Oo7oEDQ==",
+ "mac": "5f10a50023633915ea3423e1832aedfa684f9462085da7da1442ccf76fef1897"
+}
