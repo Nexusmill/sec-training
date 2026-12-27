@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "6a20e027437f1235d67da174a0c56146b528ae77",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261227-000229",
+ "files": {
+  "config/kimi_teacher.json": {
+   "sha": "2448763ef023f846462d4ed6aa7d7ede4a980b98b1c04679a3481aa07762b016",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-000219",
+   "artifact": ".adversary/reviews/gate_20261227-000219.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261227-000219.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 566, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['config/kimi_teacher.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed the sole staged file, `config/kimi_teacher.json`, as a newly introduced 45-line JSON configuration rather than executable code with locally visible callers. I traced every configured field and checked the internal relationships among them: model identity (`model_id` and `expected_model_family`), pricing and budget fields, retry and concurrency limits, token limits and defaults, pilot limits, quality thresholds, prompt-echo and meta-policy detection patterns, tool names, system prompt, and the TOS/SFT permission and owner-signoff fields. For arithmetic consistency, I checked that the prompt, completion, and cache-read rates are nonnegative, that the pilot budget cap (3.0) is below the overall budget cap (25.0), that `pilot_max_tasks` is positive, that `max_tokens` (8192) exceeds both `think_max_tokens` (2500) and `mean_completion_tokens_max` (6000), and that the estimated input/output defaults are positive. I checked the two regular-expression lists for obvious malformed syntax and found only the intended noncapturing groups; no invalid quantifier, unmatched delimiter, or broken alternation is visible. I also considered the apparent TOS tension: `tos_sft_allowed_verified` is false while `owner_ack_tos_risk_signoff` is true, with a date, receipt path, URL, and explicit risk-signoff quote supplied. Because no schema, consumer code, project invariant, or policy requiring verified permission before generation was provided, that pairing cannot be treated as a demonstrated violation here. Similarly, the system prompt\u2019s unusual wording (\u201csingle closed  block\u201d) and reference to \u201cQwen tool calls\u201d in a Kimi configuration are inconsistent-looking content, but the missing tag text and downstream prompt/parser expectations are not supplied. Without a consumer or schema demonstrating how the string is parsed or validated, the bytes alone do not establish a concrete failure mode of the required blocking standard. I therefore found no substantiated defect that survives verification against the provided bytes.\r\n\r\nFindings:\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261227-000219.md": {
+   "embedded": "ea63abd9f47b234abc8e858e625040d711312d3908253ee5d03678484e744828",
+   "disk": "ea63abd9f47b234abc8e858e625040d711312d3908253ee5d03678484e744828"
+  }
+ },
+ "mac_key_created": "2026-12-27T00:02:30",
+ "chain_prior": "9e5f6e3d6596c9e211576788568971c14e58dba15573615e9b4008d910d8219c",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "NNiP7nS9NF3RSEDMObt+ZCElfAj4vXPsXfBTyq+wzBG/PdR4n5V63dYB6NQincW5X1Nd+CunfCVqSzDKBrXVDg==",
+ "mac": "5a4ee80335343b0dfc9da30a27fda2ecd1b8b57a034f94f393b704ebd4f79bcf"
+}
