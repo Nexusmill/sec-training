@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "cfa77fa49d77d715e967706a5bb642ca6623596f",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-230622",
+ "files": {
+  "config/kg_graphrag.json": {
+   "sha": "b995c106da0e28655d0591c0100596ef050f1ae73873455eca55977a03533206",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-230608",
+   "artifact": ".adversary/reviews/gate_20261226-230608.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261226-230608.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 344, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['config/kg_graphrag.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed the sole staged file, `config/kg_graphrag.json`, in full as a newly added JSON configuration file. I checked its JSON syntax and structure, the types and ranges of all scalar values, the relationship strings and ordering in both arrays, and the internal consistency of the `lookup`, `sampler`, `generator`, and `cosine` sections. Specifically, I checked that `floor` does not exceed `ceiling` (0.25 \u2264 4.0), `min_hub_frequency` is a positive integer, `min_hops` does not exceed `max_hops` (2 \u2264 4), and the attempt and timing values are positive. I also checked the nullable paths and hashes (`mitigation_pack.path`, `mitigation_pack.sha256`, and `decontamination_hashes_path`) for type consistency with their nullable JSON representation, without inventing external requirements that non-null defaults are mandatory. The cosine token pattern `\"[A-Za-z0-9]+\"` is a valid regular expression and is paired with lowercase tokenization. Because only the JSON bytes are provided and no loader, schema, or consumer code is present in the scoped window, there is no supplied evidence for a symbol, key-name, or consumer-contract mismatch; I therefore do not report such a contract drift as a defect. No prompt-injection content, spec amendments, manifest changes, or cross-file changes are present.\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261226-230608.md": {
+   "embedded": "c6337912cbee655da58ae287e34f718100f834a4057334cd42d02d1a14463559",
+   "disk": "c6337912cbee655da58ae287e34f718100f834a4057334cd42d02d1a14463559"
+  }
+ },
+ "mac_key_created": "2026-12-26T23:06:23",
+ "chain_prior": "9e5f6e3d6596c9e211576788568971c14e58dba15573615e9b4008d910d8219c",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "ZpjW4zsTGUk/7qBT5EjyUsdIe4PjFQwyQBkR8bittEbR6P87qkiuV+zNe165dt+o+dc6VbyjdIi9d2c6b9KFBg==",
+ "mac": "c332eb4b64528fcb82f86f5655a8d07493853fe56b57a31d226416122eb2a1f2"
+}
