@@ -1,0 +1,80 @@
+{
+ "type": "CLEAR",
+ "commit": "ebef3938ac4f2a90b0281726f651387675bb87b0",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261227-022125",
+ "files": {
+  "docs/remediation_manifest.json": {
+   "sha": "c4be655ced6c1252cfae4507abe13db7c7285b1d1329e4671ef167d204ae8010",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-022105",
+   "artifact": ".adversary\\reviews\\gate_20261227-022105.md"
+  },
+  "ops/program_contract.py": {
+   "sha": "b04bc536d98fabaef4b6e2d2cef2e5ae5a9edac2ab309b8687a7ab6177a00498",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-022105",
+   "artifact": ".adversary\\reviews\\gate_20261227-022105.md"
+  },
+  "ops/signing.py": {
+   "sha": "0145a037791899eb32df86dc40dbdf3a8fcaa468cd7b7cf65f85734b20e45632",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-022105",
+   "artifact": ".adversary\\reviews\\gate_20261227-022105.md"
+  },
+  "ops/yk_java/YkRawSign.java": {
+   "sha": "e1cac433ecbc583dac67a7614ceebcac49fbed90f2bd61931b53371a09dbb5aa",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-022105",
+   "artifact": ".adversary\\reviews\\gate_20261227-022105.md"
+  },
+  "ops/yk_owner_sign.py": {
+   "sha": "6a328ccee87d0babf41e394e26a978ebff05973625cbb99b27b9cbfc3e72ecfa",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-022105",
+   "artifact": ".adversary\\reviews\\gate_20261227-022105.md"
+  },
+  "tests/test_signing.py": {
+   "sha": "5db60a9723a3c5de372b30832804d27975a6fc2647eab01c3ec0e07b9ea343fa",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-022105",
+   "artifact": ".adversary\\reviews\\gate_20261227-022105.md"
+  },
+  "tests/test_yk_signing_root.py": {
+   "sha": "a2f1d62b4f70014bb572e0c4b22f20ed82c58429107d4a386daa0306c4671ab9",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-022105",
+   "artifact": ".adversary\\reviews\\gate_20261227-022105.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-022105.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 30115, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['docs/REMEDIATION_MANIFEST.md', 'docs/YUBIKEY_OWNER_TRUST_ROOT_SPEC.md', 'docs/remediation_manifest.json', 'ops/program_contract.py', 'ops/signing.py', 'ops/yk_java/YkRawSign.java', 'ops/yk_owner_sign.py', 'tests/test_signing.py', 'tests/test_yk_signing_root.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### Preamble\r\n\r\n- **`docs/REMEDIATION_MANIFEST.md`** \u2014 Reviewed all six appended YubiKey remediation rows and cross-checked their IDs, findings, and repeated fix descriptions against the staged Python, Java, specification, and test bytes. I specifically checked the claimed PIN-array wiping, HEAD/OOB binding, unconditional verification, bounded reads, Decimal budget confirmation, duplicate-key rejection, child reap/rmtree policy, and single `__main__` claims. The references to earlier \u201cdirective phrasing\u201d are historical review documentation, not instructions to this review. No rows were removed, and no substantiated documentation defect was found.\r\n\r\n- **`docs/YUBIKEY_OWNER_TRUST_ROOT_SPEC.md`** \u2014 Traced each declared interface to its implementation: `sign_messages_batch`, `make_envelope`, `load_public_key`, `verify`, `_verify_with_head_key`, and the Java launcher contract. I checked the Ed25519/P-384 algorithm-selection rule, signature-length bounds, OOB fingerprint semantics, budget-confirmation wording, PIN stdin/file redirection claims, cleanup policy, and the stated Commit 1/Commit 2 migration ordering. The hardcoded SPKI digest matches the Python constant, and the documented revocation policy does not require a legacy fallback in the implementation. No concrete spec/code conflict was substantiated.\r\n\r\n- **`docs/remediation_manifest.json`** \u2014 Checked the array transition at the former final row, comma placement, new object boundaries, final closing braces, and correspondence between the six JSON IDs and the six Markdown rows. I also compared severity/status fields and source references with the added human-readable entries and looked for duplicate IDs or accidental replacement of earlier records. The change is append-only and structurally consistent with the surrounding manifest; no malformed JSON transition, fragmented record, or contradictory status was found in the supplied bytes.\r\n\r\n- **`ops/program_contract.py`** \u2014 Reviewed `make_envelope` for backward compatibility with positional Ed25519 `private_key_path` callers and for the new callable-signer branch. I traced canonical-body construction, signer validation, omission/mismatch/bool handling for `confirm_budget_ceiling`, exact `Decimal(str())` comparisons, exception-to-`ValueError` paths, and the guarantee that rejected confirmations occur before signer invocation. I also checked the existing numeric and positive-integer validation boundaries for interactions with the new envelope path. Return shape remains unchanged, and no reachable confirmation bypass or caller/signature regression was established.\r\n\r\n- **`ops/signing.py`** \u2014 Traced `_git_head_public_key_hex`, `load_public_key`, `verify`, `_verify_with_head_key`, and the curated-refusals caller. Checks included even-length hexadecimal validation, the 32-byte Ed25519 versus DER branch, explicit SECP384R1 enforcement, default-path working-tree/HEAD equality, OOB hashing of the same decoded bytes, Ed25519\u2019s 128-hex requirement, P-384\u2019s even-length 16..1024-hex whitelist, and fail-closed exception behavior. Algorithm selection remains derived from pinned key bytes rather than record-controlled fields, and both verification paths use the correct ECDSA(SHA-384) arguments. No authentication downgrade or Ed25519 regression was found.\r\n\r\n- **`ops/yk_java/YkRawSign.java`** \u2014 Checked argument counting for exactly 1..16 inputs, PIN buffer bounds and printable-ASCII validation, and both `Arrays.fill` calls in the `finally` covering normal and exceptional `ks.load` exits. I explicitly evaluated `readBounded` at empty, `16 MiB - 1`, exactly `16 MiB`, and larger files; its exclusive upper bound is consistent. I also traced SPKI-SHA key selection, zero-based signature filenames, SHA384withECDSA signing and self-verification, and nonzero failure exits. No PIN-wipe omission, boundary off-by-one, key-selection mismatch, or unchecked signature-acceptance path was found.\r\n\r\n- **`ops/yk_owner_sign.py`** \u2014 Reviewed the complete batch lifecycle from input validation through return and `finally`. I traced immutable message snapshotting before prompts, nested/escaped/BOM/UTF-16 budget discovery, duplicate-key propagation, type validation before deduplication, exact Decimal confirmation, HEAD/OOB SPKI resolution, and use of that same SPKI for Java selection and Python verification. I also checked bounded message/signature/log reads, stdin-PIPE versus file redirection, timeout handling, `BaseException` cleanup, taskkill/kill plus wait/poll behavior, and every `proc`/`pre_spawn_phase` rmtree branch. Finally, I checked `--check-pubkey` error and combined-argument exit paths. No false verification success, live-child rmtree, or confirmation-order defect was substantiated.\r\n\r\n- **`tests/test_signing.py`** \u2014 Reviewed the modified real-repository public-key assertion and its serialization fallback alongside the existing temporary-git-repository and OOB fixtures. I checked that Ed25519 still compares raw public bytes when supported, that the P-384 fallback emits SubjectPublicKeyInfo DER, and that the change does not weaken the existing HEAD-match or wrong-signature assertions. The added import is used by the new branch, and the test continues to exercise the actual default-path loader rather than replacing its trust checks. No test-induced production bypass or invalid assertion was found.\r\n\r\n- **`tests/test_yk_signing_root.py`** \u2014 Traced the mocked Java child\u2019s argument indexes, signature-file creation, return codes, and `poll`/`wait` behavior against the implementation. I reviewed the happy path, wrong-root and oversized-signature refusal, P-256 rejection with a genuinely valid P-256 signature, OOB failure before Popen, exact-decimal and duplicate-key cases, mutable-input snapshotting, timeout/kill/reap interleavings, pre-spawn versus uncertain-Popen cleanup, bounded tails, and combined CLI exit-code tests. The assertions align with the staged implementation and include non-vacuous negative checks; no materially misleading test or uncovered contradiction was established.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261227-000456.md",
+  "outcomes": {
+   "fixed": 4
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-022105.md": {
+   "embedded": "57c3e74b7d75371a74101d9fe10f2f8050f84ce0f22676607e0d6d16da2a7cb8",
+   "disk": "57c3e74b7d75371a74101d9fe10f2f8050f84ce0f22676607e0d6d16da2a7cb8"
+  }
+ },
+ "mac_key_created": "2026-12-27T02:21:25",
+ "chain_prior": "5952565090ef42a063fc2a7aed80ff375070f5df58bc57cb35b641610a8e7a04",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "9/ER6ZfSwd+mT/iHHcWmh9nINwgbxegf3YukUvy1xd648BeWBDnS1fsuqeGEnCa3py+rcXS6ZgFaYi+PfVEBAg==",
+ "mac": "bef79ac2097ebcca8100d7d0daa8c238fabac582a45a5011398fd8c62714bd49"
+}
