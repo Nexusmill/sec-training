@@ -341,6 +341,31 @@ class TestTier2AuditRegressions(unittest.TestCase):
         cfg_str["chunked_ce"] = "false"
         self.assertFalse(trainer.check_vram_safety(cfg_str, 16, 16384)["allowed"])
 
+    def test_broadcast_seq_and_old_nan_masked_backward_is_finite(self):
+        import torch as _torch
+        logits = _torch.randn(1, 2, 6, requires_grad=True)
+        labels = _torch.tensor([[1, 2]])
+        mask = _torch.tensor([[False, False]])
+        # Sequence-level [B] NaN advantage on a fully masked sequence
+        adv_seq = _torch.tensor([float("nan")])
+        old_tok = _torch.zeros(1, 2)
+        loss = rr.masked_policy_loss(logits, labels, mask, adv_seq, old_tok, 0.2, 0.0, 0.0)
+        self.assertTrue(_torch.isfinite(loss).item())
+        loss.backward()
+        self.assertIsNotNone(logits.grad)
+        self.assertTrue(_torch.isfinite(logits.grad).all().item())
+        self.assertEqual(float(logits.grad.abs().sum().item()), 0.0)
+        # Broadcastable [B,1] NaN old_logprobs on a partially masked sequence -> masked row NaN never enters gradients
+        logits2 = _torch.randn(1, 2, 6, requires_grad=True)
+        mask2 = _torch.tensor([[True, False]])
+        old_bcast = _torch.tensor([[0.0], [float("nan")]])  # broadcastable [2,1]? use [1,2] with masked second col NaN
+        old_bcast = _torch.tensor([[0.0, float("nan")]])
+        loss2 = rr.masked_policy_loss(logits2, labels, mask2, _torch.tensor([1.0]), old_bcast, 0.2, 0.0, 0.0)
+        self.assertTrue(_torch.isfinite(loss2).item())
+        loss2.backward()
+        self.assertTrue(_torch.isfinite(logits2.grad).all().item())
+
+
 
 if __name__ == "__main__":
     unittest.main()
