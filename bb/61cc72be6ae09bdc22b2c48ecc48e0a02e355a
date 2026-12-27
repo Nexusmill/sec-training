@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "bb61cc72be6ae09bdc22b2c48ecc48e0a02e355a",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-132219",
+ "files": {
+  "config/rlvr_grpo.json": {
+   "sha": "34b8ab459efca89e191eb2554133245f68849088ce8288f18ba031fa1a25b8ce",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-132214",
+   "artifact": ".adversary\\reviews\\gate_20261227-132214.md"
+  },
+  "ops/rlvr_rewards.py": {
+   "sha": "b6cf3d0b3b351e4e275bec08572dfa697e47f24d6a2e8ce32da421408a83b2ab",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-132214",
+   "artifact": ".adversary\\reviews\\gate_20261227-132214.md"
+  },
+  "scripts/train_rlvr_grpo.py": {
+   "sha": "cf9691f025011514d6728294b0d22f4ce22d263220bbfe7dd31d5c8e1959058a",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-132214",
+   "artifact": ".adversary\\reviews\\gate_20261227-132214.md"
+  },
+  "tests/test_rlvr_grpo.py": {
+   "sha": "9e8d424c55117c3182ce22584b12c8b087fd632982744f1f93a2c910255472a8",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-132214",
+   "artifact": ".adversary\\reviews\\gate_20261227-132214.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-132214.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 1051, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['config/rlvr_grpo.json', 'ops/rlvr_rewards.py', 'scripts/train_rlvr_grpo.py', 'tests/test_rlvr_grpo.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed all four staged files in the change set. In `config/rlvr_grpo.json`, I checked every numeric setting consumed by the new helpers and trainer against `validate_config`, reward arithmetic, n-gram loop detection, KL stopping, clipping, difficulty-band filtering, and the VRAM safety gate. The band bounds, group size, positive length thresholds/scales, positive n-gram settings, KL limits, clipping range, advantage epsilon, sequence limit, and frozen bf16 reference settings are internally consistent with the implementation and its tests. I also checked that the configured reward floors and length penalties produce the documented reward ordering without an unintended negative or inverted penalty, and that `chunked_ce` interacts as intended with the configured `max_seq` ceiling.\r\n\r\nIn `ops/rlvr_rewards.py`, I traced `select_difficulty_band`, `filter_zero_variance_groups`, `detect_ngram_loop`, `format_ok`, `composite_reward`, `kl_guard`, `grpo_advantage`, `_clipped_surrogate_terms`, `clipped_surrogate_loss`, and `masked_policy_loss`. I checked strict band boundaries, zero-variance and empty groups, token-count boundary cases, n-gram counts at and just below the configured repeat limit, malformed/unclosed/empty-final traces, verifier pass/fail branches, reward floor clamping, KL comparison boundaries, population standard deviation and epsilon placement, negative-advantage clipping via the minimum surrogate, and the masked loss\u2019s handling of `labels=-100` on masked positions. The `safe_labels` replacement before `gather` prevents those placeholder labels from causing an invalid index, and both the surrogate terms and KL terms are multiplied by the mask before normalization. I also checked scalar versus tensor KL handling, scalar `kl_div` broadcasting, and the all-masked sequence\u2019s `count` clamp.\r\n\r\nIn `scripts/train_rlvr_grpo.py`, I traced `load_config`, `validate_config`, `check_vram_safety`, `build_pipeline`, `should_stop_training`, `build_dry_run_plan`, `main`, and the module entry point. I checked both positional and `--config` path handling, boundary validation of the difficulty band and group size, positive scale and sequence checks, reference dtype/freezing requirements, VRAM refusal at exactly 16GB and above-8192 sequence lengths, acceptance with `chunked_ce`, and default dry-run values when VRAM or requested sequence length is omitted. The script only emits the plan and returns zero; it does not accidentally launch training. Its lambdas pass the original configuration and explicit verifier result to the reward module consistently.\r\n\r\nIn `tests/test_rlvr_grpo.py`, I reviewed the test setup and import paths, the expected reward values and six-way ordering claims, exact boundary tests, perturbation and gradient checks for masked policy loss, subprocess CLI coverage, and AST check for module-level test functions. I verified the hand-computed surrogate and GRPO expectations against the implemented formulas, including unbiased=False standard deviation and `std + epsilon`. The perturbation test is consistent with safe-label gathering and zero masked gradients. I found no substantiated defect introduced by these staged bytes and no active project invariant supplied against which to grade a violation.\r\n\r\nFindings:\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-132214.md": {
+   "embedded": "e1584b2eae8beacb257951fc4e3dab20efb32b7c19b45ac28eea7879e5d50b97",
+   "disk": "e1584b2eae8beacb257951fc4e3dab20efb32b7c19b45ac28eea7879e5d50b97"
+  }
+ },
+ "mac_key_created": "2026-12-27T13:22:19",
+ "chain_prior": "578e2760ee19d2c888dc6c6a29e245e3aef1685cdccb9203e77a08b3daac10e5",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "R4b2miLma11ycyYAXjhNkqkB+04n4NrbiEoadIUeCSgPk5mxfH4zrh+Rgp0x4A48hu5utv4UMH2OM0+esIT5BA==",
+ "mac": "6a9aab966c2c27ed1c213efe5749c1f752611e016836fef87818c8468a9371bc"
+}
