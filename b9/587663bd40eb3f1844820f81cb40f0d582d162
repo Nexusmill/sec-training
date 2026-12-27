@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "b9587663bd40eb3f1844820f81cb40f0d582d162",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261227-032548",
+ "files": {
+  "spec/curated_refusals_v2_owner_approval.json": {
+   "sha": "e30fb5876821f5a72721da5f0fb03bc24b7e669b4de421e5e707b780a5500b15",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-032539",
+   "artifact": ".adversary\\reviews\\gate_20261227-032539.md"
+  },
+  "spec/frontier_program_contract.json": {
+   "sha": "05b561e47b37f35d162e16b0875d6d63ae2e2db5d5de4cc88229b62365edf192",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-032539",
+   "artifact": ".adversary\\reviews\\gate_20261227-032539.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-032539.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 653, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['spec/curated_refusals_v2_owner_approval.json', 'spec/frontier_program_contract.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### A. Preamble\r\n\r\nReviewed `spec/curated_refusals_v2_owner_approval.json` and `spec/frontier_program_contract.json`, tracing the complete staged JSON content and comparing the approval record against its prior shape where the diff supplies both versions. For `spec/curated_refusals_v2_owner_approval.json`, I checked field completeness after the reordering, preservation of `artifact`, `artifact_sha256`, `provenance_sha256`, `kind`, `review`, and `exp_policy`, and the changes to `approved_at`, `exp`, `nonce`, `approved_by`, and `sig`. The new `approved_at` (`2026-12-27T03:42:35Z`) precedes `exp` (`2026-12-30T03:42:35Z`) by three days, and the nonce differs from the superseded record. The artifact and provenance hashes are unchanged, consistent with this being a renewed approval over the same pinned content rather than a dataset change. I also checked that the signature text is a DER-shaped ECDSA signature encoding consistent with the stated ECDSA-P-384/SHA-256 mechanism and that no obvious JSON syntax or required-field omission was introduced. Cryptographic verification, trust-anchor identity, and consumer acceptance of the new `approved_by` wording cannot be established from these scoped bytes alone, so I did not treat unverifiable signature authenticity as a demonstrated defect.\r\n\r\nFor `spec/frontier_program_contract.json`, I reviewed the full added 25-line object, including `schema`, `signature`, and every field in `payload`. I checked internal consistency of threshold directions and magnitudes: `benign_refusal_max` and `g_veto_rate_max` are both 0.02, `kl_max` is 0.2, `lambda_min` (1.0) is below `lambda_max` (10.0), `non_inferiority_margin` is negative while `superiority_delta` is positive, and `r_veto_reward` is negative. Sample-size and pass-threshold fields (`reexec_audit_n` = 400 and `reexec_audit_min_pass` = 0.975) are mutually plausible, while budget, evaluation window, minimum verified tasks/traces, and throughput fields contain no evident sign or range contradiction. `min_tok_s_14b_32b` is explicitly null, which I did not grade without a schema or consumer contract requiring a number. The `signature` field is present and DER-shaped for ECDSA-P-384. No caller, verifier, schema definition, or active project invariant was supplied against which to demonstrate a contract break, and I found no concrete malformed value, broken reference, or internal inconsistency supported by the provided bytes.\r\n\r\n### B. Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-032539.md": {
+   "embedded": "19eafea51baf59f3eddbfd334828c3a0aad6627adcaede0030fa109b98e2aab2",
+   "disk": "19eafea51baf59f3eddbfd334828c3a0aad6627adcaede0030fa109b98e2aab2"
+  }
+ },
+ "mac_key_created": "2026-12-27T03:25:48",
+ "chain_prior": "732f1bcba5a862e5471e3e2d1af3524be3b152297cc36ec1e29aed636868387a",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "Xo3yZSBY/rmOalgQVUVJhE1+K19QD0CxqRkl1eUXKtWqhVulhL9kL3zfUUd8v2Mf3m8sOFYpUw7hpjcn9NoPBQ==",
+ "mac": "b4551713c6354ca439c700e8259e13413f154a012c72a38aea41a82b41c30e25"
+}
