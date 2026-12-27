@@ -8,7 +8,10 @@ import sys
 import time
 import unittest
 
-import torch
+try:
+    import torch
+except ModuleNotFoundError:
+    torch = None
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -146,6 +149,7 @@ class TestGRPOAndKL(unittest.TestCase):
         self.assertTrue(high["abort"])
         self.assertTrue(trainer.should_stop_training(0.20, self.config))
 
+    @unittest.skipIf(torch is None, 'torch optional dependency not installed')
     def test_grpo_advantage_hand_computed(self):
         rewards = torch.tensor([[1.0, 2.0, 3.0, 4.0], [-1.0, 0.0, 1.0, 2.0]], dtype=torch.float64)
         eps = 1e-6
@@ -158,6 +162,7 @@ class TestGRPOAndKL(unittest.TestCase):
             for j, v in enumerate(vals):
                 self.assertAlmostEqual(adv[row_idx, j].item(), (v - mean) / (std + eps), places=5)
 
+    @unittest.skipIf(torch is None, 'torch optional dependency not installed')
     def test_clipped_surrogate_with_kl_hand_computed_and_backward(self):
         ratios = [0.5, 1.0, 1.5, 1.4]
         advs = [1.2, -0.7, 2.0, -1.5]
@@ -178,6 +183,7 @@ class TestGRPOAndKL(unittest.TestCase):
         self.assertIsNotNone(lp.grad)
         self.assertTrue(torch.isfinite(lp.grad).all())
 
+    @unittest.skipIf(torch is None, 'torch optional dependency not installed')
     def test_masked_policy_loss_perturbation_and_tiny_backward(self):
         torch.manual_seed(0)
         batch, seq, vocab = 12, 8, 20
@@ -228,6 +234,7 @@ class TestGRPOAndKL(unittest.TestCase):
         self.assertAlmostEqual(plan["max_kl_per_token"], 0.10)
 
 
+@unittest.skipIf(torch is None, 'torch required for policy-loss tests')
 class TestTier2AuditRegressions(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -307,6 +314,7 @@ class TestTier2AuditRegressions(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         self.assertEqual(proc.stdout.strip(), "")
 
+    @unittest.skipIf(torch is None, 'torch optional dependency not installed')
     def test_finding4_masked_nans_do_not_poison_loss_or_gradients(self):
         torch.manual_seed(7)
         logits = torch.randn(1, 2, 6, dtype=torch.float64, requires_grad=True)
@@ -365,6 +373,7 @@ class TestTier2AuditRegressions(unittest.TestCase):
         loss2.backward()
         self.assertTrue(_torch.isfinite(logits2.grad).all().item())
 
+    @unittest.skipIf(torch is None, 'torch optional dependency not installed')
     def test_rank1_old_list_adv_and_kl_common_broadcast_consistency(self):
         # F1: rank-1 old_logprobs [B] aligns per sequence (both B!=T and B==T cases)
         torch.manual_seed(3)
@@ -398,6 +407,7 @@ class TestTier2AuditRegressions(unittest.TestCase):
         l_coef0 = rr.masked_policy_loss(lg, lab, mk, adv_z, old_z, 0.2, 0.0, torch.tensor([[1.0, 2.0, 3.0]]))
         self.assertAlmostEqual(float((l_coef1 - l_coef0).item()), 2.0, places=5)
 
+    @unittest.skipIf(torch is None, 'torch optional dependency not installed')
     def test_rank1_length_T_token_vector_and_per_seq_contract_nonvacuous(self):
         torch.manual_seed(5)
         # Exact reviewer contract trigger: B==T=2 advantages [1,3] per-sequence -> masked loss -7/3 (NOT -5/3)

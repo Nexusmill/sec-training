@@ -9,7 +9,10 @@ not depend on any particular verifier implementation.
 import math
 from collections import Counter
 
-import torch
+try:
+    import torch
+except ModuleNotFoundError:
+    torch = None
 
 
 def select_difficulty_band(prompts, config):
@@ -97,12 +100,16 @@ def grpo_advantage(rewards, epsilon):
 
 
 def _clipped_surrogate_terms(logprobs, old_logprobs, advantages, clip_eps):
+    if torch is None:
+        raise RuntimeError("torch optional dependency is required for policy-loss helpers")
     ratio = torch.exp(logprobs - old_logprobs)
     clipped = torch.clamp(ratio, 1.0 - clip_eps, 1.0 + clip_eps)
     return torch.minimum(ratio * advantages, clipped * advantages)
 
 
 def clipped_surrogate_loss(logprobs, old_logprobs, advantages, clip_eps, kl_coef, kl_div):
+    if torch is None:
+        raise RuntimeError("torch optional dependency is required for policy-loss helpers")
     surrogate = _clipped_surrogate_terms(logprobs, old_logprobs, advantages, clip_eps)
     kl_term = kl_div.mean() if torch.is_tensor(kl_div) else kl_div
     return -surrogate.mean() + kl_coef * kl_term
@@ -121,6 +128,8 @@ def _align_seq_or_token_1d(t, token_shape):
 
 def masked_policy_loss(logits, labels, assistant_mask, advantages, old_logprobs,
                        clip_eps, kl_coef, kl_div):
+    if torch is None:
+        raise RuntimeError("torch optional dependency is required for policy-loss helpers")
     """Assistant-masked PPO surrogate + KL loss with broadcast-safe pre-sanitization.
 
     Rank-1 vectors of length B always align per sequence as [B,1] (including B==T);
