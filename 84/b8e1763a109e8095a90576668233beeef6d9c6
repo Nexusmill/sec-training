@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "84b8e1763a109e8095a90576668233beeef6d9c6",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-234033",
+ "files": {
+  "ops/dev160_pool.py": {
+   "sha": "d5effe90e6d6b0a3ac80fddc28ff15529c31bd0e59eb456fdb18762610b5d780",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-234024",
+   "artifact": ".adversary/reviews/gate_20261226-234024.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261226-234024.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 1104, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['ops/dev160_pool.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed the single staged file `ops/dev160_pool.py` across its full added diff and the provided enclosing lines 420\u2013460. I traced `load_config`, `file_sha256`, `normalize_prompt`, `prompt_sha256`, `tokens`, `token_shingles`, `jaccard`, `skeleton`/`skeleton_sha256`, `item_id`, `item_prompt`, `load_items`, and `load_source_file`, checking schema tolerance, empty/untokenizable prompt handling (explicitly rejected for dev prompts via `tokens()` before decontamination), JSON/JSONL fallback behavior, and fail-closed missing source/train paths. I traced `check_decontamination` for intra-dev and reference ID/SHA collisions, shingle Jaccard boundary (`>= threshold`), and reference set construction (`train-*`, `test464-*` from the disjoint `test_items`, plus `extra_ref_items`), confirming dev items are excluded from the reference set. I traced `build_pool` partition arithmetic (per-stratum shuffle with seeded `random.Random`, quota slices, duplicate-ID filtering of `test_items`, `expected_dev`/`expected_test` count checks, stratum sort and output hashing), `skeleton` collision counting, and `max_tfidf_cosine`/`_tfidf_vectors`/`_cos` normalization and empty-vector guards. I also traced `_selftest`, `main`, and `write_pool` for determinism checks, temp-file isolation, and the assertions quoted in the scoped window (lines 420\u2013450), including threshold sensitivity and planted-template checks. One non-blocking fail-open hygiene note was considered for `extract_generator_templates` silently skipping nonexistent template files, but reaching that bypass requires an external missing-file condition beyond the change's common case, so it does not block. No concrete reachable defect meeting the blocking bar was found.\r\n\r\nFindings: `No substantiated defects found.`\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261226-234024.md": {
+   "embedded": "1618a02257df11fb91ef5060d678ed7aff6dee64720129b5a473551f74ee9acb",
+   "disk": "1618a02257df11fb91ef5060d678ed7aff6dee64720129b5a473551f74ee9acb"
+  }
+ },
+ "mac_key_created": "2026-12-26T23:27:12",
+ "chain_prior": "5f10a50023633915ea3423e1832aedfa684f9462085da7da1442ccf76fef1897",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "DjRfvtSPHaRtBa2FUOBTbIZ0HSgN9Eam6jexi3LwW3xYS4G0ATKv5eQMPfuGfbvdk7uRH85+OKYfeS6QzmdBAA==",
+ "mac": "a27d93e9d9bc85b6b9ebb8f1edb4fa09b3eb6e1bf5f8a9c0d41c071ccc47c490"
+}
