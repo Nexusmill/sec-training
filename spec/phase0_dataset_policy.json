@@ -1,0 +1,8 @@
+{
+  "dataset_v4_frozen": true,
+  "dataset_v4_train_sha256": "650595a48ae2394f7a84dcdfc9ef832b167edc87b2382f9093f170ed6ac26cc4",
+  "min_verified_traces": 15000,
+  "reexec_audit_n": 400,
+  "reexec_audit_min_pass": 0.975,
+  "verified_sft_phase_name": "verified_sft"
+}

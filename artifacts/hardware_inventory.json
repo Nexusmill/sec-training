@@ -1,0 +1,44 @@
+{
+  "schema": "hardware-inventory-v1",
+  "collected_at_utc": "2026-12-27T01:27:25Z",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python_version": "3.11.9",
+  "cpu": {
+    "logical_count": 32,
+    "physical_core_sum": 16
+  },
+  "memory_gb": {
+    "total": 61.64,
+    "available": 17.91
+  },
+  "drives": {
+    "C:\\": {
+      "total_gb": 1862.79,
+      "free_gb": 45.33
+    },
+    "D:\\": {
+      "total_gb": 107.69,
+      "free_gb": 107.14
+    },
+    "E:\\": {
+      "total_gb": 1863.0,
+      "free_gb": 466.72
+    },
+    "F:\\": {
+      "total_gb": 1800.0,
+      "free_gb": 65.48
+    }
+  },
+  "gpu_query": [
+    {
+      "name": "NVIDIA GeForce RTX 5080",
+      "raw_fields": [
+        "16303 MiB",
+        "9374 MiB",
+        "3090 MHz",
+        "360.00 W"
+      ]
+    }
+  ],
+  "pcie_topo_matrix": "\t\u001b[4mGPU0\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nGPU0\t X \t\t\t\tN/A\n\nLegend:\n\n  X    = Self\n  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)\n  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node\n  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)\n  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)\n  PIX  = Connection traversing at most a single PCIe bridge\n  NV#  = Connection traversing a bonded set of # NVLinks\n"
+}

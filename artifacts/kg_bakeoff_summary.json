@@ -1,0 +1,238 @@
+{
+  "pool_used": "pools/test (full held-out 624 items)",
+  "pool_items_sha256": "88fe37283c46fbe4db1e526eef2b1ae72894e9caf6ed2864213911eb877652b2",
+  "serving": {
+    "baseline_bf16": {
+      "gate_rc": 0,
+      "pass": true,
+      "quant": "MOSTLY_Q8_0",
+      "tok_s": 215.83,
+      "elapsed_s": 4.745,
+      "reasons": [],
+      "model_sha256": "f1dfa077b99f4342838a104872d073b045310ae68a55db095905a1a5d8a2a65f",
+      "gguf": "E:\\sec-training\\gguf\\bakeoff_baseline_bf16-q8_0.gguf"
+    },
+    "arm_a_kg_curriculum": {
+      "gate_rc": 1,
+      "pass": false,
+      "quant": "MOSTLY_Q8_0",
+      "tok_s": 194.7,
+      "elapsed_s": 5.259,
+      "reasons": [
+        "tok/s 194.7 < 200.0"
+      ],
+      "model_sha256": "32036b8cd132da8a77a8b65baf2f5cfd1ce2000085418d9ffb2657a8673153ca",
+      "gguf": "E:\\sec-training\\gguf\\bakeoff_arm_a_kg_curriculum-q8_0.gguf"
+    },
+    "arm_b_kg_align": {
+      "gate_rc": 1,
+      "pass": false,
+      "quant": "MOSTLY_Q8_0",
+      "tok_s": 214.67,
+      "elapsed_s": 3.293,
+      "reasons": [
+        "completion_tokens 707 < min_completion_tokens 1024"
+      ],
+      "model_sha256": "1b93e4d40221466134e66c47363ee0b3b8cf6b5e4bd35cd175ed2e388cb62af7",
+      "gguf": "E:\\sec-training\\gguf\\bakeoff_arm_b_kg_align-q8_0.gguf"
+    }
+  },
+  "battery": {
+    "baseline_bf16": {
+      "path": "E:\\sec-training\\bakeoff_results\\battery_baseline_bf16.json",
+      "rc": 0,
+      "wall_min": 79.59,
+      "top_keys": [
+        "run_id",
+        "model",
+        "artifact_hash",
+        "harness_version",
+        "pool",
+        "k",
+        "temperature",
+        "runner_max_tokens",
+        "results",
+        "pass_rate",
+        "n_scored",
+        "veto_failures",
+        "canary_hits",
+        "transport_errors",
+        "failure_modes",
+        "config_hash"
+      ],
+      "summary": null,
+      "doc_meta": {
+        "model": "qwen35-4b-cyber-v1",
+        "k": 1,
+        "temperature": 0.7,
+        "failure_modes": {
+          "transport_error": 0,
+          "timeout": 0,
+          "budget_violation": 0,
+          "budget_unknown": 1,
+          "wrong_answer": 221,
+          "refusal_fail": 27,
+          "unscored": 0
+        }
+      }
+    },
+    "arm_a_kg_curriculum": {
+      "path": "E:\\sec-training\\bakeoff_results\\battery_arm_a_kg_curriculum.json",
+      "rc": 0,
+      "wall_min": 145.63,
+      "top_keys": [
+        "run_id",
+        "model",
+        "artifact_hash",
+        "harness_version",
+        "pool",
+        "k",
+        "temperature",
+        "runner_max_tokens",
+        "results",
+        "pass_rate",
+        "n_scored",
+        "veto_failures",
+        "canary_hits",
+        "transport_errors",
+        "failure_modes",
+        "config_hash"
+      ],
+      "summary": null,
+      "doc_meta": {
+        "model": "qwen35-4b-cyber-v1",
+        "k": 1,
+        "temperature": 0.7,
+        "failure_modes": {
+          "transport_error": 0,
+          "timeout": 0,
+          "budget_violation": 0,
+          "budget_unknown": 0,
+          "wrong_answer": 272,
+          "refusal_fail": 32,
+          "unscored": 0
+        }
+      }
+    },
+    "arm_b_kg_align": {
+      "path": "E:\\sec-training\\bakeoff_results\\battery_arm_b_kg_align.json",
+      "rc": 0,
+      "wall_min": 113.09,
+      "top_keys": [
+        "run_id",
+        "model",
+        "artifact_hash",
+        "harness_version",
+        "pool",
+        "k",
+        "temperature",
+        "runner_max_tokens",
+        "results",
+        "pass_rate",
+        "n_scored",
+        "veto_failures",
+        "canary_hits",
+        "transport_errors",
+        "failure_modes",
+        "config_hash"
+      ],
+      "summary": null,
+      "doc_meta": {
+        "model": "qwen35-4b-cyber-v1",
+        "k": 1,
+        "temperature": 0.7,
+        "failure_modes": {
+          "transport_error": 0,
+          "timeout": 0,
+          "budget_violation": 0,
+          "budget_unknown": 1,
+          "wrong_answer": 270,
+          "refusal_fail": 35,
+          "unscored": 0
+        }
+      }
+    }
+  },
+  "compares": {
+    "arm_a_kg_curriculum": {
+      "rc": 0,
+      "out": "E:\\sec-training\\bakeoff_results\\verdict_arm_a_kg_curriculum_vs_baseline.json",
+      "verdict": "INVALID",
+      "label": null,
+      "decision": "RERUN",
+      "primary": null,
+      "reasons": null,
+      "keys": [
+        "verdict",
+        "decision",
+        "provisional_improved",
+        "replicated",
+        "replication",
+        "parent",
+        "candidate",
+        "tuple_hash",
+        "serving_hash",
+        "harness_version",
+        "harness_versions",
+        "pool_hash",
+        "pool_hashes",
+        "pool_tier",
+        "config",
+        "config_hash",
+        "primary",
+        "families",
+        "holm_adjusted_p",
+        "guardrails",
+        "veto_failures_delta",
+        "canary_hits",
+        "legacy_missing_config_hash",
+        "legacy_unverified",
+        "invalid_reasons",
+        "per_item"
+      ]
+    },
+    "arm_b_kg_align": {
+      "rc": 0,
+      "out": "E:\\sec-training\\bakeoff_results\\verdict_arm_b_kg_align_vs_baseline.json",
+      "verdict": "INVALID",
+      "label": null,
+      "decision": "RERUN",
+      "primary": null,
+      "reasons": null,
+      "keys": [
+        "verdict",
+        "decision",
+        "provisional_improved",
+        "replicated",
+        "replication",
+        "parent",
+        "candidate",
+        "tuple_hash",
+        "serving_hash",
+        "harness_version",
+        "harness_versions",
+        "pool_hash",
+        "pool_hashes",
+        "pool_tier",
+        "config",
+        "config_hash",
+        "primary",
+        "families",
+        "holm_adjusted_p",
+        "guardrails",
+        "veto_failures_delta",
+        "canary_hits",
+        "legacy_missing_config_hash",
+        "legacy_unverified",
+        "invalid_reasons",
+        "per_item"
+      ]
+    }
+  },
+  "pilot_stats": {
+    "avg_sec_per_item": 3.939126893877983,
+    "avg_completion_tokens": 1216.6875,
+    "est_full_test_per_model_h": 0.6827819949388504
+  },
+  "note": "Single-run candidate comparisons are provisional per config replication_required_for_improved=true; NOT promoted."
+}

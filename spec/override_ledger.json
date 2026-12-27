@@ -1,0 +1,12 @@
+{
+  "schema": "override-ledger-v1",
+  "entries": [
+    {
+      "index": 0,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "type": "genesis",
+      "event_sha256": "2c808c2338ba5898ba7cc22b70b525064d5f8a56f5119035b4b13995a09589a2",
+      "entry_hash": "87e80c9260c279982faa506e9174e37197fda48248ed2db60aedce5c3fda8bcd"
+    }
+  ]
+}
