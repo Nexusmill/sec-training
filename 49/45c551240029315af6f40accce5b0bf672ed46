@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "4945c551240029315af6f40accce5b0bf672ed46",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-152154",
+ "files": {
+  "ops/rlvr_rewards.py": {
+   "sha": "dae3591fccfdd263afd383a6de6c396f2d66af2b59746bab348ca30a97b54082",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-152151",
+   "artifact": ".adversary\\reviews\\gate_20261227-152151.md"
+  },
+  "tests/test_rlvr_grpo.py": {
+   "sha": "30df222fc9e2432f0cdbd4e8535ec0d467db6957797425e8580920c84a31f447",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-152151",
+   "artifact": ".adversary\\reviews\\gate_20261227-152151.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-152151.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 534, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['ops/rlvr_rewards.py', 'tests/test_rlvr_grpo.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed `ops/rlvr_rewards.py` and `tests/test_rlvr_grpo.py` in the supplied scoped windows and staged diff. In `ops/rlvr_rewards.py`, I traced the narrowed optional-dependency import handler: `ModuleNotFoundError` is caught as `_exc`, and re-raised whenever `_exc.name != \"torch\"`. That preserves failures from missing transitive dependencies inside torch while still setting `torch = None` when torch itself is absent. I checked the interaction with the guard inside `masked_policy_loss`, which raises `RuntimeError(\"torch optional dependency is required for policy-loss helpers\")` when `torch is None`. Moving that guard below the function docstring restores the docstring as the actual function docstring; executable behavior of the guard and the remainder of `masked_policy_loss` is unchanged. I also checked `_align_seq_or_token_1d`, the `torch.where` sanitization of broadcast `old_logprobs` and `advantages`, mask-based denominator clamping, and the tensor/scalar KL branches for regressions caused by the hunk; none of those lines changed and the reordered guard does not depend on any local state.\r\n\r\nIn `tests/test_rlvr_grpo.py`, I checked the identical narrowed import handler, module setup order, `sys.path` setup, and imports of `train_rlvr_grpo` and `rr`. Removing the class-level `@unittest.skipIf(torch is None, ...)` from `TestTier2AuditRegressions` exposes its non-torch tests\u2014specifically `test_finding1_pipeline_filters_bind_config`, configuration validation tests such as `test_finding5_chunked_ce_strict_bool`, and `test_no_module_level_test_functions_and_cli_dry_run` on its class\u2014to run without torch. I verified that those visible methods do not call `torch` or rely on `masked_policy_loss`, and `setUpClass` only calls `trainer.load_config()`. The torch-dependent test `test_broadcast_seq_and_old_nan_masked_backward_is_finite` retains its own method-level `@unittest.skipIf(torch is None, ...)` and imports torch locally inside the method, so skipping occurs before that import executes. I found no broken callers, unguarded torch references in the newly enabled methods visible in the window, or contract violations.\r\n\r\n### Findings\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-152151.md": {
+   "embedded": "880fce671e002c892f99c5b43f37bc5e481453de63bfe505cd588cb2d6541db2",
+   "disk": "880fce671e002c892f99c5b43f37bc5e481453de63bfe505cd588cb2d6541db2"
+  }
+ },
+ "mac_key_created": "2026-12-27T13:22:19",
+ "chain_prior": "b43719f8505b1d914e7d12644303dc0c01715bfc1c2ad985cfff4a058a555529",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "peDJk6QCn/0r61LBjW2ih8dEobxn1yDe6BAfj+Mwvc6Bz5O9KJ2s217BeAc2PHjamf2mjlAes8az/ee733Y4AQ==",
+ "mac": "92212b440e63c0aac999400e14d4095d955d349163fa52234550dfa85108ea89"
+}
