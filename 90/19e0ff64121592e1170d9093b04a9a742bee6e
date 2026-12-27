@@ -1,0 +1,66 @@
+{
+ "type": "CLEAR",
+ "commit": "9019e0ff64121592e1170d9093b04a9a742bee6e",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-114822",
+ "files": {
+  "config/dev160.json": {
+   "sha": "c2fa865acfbd20ff0f82b9d56ec5e957820b9ce0460a4527dc0a9ad45a0b70f4",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261227-114817",
+   "artifact": ".adversary\\reviews\\gate_20261227-114817.md"
+  },
+  "docs/remediation_manifest.json": {
+   "sha": "e58aa3258b31773a2f7b91bd05b049554afacba18b48b043f0173d23a37e6af5",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261227-114817",
+   "artifact": ".adversary\\reviews\\gate_20261227-114817.md"
+  },
+  "ops/dev160_eval.py": {
+   "sha": "c3954b7ee55c24f77cc1802600b335c2594961d4d6ebeabebd4ba45b2cced6e5",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261227-114817",
+   "artifact": ".adversary\\reviews\\gate_20261227-114817.md"
+  },
+  "ops/dev160_pool.py": {
+   "sha": "48c75fd45fc4d7eed8ce08adfaef385c2b8f5da36e15a1d371ac193de579d6cb",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261227-114817",
+   "artifact": ".adversary\\reviews\\gate_20261227-114817.md"
+  },
+  "tests/test_dev160_pool_and_eval.py": {
+   "sha": "b92a98931fa51167ae7abb862c3e2a729c36665bea5573611c4b6371e3c58d21",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "CLEAR",
+   "when": "20261227-114817",
+   "artifact": ".adversary\\reviews\\gate_20261227-114817.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-114817.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 162412, 'completion_tokens': 3466, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['config/dev160.json', 'docs/REMEDIATION_MANIFEST.md', 'docs/remediation_manifest.json', 'ops/dev160_eval.py', 'ops/dev160_pool.py', 'tests/test_dev160_pool_and_eval.py'] | prompt: gate/adversary-review@4 (langfuse) | caller: unknown\r\n\r\nPRE-COMMIT ADVERSARIAL REVIEW\r\n\r\nFiles reviewed and what I checked:\r\n\r\n- **config/dev160.json**: Checked the strata quotas (8 x 20 = 160), `partition_counts`, the `promotion` and `bootstrap` thresholds, `gate` and `calibration` tolerances, and the relative `source_battery_path`, `final_test_pool_path` and `train_prompt_sources` values. Verified that the `_notes` text matches the non-null pinned prompt candidates, and that `comparison_counter_path` is a relative path that the code anchors to ROOT. No defect found.\r\n- **docs/REMEDIATION_MANIFEST.md**: Checked that the appended DEV160 rows follow the `- **ID:**`, `- **Finding:**`, `- **Fix:**` shape and that no earlier row is altered. The content is descriptive remediation text, and I could not find a contradiction with the code bytes provided. No defect found.\r\n- **docs/remediation_manifest.json**: Checked that the appended entries are well-formed objects inside the existing array and that the IDs are unique. I could not confirm the top-level key name from the window, so I did not rely on it. No defect found.\r\n- **ops/dev160_eval.py**: Traced `mcnemar_exact`, `promotion_gate` (binary vs continuous branches, budget charge placed last), `_acquire_os_lock` deadline handling, `paired_bootstrap_ci` and `paired_permutation_pvalue` validation ordering, `select_prompt` and `_score_of`, and `ComparisonBudget` persistence. The guard ordering matches the declared rows. No defect I could substantiate.\r\n- **ops/dev160_pool.py**: Traced `build_pool` for both separate-dev and combined modes, the external reference union, train ID decontamination, `_parse_items_text` and `load_source_file` (single read hashed over the same buffer), `_finite_threshold`, `tokens`, `token_shingles`, `max_tfidf_cosine`, and the template firewall fail-closed paths. No defect I could substantiate.\r\n- **tests/test_dev160_pool_and_eval.py**: Checked that the tests exercise the code paths in the two modules above, that the tearDown guard protects the repo pool file, and that the lock-timing test patches the `os.name` and module imports it relies on. No defect I could substantiate.\r\n\r\nNothing I checked produced a concrete trigger with a stated impact that survives verification, so I am not reporting a finding.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261227-035955.md",
+  "outcomes": {
+   "fixed": 1
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-114817.md": {
+   "embedded": "f1c3882972298bfa70f59d790ebdd17e07e30023e1c34a2897186fb849ff3321",
+   "disk": "f1c3882972298bfa70f59d790ebdd17e07e30023e1c34a2897186fb849ff3321"
+  }
+ },
+ "mac_key_created": "2026-12-27T11:48:22",
+ "chain_prior": "dbc7a95ef7c0fbe5cbc1a5493d7beb9dbebe181e1c39bc0cd683700a645f1ce0",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "86dcQ/rh5zxCJvrBj0/1sVtNLZtwEnTZJWIJ/df9giq7wtynY0Gt4WyCrFYyqI6WWWOeFukgmEiNskyioCtpCg==",
+ "mac": "578e2760ee19d2c888dc6c6a29e245e3aef1685cdccb9203e77a08b3daac10e5"
+}
