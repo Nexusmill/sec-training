@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "292a588a5966f76c1af0396633d2a84757aa089b",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-233338",
+ "files": {
+  "tests/test_kg_graph_rag_and_tasks.py": {
+   "sha": "d13361d3cb085ae4403f4fdba5faabc0d996438a7ccb1f1fcb229e66ecbb3bfa",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-233326",
+   "artifact": ".adversary/reviews/gate_20261226-233326.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261226-233326.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 489, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['tests/test_kg_graph_rag_and_tasks.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### Preamble\r\n\r\nI reviewed the sole staged file, `tests/test_kg_graph_rag_and_tasks.py`, in full as supplied in the staged diff and scoped window. I traced the module imports and root-path setup, `TestConfigValues.test_config_parses_and_holds_acceptance_values`, all `TestLookupCweGraph` methods including `setUpClass`, `TestMitigationPack`, `TestSamplerWeights`, `TestCosineHelper`, `TestTaskGeneratorAndCli`, and the `__main__` selftest entry point. For configuration assertions, I checked key membership, types, numeric boundaries, exact acceptance values, and the forbidden-string checks. For lookup tests, I compared the asserted response shape and relation membership with the fixture-derived `kg_rels` and `kg_nodes`, checked unknown and malformed identifiers, determinism, and the percentile index used by the warm-timing test (`int(0.95 * (len(samples) - 1))` gives index 94 for 100 sorted samples, a valid index). I also checked the temporary mitigation-pack cases for correct hash construction and independent configuration files, the sampler\u2019s degree calculation and floor/ceiling tolerances, the cosine checks, task row shape and hop bounds, seed determinism, prompt-hash decontamination, JSONL/manifest consistency, and negative-count failure behavior. I looked for broken callers, signature mismatches demonstrable from the test bytes, path mistakes, state leakage between temporary configurations, assertion logic that would reject its stated target, and boundary/index errors. No defect can be substantiated from the supplied test and fixture-interface bytes alone; behavior of `ops.kg_graph_rag` and `scripts.build_kg_tasks` is not included, so I do not infer an implementation failure merely because these tests impose contracts on it.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261226-233326.md": {
+   "embedded": "afc7591519fa1d8b39daae1fd689a89a6b06de4115778d9b6ab22d863e80634b",
+   "disk": "afc7591519fa1d8b39daae1fd689a89a6b06de4115778d9b6ab22d863e80634b"
+  }
+ },
+ "mac_key_created": "2026-12-26T23:06:23",
+ "chain_prior": "30608325e07ed5a20b3a04283cced0d341a5cb60b3ec7ae863c1527217a45d10",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "r4nAFz+T67YHdTJ952ImBeNuzOID/hHQG1VbbRW3JmnS/QDItcrzw6aWe+/ZvBuXaLkdioSVCU/hgyI6wyvZCQ==",
+ "mac": "e226d40e6931b5f13df36623ca80312da1665a7156c1b48590bcc14e4943496e"
+}
