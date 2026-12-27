@@ -43,11 +43,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ops"))
 try:
     from ops import bypasses as bypasses_mod
+    from ops import override_ledger as override_ledger_mod
     from ops import provenance as provenance_mod
     from ops import registry as registry_mod
     from ops import signing as signing_mod
 except ImportError:
     import bypasses as bypasses_mod
+    import override_ledger as override_ledger_mod
     import provenance as provenance_mod
     import registry as registry_mod
     import signing as signing_mod
@@ -61,6 +63,9 @@ MIN_TOK_S = 200.0
 BYPASSES_PATH = None
 REGISTRY_PATH = None
 CONTRACT_PATH = None
+OVERRIDE_LEDGER_PATH = str(ROOT / "spec" / "override_ledger.json")
+OVERRIDE_ANCHOR_PATH = None
+AMENDMENT_ROOT = None
 
 
 def _read_contract_snapshot():
@@ -398,6 +403,26 @@ def check_portability(portability_dir, model_sha, tuple_hash, today):
         return reasons + [msg], None, reasons, unreadable + [msg]
     return reasons, None, reasons, unreadable
 
+def _amendment_evidence_ok(ev):
+    """True only for 64-hex amendment_sha256 matching real bytes of safe relative amendment_path under AMENDMENT_ROOT."""
+    am = ev.get("amendment_sha256")
+    ap = ev.get("amendment_path")
+    if not (isinstance(am, str) and len(am) == 64 and all(c in "0123456789abcdef" for c in am.lower())):
+        return False
+    if not (isinstance(ap, str) and ap.strip() and not Path(ap).is_absolute() and ".." not in Path(ap).parts):
+        return False
+    root = Path(AMENDMENT_ROOT) if AMENDMENT_ROOT else ROOT
+    try:
+        rp = root.resolve()
+        fp = (rp / ap).resolve()
+        if fp != rp and rp not in fp.parents:
+            return False
+        if not fp.is_file():
+            return False
+        return hashlib.sha256(fp.read_bytes()).hexdigest() == am.lower()
+    except Exception:
+        return False
+
 
 def evaluate(args, today=None):
     today = today or date.today().isoformat()
@@ -558,6 +583,34 @@ def evaluate(args, today=None):
         report["bypass_scope_type"] = (
             "tuple_bound" if (waived.get("tuple_hash") or waived.get("subject")) else "scope_wide"
         )
+    # --- signed override ledger: ONE locked atomic read of chain+anchor via verify_for_gate ---
+    ledger_override_reasons = []
+    lpath = OVERRIDE_LEDGER_PATH or str(ROOT / "spec" / "override_ledger.json")
+    def _load_anchor_bytes():
+        if OVERRIDE_ANCHOR_PATH:
+            return Path(OVERRIDE_ANCHOR_PATH).read_bytes()
+        return signing_mod.verify_file_matches_head("spec/override_ledger_anchor.json")
+    _lstat, _lrs, lentries, adoc = override_ledger_mod.verify_for_gate(lpath, _load_anchor_bytes)
+    if _lstat == "io_error":
+        # Transient lock/storage I/O failure -> transient classification (main() will NOT persist deterministic REJECTED)
+        for r in (_lrs or ["override ledger I/O error"]):
+            if r not in transient_errors:
+                transient_errors.append(r)
+            ledger_override_reasons.append(r)
+    elif _lstat != "ok":
+        ledger_override_reasons.extend("override ledger integrity failure: " + str(r) for r in (_lrs or ["unknown"])[:6])
+    else:
+        cap = adoc.get("diagnostic_only_skip_max")
+        dcount = sum(1 for ent in lentries[1:] if (ent.get("event") or {}).get("type") == "diagnostic_skip")
+        if dcount > cap:
+            ledger_override_reasons.append(f"diagnostic_skip count {dcount} exceeds HEAD-pinned anchor cap {cap}")
+        for ent in lentries[1:]:
+            ev = ent.get("event") or {}
+            if ev.get("type") == "override" and not _amendment_evidence_ok(ev):
+                ledger_override_reasons.append(
+                    "unamended or invalid-amendment override in signed ledger (requires 64-hex amendment_sha256 matching "
+                    "existing amendment_path file bytes; blocks promotion)")
+    report["checks"]["override_ledger"] = ledger_override_reasons
     for k, v2 in report["checks"].items():
         if isinstance(v2, list):
             for item in v2:

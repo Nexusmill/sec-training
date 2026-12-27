@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from ops import bypasses, promote_gate, registry, signing
+from ops import bypasses, override_ledger, promote_gate, registry, signing
 
 
 MODEL_SHA = "a" * 64
@@ -45,6 +45,16 @@ class PromoteGateTest(unittest.TestCase):
         self.dev_pool = self._write("dev_pool.json", {"items": [{"prompt": "dev q", "answer": "dev a"}]})
         self.dev_pool_sha = hashlib.sha256(self.dev_pool.read_bytes()).hexdigest()
         self.contract = self._write("contract.json", {"test_pool_sha256": self.pool_sha, "dev_pool_sha256": self.dev_pool_sha})
+        self.ledger_p = self.dir / "override_ledger.json"
+        self.ledger_anchor_p = self.dir / "override_ledger_anchor.json"
+        override_ledger.init_ledger(str(self.ledger_p))
+        override_ledger.write_anchor(str(self.ledger_anchor_p), [override_ledger.genesis_record()], skip_max=10)
+        self._ledger_patch = promote_gate.OVERRIDE_LEDGER_PATH
+        promote_gate.OVERRIDE_LEDGER_PATH = str(self.ledger_p)
+        self._anchor_path_patch = promote_gate.OVERRIDE_ANCHOR_PATH
+        promote_gate.OVERRIDE_ANCHOR_PATH = str(self.ledger_anchor_p)
+        self._amend_root_patch = promote_gate.AMENDMENT_ROOT
+        promote_gate.AMENDMENT_ROOT = str(self.dir)
         self._contract_patch = getattr(promote_gate, "CONTRACT_PATH", None)
         promote_gate.CONTRACT_PATH = str(self.contract)
         registry.record({
@@ -57,7 +67,7 @@ class PromoteGateTest(unittest.TestCase):
         }, str(self.registry))
         self.verdict = self._write("verdict.json", {
             "verdict": "IMPROVED", "replicated": True, "tuple_hash": TUPLE,
-            "serving_hash": "5" * 64, "pool_hash": self.pool_sha,
+            "serving_hash": "5" * 64, "pool_hash": self.pool_sha, "dev_pool_hash": self.dev_pool_sha,
             "candidate": {"artifact_hash": "sha256:" + MODEL_SHA},
             "guardrails": {"refusal_kept": True, "tool_json_valid": True}})
         self.serving = self._write("serving.json", {
@@ -86,6 +96,9 @@ class PromoteGateTest(unittest.TestCase):
 
     def tearDown(self):
         self.patcher.stop()
+        promote_gate.OVERRIDE_LEDGER_PATH = self._ledger_patch
+        promote_gate.OVERRIDE_ANCHOR_PATH = self._anchor_path_patch
+        promote_gate.AMENDMENT_ROOT = self._amend_root_patch
         signing.PUBLIC_KEY_PATH = self._pub_patch
         if self._old_env_fp is None:
             os.environ.pop(signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV, None)
@@ -726,6 +739,95 @@ class DevPoolCliRequiredTest(unittest.TestCase):
             self.assertEqual(len(registry.load_registry(str(b.registry))), before)
         finally:
             b.tearDown()
+
+class PromoteGateSignedLedgerTest(unittest.TestCase):
+    def setUp(self):
+        self.b = PromoteGateTest()
+        self.b.setUp()
+
+    def tearDown(self):
+        self.b.tearDown()
+
+    def _add(self, ev, skip_max=10):
+        override_ledger.append_and_anchor(str(self.b.ledger_p), str(self.b.ledger_anchor_p),
+                                          ev, str(self.b.priv), "2026-12-24T12:00:00Z", skip_max=skip_max)
+
+    def test_clean_genesis_ledger_and_anchor_allow_accept(self):
+        ok, rep = promote_gate.evaluate(self.b._args(), today="2026-12-24")
+        self.assertTrue(ok, rep["reasons"])
+        self.assertEqual(rep["checks"]["override_ledger"], [])
+
+    def test_unamended_override_blocks_promotion(self):
+        self._add({"type": "override", "reason": "manual skip"})
+        ok, rep = promote_gate.evaluate(self.b._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("amendment" in r or "unamended" in r for r in rep["checks"]["override_ledger"]), rep["checks"])
+
+    def test_amended_override_with_real_matching_file_allowed(self):
+        raw = b'{"amendment":"owner-signed-change"}'
+        (self.b.dir / "amend1.json").write_bytes(raw)
+        sha = hashlib.sha256(raw).hexdigest()
+        self._add({"type": "override", "reason": "amended", "amendment_sha256": sha, "amendment_path": "amend1.json"})
+        ok, rep = promote_gate.evaluate(self.b._args(), today="2026-12-24")
+        self.assertTrue(ok, rep["reasons"])
+
+    def test_malformed_or_nonexistent_or_mismatched_amendment_denied(self):
+        raw_a = b'{"amend":"A"}'
+        (self.b.dir / "a.json").write_bytes(raw_a)
+        sha_a = hashlib.sha256(raw_a).hexdigest()
+        cases = [
+            {"type": "override", "amendment_sha256": "not-a-sha", "amendment_path": "a.json"},
+            {"type": "override", "amendment_sha256": "d" * 64, "amendment_path": "missing_file.json"},
+            {"type": "override", "amendment_sha256": "e" * 64, "amendment_path": "a.json"},
+            {"type": "override", "amendment_sha256": sha_a, "amendment_path": "../outside.json"},
+        ]
+        for ev in cases:
+            b2 = PromoteGateTest()
+            b2.setUp()
+            try:
+                override_ledger.append_and_anchor(str(b2.ledger_p), str(b2.ledger_anchor_p), ev,
+                                                  str(b2.priv), "2026-12-24T12:00:00Z")
+                ok, rep = promote_gate.evaluate(b2._args(), today="2026-12-24")
+                self.assertFalse(ok, f"case must deny: {ev}")
+                self.assertTrue(any("amendment" in r for r in rep["checks"]["override_ledger"]), rep["checks"])
+            finally:
+                b2.tearDown()
+
+    def test_truncated_to_genesis_with_stale_anchor_denied(self):
+        self._add({"type": "override", "reason": "real override"})
+        self.b.ledger_p.write_bytes(override_ledger._dump_doc([override_ledger.genesis_record()]))
+        ok, rep = promote_gate.evaluate(self.b._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("anchor" in r for r in rep["checks"]["override_ledger"]), rep["checks"])
+
+    def test_unanchored_append_denied(self):
+        override_ledger.append_event(str(self.b.ledger_p), {"type": "diagnostic_skip", "why": "x"},
+                                     str(self.b.priv), "2026-12-24T12:00:00Z")
+        ok, rep = promote_gate.evaluate(self.b._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("anchor" in r for r in rep["checks"]["override_ledger"]), rep["checks"])
+
+    def test_non_utf8_ledger_rejected_without_crash(self):
+        self.b.ledger_p.write_bytes(b"\xff\xfeinvalid")
+        ok, rep = promote_gate.evaluate(self.b._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(rep["checks"]["override_ledger"], rep["checks"])
+        self.assertTrue(any("utf-8" in r.lower() for r in rep["checks"]["override_ledger"]), rep["checks"])
+
+    def test_diagnostic_skip_cap_enforced_from_anchor(self):
+        for i in range(11):
+            self._add({"type": "diagnostic_skip", "i": i}, skip_max=10)
+        ok, rep = promote_gate.evaluate(self.b._args(), today="2026-12-24")
+        self.assertFalse(ok)
+        self.assertTrue(any("cap" in r for r in rep["checks"]["override_ledger"]), rep["checks"])
+
+    def test_diagnostic_skip_within_higher_anchor_cap_passes(self):
+        for i in range(11):
+            self._add({"type": "diagnostic_skip", "i": i}, skip_max=12)
+        ok, rep = promote_gate.evaluate(self.b._args(), today="2026-12-24")
+        self.assertTrue(ok, rep["reasons"])
+
+
 
 
 

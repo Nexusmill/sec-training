@@ -55,3 +55,48 @@ Human view of `docs/remediation_manifest.json`. Rows are never deleted.
 - **Finding:** Helium round-7 HIGH: AC4 passed only because dataset_v4 collapsed to 61 rows (40 primary, 54% synthetic) and the contract had no minimum dataset-size floor.
 - **Fix:** Grew real clean B pool from NIST NVD modern HIGH windows (4 cached raw pages, sha256s in manifests/clean_sources_growth.json) to 400 screened CWE+CVSS3.1 rows, plus screened trajectory tool_calls E (159) and A/D/H templates with explicit synthetic-*-clean labels. build_mix_v4 prefers grown source file first (dedup priority) with TRAIN_PRIMARY 24/30/24/18/24 (120 primary, exact weights, E all tool_calls) and TRAIN_H 10 -> 148 train rows (vs 61). Contract v1.2.5 min_train_rows=140 enforced in validate_dataset with regression tests. Final committed floor is 140 (contract 140, validator bootstrap default 140; manifest itself is HEAD-verified before build trusts its out_sha256, source bytes read once and rows parsed from those exact bytes, SRCS allowlist enforced).
 - **Source:** Helium REVIEW_ROUND7_2026-12-26 (local); owner choice Grow clean data first 2026-12-26 — status: fixed
+
+## 2026-12-26 — MEDIUM — ops/promote_gate.py
+- **Finding:** promote_gate pinned test_pool_sha256 but never dev_pool_sha256 (0 dev_pool refs on origin/main), allowing promotion comparison against substituted dev pool; Helium round-1 CRIT target.
+- **Fix:** Added --dev-pool (required fail-closed in evaluate) and dev_pool_sha256 contract pin check via _contract_pool_sha('dev_pool_sha256') mirrored on test_pool with negative domain-failure tests.
+- **Source:** Helium round-7 MEDIUM / frontier plan review #1 CRIT-1 — status: fixed
+
+## 2026-12-26 — MEDIUM — ops/promote_gate.py
+- **Finding:** _contract_pool_sha caught ValueError from signing.verify_file_matches_head (HEAD mismatch/missing trust root) as transient load_error causing main to skip recording REJECTED.
+- **Fix:** ValueError now returns deterministic pin_err (domain_failures), leaving load_error only for non-ValueError I/O errors on test-override paths; unit tests verify both classification and domain_failures.
+- **Source:** Helium round-7 / plan review ValueError classification finding — status: fixed
+
+## 2026-12-26 — MEDIUM — ops/pre_train_gate.py
+- **Finding:** signing.approval_review_window_open had zero production callers so exp review-acceptance window was never enforced on review intake while build/verify used signature+hash only.
+- **Fix:** Added pre_train_gate.review_accept_owner_approval and --review-accept-approval CLI intake mode in pre_train_gate.main calling signing.approval_review_window_open (real Ed25519 temp-HEAD tests assert spy called on production CLI and expired exp DENY exit 1, open window exit 0, dataset verify still succeeds on expired exp).
+- **Source:** Helium round-7 MEDIUM 'approval_review_window_open never called' — status: fixed
+
+## 2026-12-26 — HIGH — ops/pre_train_gate.py
+- **Finding:** Gate review found intake --root allowed caller to point owner public-key git trust anchor at attacker repo and forge approvals.
+- **Fix:** Removed --root CLI flag and root parameter from review_accept_owner_approval; intake always verifies under module ROOT git-HEAD key; tests patch module ROOT constant (no production override) and assert CLI rejects --root with SystemExit.
+- **Source:** adversary gate T1 review finding 1 — status: fixed
+
+## 2026-12-26 — HIGH — ops/promote_gate.py
+- **Finding:** check_serving throughput branch selected by mode string alone skipped ignore_eos, completion floor and ignored malformed min_tok_s.
+- **Fix:** Throughput branch now requires literal ignore_eos=True, positive n_probes matching measurement count, min_completion_tokens >= default floor with per-measurement completion_tokens >= floor, and present finite numeric min_tok_s before min-of-N comparison; tests for every bypass probe.
+- **Source:** adversary gate T1 review findings 2 and 3 — status: fixed
+
+## 2026-12-26 — MEDIUM — ops/promote_gate.py
+- **Finding:** test_pool and dev_pool pins were read via two independent verify_file_matches_head calls enabling mixed-snapshot contract pins (T1,D2).
+- **Fix:** _contract_pool_pins reads verified contract bytes ONCE and derives both pins from same raw bytes; unit test asserts verify_file_matches_head called exactly once even if second call would return different snapshot.
+- **Source:** adversary gate T1 review finding 4 — status: fixed
+
+## 2026-12-26 — HIGH — ops/promote_gate.py
+- **Finding:** Throughput mode bypassed ignore_eos/floor and malformed min_tok_s; test/dev pins read two snapshots; throughput floor conflicted with spec Behavior 8.
+- **Fix:** Throughput requires literal ignore_eos=True, n_probes match, present finite min_tok_s, probe_tokens positive int and completion_tokens >= int(0.95*probe_tokens) matching spec Behavior 8 defaults (486 for 512); pins read from one verified snapshot.
+- **Source:** adversary gate T1 round 1 & 2 reviews — status: fixed
+
+## 2026-12-26 — HIGH — ops/promote_gate.py
+- **Finding:** Dev-pool check hashed only CLI --dev-pool file, not the dev_pool_hash recorded inside verdict evidence.
+- **Fix:** check_verdict now requires verdict dev_pool_hash == contracted dev_pool_sha256 (expected_dev_pool_sha); baseline fixtures carry dev_pool_hash and negative test proves substituted verdict hash DENIES even with genuine CLI file.
+- **Source:** adversary gate T1 round 2 finding 1 — status: fixed
+
+## 2026-12-26 — HIGH — ops/override_ledger.py
+- **Finding:** Plan v2.2 required tamper-evident override/skip accounting in promote_gate (no pre-existing override ledger file existed in repo HEAD before this change).
+- **Fix:** Hash-chained Ed25519-signed ledger read under shared cross-process lock via verify_for_gate; external HEAD-verified spec/override_ledger_anchor.json provides exact count/head match (blocks truncation and in-flight generation races) AND supplies integer diagnostic_only_skip_max cap enforced unconditionally from that anchor (not from any program contract); override requires 64-hex amendment_sha256 matching existing amendment_path bytes; I/O/lock OSError returns status='io_error' classified into transient_errors so main() never persists a transient REJECTED.
+- **Source:** Helium frontier plan review #2 condition 2 — status: fixed
