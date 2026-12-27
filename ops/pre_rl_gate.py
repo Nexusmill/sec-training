@@ -21,41 +21,48 @@ POOL_NAMES = ("sft", "rl", "dev_tune", "dev_confirm", "anchor")
 
 
 def _extract(item):
-    """Return (variants_list_of_nonempty_strings, invalid_content_count). Never coerces non-string content."""
+    """Return (variants_list_of_nonempty_strings, invalid_content_count).
+
+    Emits prompt and EACH individual non-empty message content as separate variants (plus full
+    conversation text) so a shared single message is caught by exact SHA even inside long distinct
+    conversations. Never coerces non-string content and never swallows falsy non-list `messages`.
+    """
     if not isinstance(item, dict):
         return [], 1
     variants = []
+    bad_count = 0
     p = item.get("prompt")
     if isinstance(p, str) and p.strip():
         variants.append(p.strip())
     elif p is not None and not isinstance(p, str):
-        # non-string prompt field is malformed content too
-        bad_prompt = 1
+        bad_count += 1
+
+    msgs = item.get("messages")
+    if msgs is None:
+        msgs_list = []
     else:
-        bad_prompt = 0
-    msgs = item.get("messages") or []
+        msgs_list = msgs
     msg_parts = []
-    bad_content = 0
-    if not isinstance(msgs, list):
-        bad_content += 1
+    if not isinstance(msgs_list, list):
+        bad_count += 1
     else:
-        for m in msgs:
+        for m in msgs_list:
             if not isinstance(m, dict):
-                bad_content += 1
+                bad_count += 1
                 continue
             if "content" in m and not isinstance(m.get("content"), str):
-                bad_content += 1
+                bad_count += 1
                 continue
             c = m.get("content")
             if isinstance(c, str) and c.strip():
-                msg_parts.append(c.strip())
+                cs = c.strip()
+                msg_parts.append(cs)
+                variants.append(cs)
     joined = " ".join(msg_parts).strip()
     if joined:
         variants.append(joined)
-    if not variants and (isinstance(p, str) and p.strip()):
-        variants.append(p.strip())
     uniq = list(dict.fromkeys(variants))
-    return uniq, bad_content + (1 if (p is not None and not isinstance(p, str)) else 0)
+    return uniq, bad_count
 
 
 def _text(item):

@@ -39,10 +39,16 @@ def _ram_gb():
             if not ok or m.ullTotalPhys == 0:
                 return None, None
             return round(m.ullTotalPhys / (1024 ** 3), 2), round(m.ullAvailPhys / (1024 ** 3), 2)
-        pages = os.sysconf("SC_PHYS_PAGES")
-        page_size = os.sysconf("SC_PAGE_SIZE")
-        avail = os.sysconf("SC_AVPHYS_PAGES")
+        try:
+            pages = os.sysconf("SC_PHYS_PAGES")
+            page_size = os.sysconf("SC_PAGE_SIZE")
+        except (ValueError, OSError):
+            return None, None
         total_gb = round(pages * page_size / (1024 ** 3), 2) if (pages and pages > 0 and page_size > 0) else None
+        try:
+            avail = os.sysconf("SC_AVPHYS_PAGES")
+        except (ValueError, OSError):
+            avail = None
         avail_gb = round(avail * page_size / (1024 ** 3), 2) if (avail is not None and avail >= 0 and page_size > 0) else None
         return total_gb, avail_gb
     except Exception:
@@ -74,10 +80,12 @@ def _physical_cores():
 
 def _parse_proc_mounts(text):
     out = set()
+    table = {"040": " ", "011": "\t", "012": "\n", "134": "\\"}
     for line in (text or "").splitlines():
         parts = line.split()
         if len(parts) >= 2:
-            mp = parts[1].replace("\\040", " ")
+            # Single-pass unescape of all Linux /proc/mounts octal escapes (\040 space, \011 tab, \012 newline, \134 backslash)
+            mp = re.sub(r"\\(040|011|012|134)", lambda m: table[m.group(1)], parts[1])
             if mp.startswith("/"):
                 out.add(mp)
     return sorted(out)

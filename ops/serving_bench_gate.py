@@ -8,8 +8,11 @@ llama-server with the preset flags and timing a chat completion; asserts
 >= --min-tok-s (default 200). Emits a JSON report artifact; exits 1 on any fail.
 """
 import argparse
+import contextlib
 import hashlib
 import json
+import math
+import os
 import struct
 import subprocess
 import sys
@@ -39,9 +42,8 @@ FTYPE_NAMES = {
 ALLOWED_QUANT_PREFIXES = ("Q8", "F16", "BF16", "ALL_F32", "F32")  # Q8_0 or better only (no Q6/Q5/Q4/Q3/Q2)
 
 
-def parse_ini_preset(ini_path, preset):
-    """Return the key=value dict of [preset] from a models.ini file."""
-    text = Path(ini_path).read_text(encoding="utf-8", errors="replace")
+def parse_ini_text(text, preset):
+    """Pure parse of [preset] from already-loaded models.ini text (caller supplies snapshot text)."""
     cur = None
     out = {}
     for raw in text.splitlines():
@@ -55,6 +57,11 @@ def parse_ini_preset(ini_path, preset):
             k, v = line.split("=", 1)
             out[k.strip()] = v.strip().strip('"').strip("'")
     return out
+
+
+def parse_ini_preset(ini_path, preset):
+    """Return the key=value dict of [preset] from a models.ini file (path wrapper over parse_ini_text)."""
+    return parse_ini_text(Path(ini_path).read_text(encoding="utf-8", errors="replace"), preset)
 
 
 def _read_str(f):
@@ -323,75 +330,365 @@ def evaluate(models_ini, preset_name, min_tok_s=200.0, engine_dir=DEFAULT_ENGINE
 
 
 
+def _is_hex64(s):
+    return isinstance(s, str) and len(s) == 64 and all(c in "0123456789abcdef" for c in s.lower())
+
+
+def _port_in_use(port):
+    import socket
+    s = socket.socket()
+    s.settimeout(1.0)
+    try:
+        return s.connect_ex(("127.0.0.1", int(port))) == 0
+    finally:
+        try:
+            s.close()
+        except OSError:
+            pass
+
+
+def _established_server_pids(server_port, client_port):
+    """Return owning PIDs of kernel TCP ESTABLISHED server-side rows for exact (server_port, client_port) tuple."""
+    import ctypes
+    import socket as _sock
+    import struct
+    TCP_TABLE_OWNER_PID_ALL = 5
+    AF_INET = 2
+    MIB_TCP_STATE_ESTAB = 5
+
+    class MIB_TCPROW_OWNER_PID(ctypes.Structure):
+        _fields_ = [("dwState", ctypes.c_ulong), ("dwLocalAddr", ctypes.c_ulong), ("dwLocalPort", ctypes.c_ulong),
+                    ("dwRemoteAddr", ctypes.c_ulong), ("dwRemotePort", ctypes.c_ulong), ("dwOwningPid", ctypes.c_ulong)]
+
+    iph = ctypes.windll.iphlpapi
+    size = ctypes.c_ulong(0)
+    iph.GetExtendedTcpTable(None, ctypes.byref(size), False, AF_INET, TCP_TABLE_OWNER_PID_ALL, 0)
+    buf = (ctypes.c_ubyte * size.value)()
+    rc = iph.GetExtendedTcpTable(buf, ctypes.byref(size), False, AF_INET, TCP_TABLE_OWNER_PID_ALL, 0)
+    if rc != 0:
+        raise OSError(f"GetExtendedTcpTable failed rc={rc}")
+    num = struct.unpack_from("<I", bytes(buf[:4]))[0]
+    rsz = ctypes.sizeof(MIB_TCPROW_OWNER_PID)
+    pids = []
+    for i in range(num):
+        off = 4 + i * rsz
+        r = MIB_TCPROW_OWNER_PID.from_buffer_copy(bytes(buf[off:off + rsz]))
+        if r.dwState == MIB_TCP_STATE_ESTAB and _sock.ntohs(r.dwLocalPort & 0xFFFF) == int(server_port) and _sock.ntohs(r.dwRemotePort & 0xFFFF) == int(client_port):
+            pids.append(r.dwOwningPid)
+    return pids
+
+
+def _verify_conn_owner(conn, server_port, expected_pid):
+    """Verify the EXACT persistent TCP connection carrying the HTTP response is owned on the server side by expected_pid.
+
+    Uses kernel GetExtendedTcpTable matching the live 5-tuple (remote server_port, local client_port of THIS conn.sock)
+    immediately after response bytes are read on the same socket -> cannot be spoofed by HTTP strings and cannot race
+    a different second connection.
+    """
+    if os.name != "nt":
+        raise RuntimeError("kernel TCP connection ownership verification requires Windows")
+    s = getattr(conn, "sock", None)
+    if s is None:
+        raise RuntimeError("HTTP connection socket closed before ownership verification")
+    lport = s.getsockname()[1]
+    peer = s.getpeername()
+    if int(peer[1]) != int(server_port):
+        raise RuntimeError(f"connection peer port {peer[1]} != expected server port {server_port}")
+    pids = _established_server_pids(server_port, lport)
+    if not pids or any(int(p) != int(expected_pid) for p in pids):
+        raise RuntimeError(f"server-side owner PID of connection tuple ({lport}->{server_port}) is {pids}, expected spawned pid {expected_pid}")
+    return True
+
+
+def _verify_loaded_model_on_conn(conn, server_port, expected_pid, expected_model_real):
+    """Verify process-owned /props (over verified persistent socket) reports loading expected_model_real.
+
+    Sequence: GET /props on THIS connection -> read raw bytes -> _verify_conn_owner proves THIS socket's server-side
+    kernel PID == expected_pid -> compare reported model_path realpath to expected_model_real realpath. Any foreign
+    listener, wrong spawned model or alternate loaded file fails closed.
+    """
+    conn.request("GET", "/props")
+    r = conn.getresponse()
+    raw = r.read()
+    if getattr(r, "status", 200) != 200:
+        raise OSError(f"/props returned non-200 status {getattr(r, 'status', None)}")
+    _verify_conn_owner(conn, server_port, expected_pid)
+    props = json.loads(raw.decode("utf-8"))
+    mp = props.get("model_path") if isinstance(props, dict) else None
+    if not isinstance(mp, str) or not mp:
+        raise RuntimeError(f"owned /props lacks model_path: {str(props)[:120]}")
+    if os.path.normcase(os.path.realpath(mp)) != os.path.normcase(os.path.realpath(expected_model_real)):
+        raise RuntimeError(f"loaded model_path {mp!r} != expected locked model {expected_model_real!r}")
+
+
+def _apply_timeout_to_conn(conn, timeout):
+    """Apply caller timeout to both HTTPConnection and already-connected socket."""
+    conn.timeout = float(timeout)
+    if getattr(conn, "sock", None) is not None:
+        conn.sock.settimeout(float(timeout))
+    return True
+
+
+def _safe_desc(v):
+    try:
+        return repr(v)[:60]
+    except Exception:
+        return "<" + type(v).__name__ + ">"
+
+
+def _as_finite_float(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    try:
+        f = float(v)
+    except (OverflowError, ValueError, TypeError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def _probe_tokens_ok(v):
+    return isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 10_000_000
+
+
+def _min_tok_s_valid(v):
+    f = _as_finite_float(v)
+    return f is not None and f > 0
+
+
+def _config_reasons(probe_tokens, min_tok_s):
+    rs = []
+    if not _probe_tokens_ok(probe_tokens):
+        rs.append(f"probe_tokens must be int in [1, 10000000], got {_safe_desc(probe_tokens)}")
+    if not _min_tok_s_valid(min_tok_s):
+        rs.append(f"min_tok_s must be finite numeric > 0, got {_safe_desc(min_tok_s)}")
+    return rs
+
+
+def _json_safe(v, _depth=0):
+    if _depth > 16:
+        return None
+    if v is None or isinstance(v, (bool, str)):
+        return v
+    if isinstance(v, int):
+        return v if abs(v) <= 10**15 else None
+    if isinstance(v, float):
+        return v if math.isfinite(v) else None
+    if isinstance(v, dict):
+        return {(k if isinstance(k, str) else type(k).__name__): _json_safe(val, _depth + 1)
+                for k, val in list(v.items())[:1000]}
+    if isinstance(v, (list, tuple)):
+        return [_json_safe(x, _depth + 1) for x in list(v)[:1000]]
+    return f"<{type(v).__name__}>"
+
+
+def _clean_measurement(m):
+    if not isinstance(m, dict):
+        return {}
+    return _json_safe(m)
+
+
+def _hash_open_file(fh):
+    fh.seek(0)
+    h = hashlib.sha256()
+    while True:
+        chunk = fh.read(1 << 20)
+        if not chunk:
+            break
+        h.update(chunk)
+    fh.seek(0)
+    return h.hexdigest()
+
+
+@contextlib.contextmanager
+def _locked_model_read(path):
+    """Hold model file under Windows OS sharing lock FILE_SHARE_READ (dwShareMode=0x1) for full read-only lifetime.
+
+    Non-Windows hosts FAIL CLOSED with RuntimeError (no unprotected open fallback).
+    """
+    if os.name != "nt":
+        raise RuntimeError("immutable model snapshot lock requires Windows CreateFileW sharing lock (this benchmark targets llama-server.exe); refusing unprotected non-Windows open")
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                                    wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    GENERIC_READ = 0x80000000
+    OPEN_EXISTING = 3
+    FILE_SHARE_READ = 0x00000001
+    FILE_ATTRIBUTE_NORMAL = 0x00000080
+    h = kernel32.CreateFileW(str(path), GENERIC_READ, FILE_SHARE_READ, None, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, None)
+    invalid = wintypes.HANDLE(-1).value
+    if not h or h == invalid:
+        raise ctypes.WinError(ctypes.get_last_error())
+    fh = None
+    try:
+        fd = msvcrt.open_osfhandle(int(h), os.O_RDONLY)
+        fh = os.fdopen(fd, "rb")
+        yield fh
+    finally:
+        if fh is not None:
+            fh.close()
+        else:
+            kernel32.CloseHandle(h)
+
+
 def build_ignore_eos_report(model_sha, ini_sha, preset, min_tok_s, probe_tokens, measurements, base_pass=True,
                             quant_name=None, reasons_extra=None):
     """Pure spec-Behavior-8 throughput_ignore_eos report builder (min-of-N tok/s + probe sanity, no 1024 floor)."""
-    vals = [float(m["tok_s"]) for m in measurements if isinstance(m, dict) and isinstance(m.get("tok_s"), (int, float))]
-    floor = max(1, int(0.95 * int(probe_tokens)))
-    min_tps = min(vals) if vals else 0.0
-    reasons = list(reasons_extra or [])
+    reasons = list(reasons_extra or []) if isinstance(reasons_extra, list) else []
     if not base_pass:
         reasons.append("base serving checks (quant/spec/preset) failed")
-    if not measurements or len(measurements) != len(vals):
-        reasons.append("measurements missing or malformed")
-    elif len(vals) != int(len(measurements)):
-        reasons.append("tok_s missing in one or more measurements")
-    if len(measurements) == 0:
-        reasons.append("zero throughput probes")
+    reasons.extend(_config_reasons(probe_tokens, min_tok_s))
+    if not _is_hex64(ini_sha):
+        reasons.append("models_ini_sha256 missing or not a 64-hex sha256 digest (models.ini hash read failed)")
+    if not _is_hex64(model_sha):
+        reasons.append("model_sha256 missing or not a 64-hex sha256 digest (model hash read failed or not supplied)")
+    measurements = measurements if isinstance(measurements, list) else []
+    vals = []
+    clean_meas = []
+    malformed = 0
     for m in measurements:
+        cm = _clean_measurement(m)
+        clean_meas.append(cm)
+        # Validate and aggregate the EXACT values that will appear in emitted measurements (no raw/clean divergence)
+        tv = cm.get("tok_s") if isinstance(cm, dict) else None
+        tvf = _as_finite_float(tv)
+        ct = cm.get("completion_tokens") if isinstance(cm, dict) else None
+        if tvf is not None:
+            vals.append(tvf)
+        else:
+            malformed += 1
+            reasons.append(f"invalid or non-finite measurement tok_s {_safe_desc(tv)}")
+        if not isinstance(ct, int) or isinstance(ct, bool) or not (0 <= ct <= 10**12):
+            reasons.append(f"measurement completion_tokens invalid {_safe_desc(ct)}")
+
+    pt_val = probe_tokens if _probe_tokens_ok(probe_tokens) else 0
+    floor = max(1, (pt_val * 95) // 100) if pt_val else 1
+    for m in clean_meas:
         ct = m.get("completion_tokens") if isinstance(m, dict) else None
-        if not isinstance(ct, int) or isinstance(ct, bool) or ct < floor:
-            reasons.append(f"measurement completion_tokens {ct!r} below probe sanity floor {floor}")
-    if min_tps < float(min_tok_s):
-        reasons.append(f"min tok/s {min_tps:.2f} below required {float(min_tok_s):.2f}")
+        if isinstance(ct, int) and not isinstance(ct, bool) and ct < floor:
+            reasons.append(f"measurement completion_tokens {ct} below probe sanity floor {floor}")
+
+    mtf = _as_finite_float(min_tok_s)
+    mt_valid = mtf is not None and mtf > 0
+    mt_val = mtf if mt_valid else 0.0
+
+    min_tps = min(vals) if vals else 0.0
+    if not measurements:
+        reasons.append("zero throughput probes")
+    if malformed:
+        reasons.append(f"{malformed} malformed/non-finite measurements rejected")
+    if mt_valid and (not vals or min_tps < mt_val):
+        reasons.append(f"min tok/s {min_tps:.2f} below required {mt_val:.2f}")
+
     sv = sorted(vals)
-    median = sv[len(sv) // 2] if sv else 0.0
-    rep = {"mode": "throughput_ignore_eos", "pass": not reasons, "ignore_eos": True,
-           "model_sha256": model_sha, "models_ini_sha256": ini_sha, "preset": preset,
-           "quant": quant_name, "min_tok_s": float(min_tok_s), "probe_tokens": int(probe_tokens),
-           "n_probes": len(measurements), "measurements": [dict(m) for m in measurements],
+    n = len(sv)
+    median = (sv[n // 2] if n % 2 else (0.5 * sv[n // 2 - 1] + 0.5 * sv[n // 2])) if n else 0.0
+    if not math.isfinite(median) or not math.isfinite(min_tps):
+        reasons.append("computed min/median throughput non-finite")
+        median = 0.0 if not math.isfinite(median) else median
+        min_tps = 0.0 if not math.isfinite(min_tps) else min_tps
+    rep = {"mode": "throughput_ignore_eos", "pass": (not reasons) and bool(base_pass), "ignore_eos": True,
+           "model_sha256": model_sha if isinstance(model_sha, str) else None,
+           "models_ini_sha256": ini_sha if isinstance(ini_sha, str) else None,
+           "preset": preset if isinstance(preset, str) else f"<{type(preset).__name__}>",
+           "quant": quant_name if isinstance(quant_name, str) or quant_name is None else f"<{type(quant_name).__name__}>",
+           "min_tok_s": mt_val, "probe_tokens": pt_val,
+           "n_probes": len(measurements), "measurements": clean_meas,
            "measurement": {"tok_s": round(min_tps, 2), "median_tok_s": round(median, 2)},
-           "reasons": reasons}
+           "reasons": _json_safe(reasons)}
     return rep
 
 
 def measure_tps_ignore_eos(engine_dir, preset, port=8099, probe_tokens=512, n_runs=5, timeout=900):
-    """Launch llama-server with preset flags and run N probes carrying ignore_eos=True."""
-    proc = subprocess.Popen(build_server_args(engine_dir, preset, port),
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    """Launch llama-server and run N ignore_eos probes over ONE persistent HTTP connection.
+
+    After EVERY response is read on that connection (readiness, warmup, and each measured probe),
+    kernel GetExtendedTcpTable verifies the server-side owner PID of THAT connection's exact 5-tuple equals proc.pid.
+    No unauthenticated HTTP self-report is trusted as process identity, and no second-connection identity race exists.
+    """
+    expected_model = (preset or {}).get("model") if isinstance(preset, dict) else None
+    if not expected_model:
+        raise RuntimeError("preset lacks model path required for benchmark")
+    if not _probe_tokens_ok(probe_tokens):
+        raise RuntimeError(f"invalid probe_tokens {_safe_desc(probe_tokens)} — refusing to launch benchmark server")
+    if _port_in_use(port):
+        raise RuntimeError(f"port {port} already in use before launching benchmark llama-server — refusing to measure unrelated listener")
+    import http.client
+    server_args = build_server_args(engine_dir, preset, port)
+    proc = subprocess.Popen(server_args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                             creationflags=0x08000000 if sys.platform == "win32" else 0)
-    base = f"http://127.0.0.1:{port}"
+    conn = None
     try:
-        up = False
         t0 = time.time()
+        up = False
         while time.time() - t0 < 300:
+            if proc.poll() is not None:
+                raise RuntimeError(f"llama-server exited early with rc={proc.returncode} during startup")
             try:
-                with urllib.request.urlopen(base + "/v1/models", timeout=2) as r:
-                    r.read(1)
-                    up = True
-                    break
+                conn = http.client.HTTPConnection("127.0.0.1", int(port), timeout=5)
+                conn.request("GET", "/v1/models")
+                r = conn.getresponse()
+                r.read()
+                if getattr(r, "status", 200) != 200:
+                    raise OSError(f"llama-server not ready yet (HTTP status {r.status})")
+                _verify_conn_owner(conn, int(port), proc.pid)
+                _verify_loaded_model_on_conn(conn, int(port), proc.pid, expected_model)
+                up = True
+                break
+            except RuntimeError:
+                raise
             except Exception:
+                try:
+                    if conn is not None:
+                        conn.close()
+                except Exception:
+                    pass
+                conn = None
+                if proc.poll() is not None:
+                    raise RuntimeError(f"llama-server exited early while polling readiness")
                 time.sleep(1)
-        if not up:
-            raise RuntimeError("llama-server did not come up within 300 s")
+        if not up or conn is None:
+            raise RuntimeError("llama-server did not come up with verified process ownership within 300 s")
+        _apply_timeout_to_conn(conn, timeout)
         out = []
         for i in range(int(n_runs) + 1):
+            if proc.poll() is not None:
+                raise RuntimeError(f"llama-server exited early before probe {i}")
             payload = {"model": "x", "messages": [{"role": "user", "content": DEFAULT_PROBE_PROMPT}],
                        "max_tokens": int(probe_tokens), "ignore_eos": True}
             body = json.dumps(payload).encode()
-            req = urllib.request.Request(base + "/v1/chat/completions", data=body,
-                                         headers={"Content-Type": "application/json"})
             t = time.time()
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                j = json.load(r)
+            try:
+                conn.request("POST", "/v1/chat/completions", body=body, headers={"Content-Type": "application/json"})
+                resp = conn.getresponse()
+                raw = resp.read()
+            except (OSError, http.client.HTTPException) as exc:
+                raise RuntimeError(f"persistent benchmark connection failed on probe {i}: {type(exc).__name__}") from exc
+            if getattr(resp, "status", 200) != 200:
+                raise RuntimeError(f"/v1/chat/completions returned HTTP {resp.status} on probe {i} — failed response never counted as throughput")
             dt = time.time() - t
+            # Kernel-level owner PID check of the EXACT socket that just delivered `raw`
+            _verify_conn_owner(conn, int(port), proc.pid)
+            if proc.poll() is not None:
+                raise RuntimeError(f"llama-server exited during probe {i}")
+            j = json.loads(raw.decode("utf-8"))
             if i == 0:
-                continue  # warmup excluded
+                continue
             ct = (j.get("usage") or {}).get("completion_tokens") or 0
             out.append({"tok_s": round(ct / max(dt, 0.01), 2), "completion_tokens": ct,
                         "elapsed_s": round(dt, 3)})
+        _verify_loaded_model_on_conn(conn, int(port), proc.pid, expected_model)
         return out
     finally:
+        try:
+            if conn is not None:
+                conn.close()
+        except Exception:
+            pass
         try:
             proc.kill()
         except Exception:
@@ -402,31 +699,66 @@ def measure_tps_ignore_eos(engine_dir, preset, port=8099, probe_tokens=512, n_ru
 def evaluate_ignore_eos(models_ini, preset_name, min_tok_s=200.0, engine_dir=DEFAULT_ENGINE,
                         n_probes=5, probe_tokens=512, port=8099, timeout=900):
     report = {"models_ini": str(models_ini), "mode": "throughput_ignore_eos"}
-    preset = parse_ini_preset(models_ini, preset_name)
-    model = preset.get("model") or ""
-    qok, qname, qreason = quant_check(model) if model and Path(model).is_file() else (False, None, "model file missing")
-    sok, sreason = spec_check(preset)
-    base_ok = bool(qok and sok)
-    base_reasons = ([] if qok else [qreason]) + ([] if sok else [sreason])
-    model_sha, ini_sha = None, None
     try:
-        ini_sha = hashlib.sha256(Path(models_ini).read_bytes()).hexdigest()
-        if Path(model).is_file():
-            h = hashlib.sha256()
-            with open(model, "rb") as fh:
-                for chunk in iter(lambda: fh.read(1 << 20), b""):
-                    h.update(chunk)
-            model_sha = h.hexdigest()
+        ini_bytes = Path(models_ini).read_bytes()
+        ini_sha = hashlib.sha256(ini_bytes).hexdigest()
+    except Exception:
+        ini_bytes = None
+        ini_sha = None
+    preset = None
+    parse_err = "models.ini unreadable for hashing/parsing" if ini_bytes is None else None
+    if ini_bytes is not None:
+        try:
+            preset = parse_ini_text(ini_bytes.decode("utf-8", errors="replace"), preset_name)
+        except Exception as exc:
+            parse_err = f"models.ini preset parse error: {type(exc).__name__}: {exc}"[:200]
+            preset = None
+    if parse_err or not isinstance(preset, dict) or not preset:
+        why = parse_err or f"preset {preset_name!r} not found or empty in {models_ini}"
+        rep = build_ignore_eos_report(None, ini_sha, preset_name, min_tok_s, probe_tokens, [],
+                                      base_pass=False, reasons_extra=[why])
+        return False, rep
+
+    cfg_rs = _config_reasons(probe_tokens, min_tok_s)
+    ini_sha_rs = ([] if _is_hex64(ini_sha) else ["models.ini sha256 read failed or invalid"])
+    model_sha = None
+    qname = None
+    measurements = []
+    base_ok = False
+    base_reasons = []
+    model_raw = preset.get("model") or ""
+    try:
+        # Resolve final real target path ONCE before locking (symlink retarget of alias path cannot redirect downstream)
+        model_real = os.path.normcase(os.path.realpath(model_raw))
+        server_preset = dict(preset, model=model_real)
+        draft_keys = [k for k in ("spec-draft-model", "model-draft", "-md") if isinstance(preset.get(k), str) and preset.get(k).strip()]
+        for dk in draft_keys:
+            server_preset[dk] = os.path.normcase(os.path.realpath(server_preset[dk]))
+        with contextlib.ExitStack() as _locks:
+            model_fh = _locks.enter_context(_locked_model_read(model_real))
+            for _dk in draft_keys:
+                _locks.enter_context(_locked_model_read(server_preset[_dk]))
+            model_sha = _hash_open_file(model_fh)
+            model_sha_ok = _is_hex64(model_sha)
+            qok, qname, qreason = quant_check(model_real) if model_real else (False, None, "model missing")
+            sok, sreason = spec_check(server_preset)
+            base_ok = bool(qok and sok and model_sha_ok and not cfg_rs and not ini_sha_rs)
+            base_reasons = ([] if qok else [qreason]) + ([] if sok else [sreason]) + cfg_rs + ini_sha_rs
+            if not model_sha_ok:
+                base_reasons.append("model_sha256 missing/invalid from snapshot hash")
+            if base_ok:
+                try:
+                    measurements = measure_tps_ignore_eos(engine_dir, server_preset, port=port, probe_tokens=probe_tokens,
+                                                         n_runs=n_probes, timeout=timeout)
+                except Exception as exc:
+                    base_reasons.append(f"measurement error: {str(exc)[:300]}")
+                    base_ok = False
     except Exception as exc:
         base_ok = False
-        base_reasons.append(f"hash error: {exc!r}")
-    measurements = []
-    if base_ok:
-        try:
-            measurements = measure_tps_ignore_eos(engine_dir, preset, port=port, probe_tokens=probe_tokens, n_runs=n_probes, timeout=timeout)
-        except Exception as exc:
-            base_reasons.append(f"measurement error: {exc!r}")
-            base_ok = False
+        measurements = []
+        base_reasons = base_reasons or []
+        base_reasons.append(f"model lock/open/quant/hash error: {str(exc)[:250]}")
+
     rep = build_ignore_eos_report(model_sha, ini_sha, preset_name, min_tok_s, probe_tokens,
                                   measurements, base_pass=base_ok, quant_name=qname, reasons_extra=base_reasons)
     return rep["pass"], rep

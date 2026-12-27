@@ -39,7 +39,7 @@ def wilson_cc_lower_95(passes: int, n: int) -> float:
     return num / den
 
 
-def build_signed_report(outcomes, seed: int, private_key_path) -> dict:
+def build_signed_report(outcomes, seed: int, private_key_path, dataset_sha256=None, license_manifest_sha256=None, teacher_kind=None) -> dict:
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError("seed must be int")
     vals = [bool(x) for x in outcomes]
@@ -48,16 +48,28 @@ def build_signed_report(outcomes, seed: int, private_key_path) -> dict:
                "pass_rate": (passes / len(vals) if vals else 0.0),
                "wilson_lower_95": (wilson_lower_95(passes, len(vals)) if vals else 0.0),
                "wilson_cc_lower_95": (wilson_cc_lower_95(passes, len(vals)) if vals else 0.0)}
+    if dataset_sha256 is not None:
+        payload["dataset_sha256"] = str(dataset_sha256)
+    if license_manifest_sha256 is not None:
+        payload["license_manifest_sha256"] = str(license_manifest_sha256)
+    if teacher_kind is not None:
+        payload["teacher_kind"] = str(teacher_kind).strip()
     doc = dict(payload)
     doc["signature"] = signing.sign(str(private_key_path), signing.canonical_record_bytes(payload))
     return doc
 
 
-def verify_audit_doc(doc, program_contract) -> tuple:
+def verify_audit_doc(doc, program_contract, expected_dataset_sha256=None, expected_license_manifest_sha256=None, expected_teacher_kind=None) -> tuple:
     problems = []
     try:
         if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
             return False, ["audit report schema mismatch"]
+        if expected_dataset_sha256 is not None and doc.get("dataset_sha256") != expected_dataset_sha256:
+            problems.append(f"audit dataset_sha256 binding mismatch (got {str(doc.get('dataset_sha256'))[:16]} expected {str(expected_dataset_sha256)[:16]})")
+        if expected_license_manifest_sha256 is not None and doc.get("license_manifest_sha256") != expected_license_manifest_sha256:
+            problems.append("audit license_manifest_sha256 binding mismatch (replayed audit or swapped license manifest)")
+        if expected_teacher_kind is not None and doc.get("teacher_kind") != expected_teacher_kind:
+            problems.append(f"audit teacher_kind binding mismatch (signed={doc.get('teacher_kind')!r} vs receipts {expected_teacher_kind!r})")
         n = doc.get("n")
         passes = doc.get("passes")
         _check_kn(passes, n)
@@ -82,10 +94,12 @@ def verify_audit_doc(doc, program_contract) -> tuple:
     return not problems, problems
 
 
-def verify_audit_report_file(path, program_contract) -> tuple:
+def verify_audit_report_file(path, program_contract, expected_dataset_sha256=None, expected_license_manifest_sha256=None, expected_teacher_kind=None) -> tuple:
     try:
         raw = Path(path).read_bytes()
         doc = json.loads(raw.decode("utf-8"))
     except Exception as exc:
         return False, [f"audit report unreadable: {exc}"]
-    return verify_audit_doc(doc, program_contract)
+    return verify_audit_doc(doc, program_contract, expected_dataset_sha256=expected_dataset_sha256,
+                            expected_license_manifest_sha256=expected_license_manifest_sha256,
+                            expected_teacher_kind=expected_teacher_kind)

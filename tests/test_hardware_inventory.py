@@ -75,5 +75,28 @@ class HardwareInventoryTest(unittest.TestCase):
             tmp.cleanup()
 
 
+    def test_proc_mounts_unescapes_all_octal_escapes_without_double_decoding(self):
+        raw = "x /mnt/sp\\040ace ext4 rw 0 0\nx /mnt/tab\\011name ext4 rw 0 0\nx /mnt/nl\\012line ext4 rw 0 0\nx /mnt/bs\\134path ext4 rw 0 0\nx /mnt/lit\\134040 ext4 rw 0 0\n"
+        got = hi._parse_proc_mounts(raw)
+        self.assertIn("/mnt/sp ace", got)
+        self.assertIn("/mnt/tab\tname", got)
+        self.assertIn("/mnt/nl\nline", got)
+        self.assertIn("/mnt/bs\\path", got)
+        self.assertIn("/mnt/lit\\040", got)
+        self.assertNotIn("/mnt/lit ", got)
+
+    def test_posix_unsupported_avail_pages_keeps_total_ram(self):
+        def fake_sysconf(key):
+            if key == "SC_PHYS_PAGES":
+                return 1000000
+            if key == "SC_PAGE_SIZE":
+                return 4096
+            raise ValueError("SC_AVPHYS_PAGES unsupported")
+        with mock.patch.object(hi.os, "name", "posix"), mock.patch.object(hi.os, "sysconf", side_effect=fake_sysconf, create=True):
+            tot, av = hi._ram_gb()
+        self.assertIsNotNone(tot, "obtainable total RAM must survive avail-pages sysconf ValueError")
+        self.assertIsNone(av)
+
+
 if __name__ == "__main__":
     unittest.main()

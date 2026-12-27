@@ -76,6 +76,17 @@ def evaluate_manifest(manifest, policy_path=None, scope="train"):
             return False, {"schema": "ingest-license-receipt-v1", "ok": False, "scope": scope,
                            "manifest_sha256": None, "policy_sha256": hashlib.sha256(pol_raw).hexdigest(),
                            "problems": [f"manifest unreadable: {exc}"]}
+    elif isinstance(manifest, (bytes, bytearray)):
+        # Raw-bytes entry: caller already holds single-read buffer and passes its exact bytes here;
+        # policy and manifest are parsed from that same buffer (zero path reopen -> no TOCTOU).
+        man_bytes = bytes(manifest)
+        try:
+            man = json.loads(man_bytes.decode("utf-8"))
+        except Exception as exc:
+            return False, {"schema": "ingest-license-receipt-v1", "ok": False, "scope": scope,
+                           "manifest_sha256": hashlib.sha256(man_bytes).hexdigest(),
+                           "policy_sha256": hashlib.sha256(pol_raw).hexdigest(),
+                           "problems": [f"manifest bytes invalid JSON/UTF-8: {exc}"]}
     else:
         man = manifest
         man_bytes = json.dumps(man, sort_keys=True).encode("utf-8")

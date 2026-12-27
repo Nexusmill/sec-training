@@ -115,6 +115,11 @@ class PreRlGateTest(unittest.TestCase):
                 self.assertEqual(prl.main(args), 1)
                 rep = json.loads(out.read_text(encoding="utf-8"))
                 self.assertFalse(rep.get("contract_expected_head", True))
+                self.assertFalse(any("program contract load failed" in p for p in rep["problems"]), rep["problems"])
+                self.assertTrue(any("scaffold_sha" in p for p in rep["problems"]), rep["problems"])
+                args_ok = list(args)
+                args_ok[args_ok.index("--expected-scaffold-sha") + 1] = "s1"
+                self.assertEqual(prl.main(args_ok), 0)
                 with mock.patch("os.replace", side_effect=OSError("simulated replace failure")):
                     with self.assertRaises(OSError):
                         prl._atomic_write(out, b"{}")
@@ -124,6 +129,28 @@ class PreRlGateTest(unittest.TestCase):
                 signing.PUBLIC_KEY_PATH = orig
         finally:
             tmp.cleanup()
+
+
+    def test_individual_message_shared_prefix_caught_despite_long_unique_suffixes(self):
+        shared = "shared private message body alpha beta gamma delta epsilon"
+        uniq_a = " ".join(f"ua{i}" for i in range(100))
+        uniq_b = " ".join(f"ub{i}" for i in range(100))
+        sets = [mk("sft"), mk("rl"), mk("dt"), mk("dc"), mk("anc")]
+        # two messages per item: first is the SAME 13-word message; second is 100 unique words
+        sets[0][0] = {"messages": [{"content": shared}, {"content": uniq_a}], "cluster": "uniq-ca"}
+        sets[1][0] = {"messages": [{"content": shared}, {"content": uniq_b}], "cluster": "uniq-cb"}
+        ok, rep = prl.evaluate_pool_sets(*sets, program_contract=rl_cfg(), min_ngram_jaccard=0.5)
+        self.assertFalse(ok, f"shared individual message buried in unique text must be caught: {rep['problems']}")
+        self.assertTrue(any("sha overlap" in p or "Jaccard" in p for p in rep["problems"]), rep["problems"])
+
+    def test_falsy_non_list_messages_container_fails_closed(self):
+        for bad_msgs in (False, "", 0, {}):
+            sets = [mk("sft"), mk("rl"), mk("dt"), mk("dc"), mk("anc")]
+            sets[0][0] = {"prompt": "valid unique prompt words one two three four five six", "messages": bad_msgs,
+                          "cluster": f"u-cluster-{repr(bad_msgs)}"}
+            ok, rep = prl.evaluate_pool_sets(*sets, program_contract=rl_cfg())
+            self.assertFalse(ok, f"messages={bad_msgs!r} must not be coerced to empty list")
+            self.assertTrue(any("non-string" in p or "invalid" in p or "content" in p for p in rep["problems"]), rep["problems"])
 
 
 if __name__ == "__main__":

@@ -506,7 +506,12 @@ def _active_bypass(args, tuple_hash=None):
 
 
 def verified_sft_receipts_check(dataset_path, dataset_cfg, policy, receipts_path):
-    """Verify Phase 1 receipts for phase='verified_sft' datasets (fail-closed -> (ok, reason))."""
+    """Verify Phase 1 receipts for phase='verified_sft' datasets (fail-closed -> (ok, reason)).
+
+    Binds receipts cryptographically to the exact dataset file sha256 and license manifest sha256
+    via fields inside the Ed25519-signed reexecution audit payload (never trusts unsigned receipt
+    JSON alone to bind evidence), and requires explicit non-empty teacher_kind provenance.
+    """
     try:
         from ops import reexec_audit as _ra, ingest_license_gate as _ilg
     except ImportError:
@@ -522,20 +527,34 @@ def verified_sft_receipts_check(dataset_path, dataset_cfg, policy, receipts_path
         mtr = dataset_cfg.get("min_train_rows")
         if isinstance(mtr, bool) or not isinstance(mtr, int) or mtr < min_vt:
             return False, f"contract min_train_rows {mtr!r} below policy min_verified_traces {min_vt}"
-        nrows = sum(1 for l in Path(dataset_path).read_text(encoding="utf-8").splitlines() if l.strip())
+        ds_bytes = Path(dataset_path).read_bytes()
+        ds_sha = hashlib.sha256(ds_bytes).hexdigest()
+        nrows = sum(1 for l in ds_bytes.decode("utf-8").splitlines() if l.strip())
         if nrows < min_vt:
             return False, f"dataset row count {nrows} below min_verified_traces {min_vt}"
-        ap = rec.get("reexec_audit_path")
-        aok, aprobs = _ra.verify_audit_report_file(ap or "", policy)
-        if not aok:
-            return False, "reexec audit report failed verification: " + "; ".join(aprobs[:3])
+        rec_ds_sha = rec.get("dataset_sha256")
+        if not _is_hex64(rec_ds_sha) or rec_ds_sha.lower() != ds_sha:
+            return False, f"receipts dataset_sha256 {rec_ds_sha!r} does not match gated dataset sha256 {ds_sha}"
         lp = rec.get("license_manifest_path")
         if not lp or not Path(lp).is_file():
             return False, "license_manifest_path missing or unreadable"
-        lok, lrep = _ilg.evaluate_manifest(Path(lp), policy_path=policy.get("license_policy_path"), scope="train")
+        lm_bytes = Path(lp).read_bytes()
+        lm_sha = hashlib.sha256(lm_bytes).hexdigest()
+        teacher_kind = rec.get("teacher_kind")
+        if not isinstance(teacher_kind, str) or not teacher_kind.strip():
+            return False, f"teacher_kind missing or invalid ({teacher_kind!r}) — explicit provenance required (fail closed)"
+        teacher_kind = teacher_kind.strip()
+        ap = rec.get("reexec_audit_path")
+        aok, aprobs = _ra.verify_audit_report_file(
+            ap or "", policy, expected_dataset_sha256=ds_sha, expected_license_manifest_sha256=lm_sha,
+            expected_teacher_kind=teacher_kind)
+        if not aok:
+            return False, "reexec audit report failed verification (dataset/license/teacher binding or signature): " + "; ".join(aprobs[:3])
+        lok, lrep = _ilg.evaluate_manifest(lm_bytes, policy_path=policy.get("license_policy_path"), scope="train")
+        if lrep.get("manifest_sha256") != lm_sha:
+            return False, f"license evaluation consumed sha {lrep.get('manifest_sha256')!r} != bound manifest sha {lm_sha}"
         if not lok:
             return False, f"license manifest failed ingest_license_gate ({len(lrep.get('problems', []))} problems)"
-        teacher_kind = str(rec.get("teacher_kind") or "local_open_weight")
         if teacher_kind != "local_open_weight":
             cp = rec.get("legal_clearance_path")
             if not cp or not Path(cp).is_file():

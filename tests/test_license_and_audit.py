@@ -97,5 +97,24 @@ class WilsonAndAuditTest(unittest.TestCase):
             tmp.cleanup()
 
 
+def test_evaluate_manifest_raw_bytes_input_exact_hash_and_bad_bytes():
+    import hashlib
+    with tempfile.TemporaryDirectory() as td:
+        pol = Path(td) / "policy.json"
+        pol.write_text(json.dumps({
+            "train_allowed_spdx": ["MIT", "Apache-2.0"],
+            "eval_only_extra_spdx": [],
+            "forbidden_spdx_substrings": ["GPL"],
+        }), encoding="utf-8")
+        man = {"sources": [{"id": "s1", "repo_url": "https://example.invalid/r", "commit_sha": "abc123",
+                            "wrapper_spdx": "MIT", "components": [{"name": "liba", "spdx": "MIT"}]}]}
+        raw = json.dumps(man).encode("utf-8")
+        ok, rep = ilg.evaluate_manifest(raw, str(pol), scope="train")
+        assert ok, rep["problems"]
+        assert rep["manifest_sha256"] == hashlib.sha256(raw).hexdigest(), rep
+        ok_bad, rep_bad = ilg.evaluate_manifest(b"{not valid json", str(pol), scope="train")
+        assert not ok_bad and rep_bad["problems"]
+
+
 if __name__ == "__main__":
     unittest.main()
