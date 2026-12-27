@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "cab864b531a996b9d7e2549fe33422e09e71b039",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261227-035223",
+ "files": {
+  "docs/remediation_manifest.json": {
+   "sha": "283b20433f829669703388bc3dcaf022f5e860275f6a60d50544d45293341305",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-035218",
+   "artifact": ".adversary\\reviews\\gate_20261227-035218.md"
+  },
+  "ops/kg_graph_rag.py": {
+   "sha": "ec4405103ec200d7cbeb74be4cdd40391d881d3daf05172756f2d264116691e7",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-035218",
+   "artifact": ".adversary\\reviews\\gate_20261227-035218.md"
+  },
+  "scripts/build_kg_tasks.py": {
+   "sha": "e8e14a2bc4cac42606269b70d76c5cea4c1500c8abb4b990a86fbc48df7f50dc",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-035218",
+   "artifact": ".adversary\\reviews\\gate_20261227-035218.md"
+  },
+  "tests/test_kg_graph_rag_and_tasks.py": {
+   "sha": "078bc3837d0023284b18d4497034d8805892b960e593cab60e99d83d1dd1095d",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-035218",
+   "artifact": ".adversary\\reviews\\gate_20261227-035218.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-035218.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 920, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['docs/REMEDIATION_MANIFEST.md', 'docs/remediation_manifest.json', 'ops/kg_graph_rag.py', 'scripts/build_kg_tasks.py', 'tests/test_kg_graph_rag_and_tasks.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed all five staged files and traced the changed implementations against their documented contracts, callers, and tests. In `docs/REMEDIATION_MANIFEST.md`, I checked the five appended KG-T2 rows against the corresponding JSON entries and against the supplied implementation windows: hash-file fail-closed validation, direct-API decontamination canonicalization, attempt/multiplier failure behavior, operational error propagation from lookup, and one-shot sampler iterator handling. The IDs, findings, fixes, ordering, and append-only placement are consistent with the JSON additions and surrounding Markdown format.\r\n\r\nIn `docs/remediation_manifest.json`, I checked JSON structure around the closing `YK-FINAL-CONSOLIDATED` object and array terminator, the required fields and statuses on all five new objects, and exact agreement of IDs, severities, affected files, findings, and fixes with the human-readable manifest. Each entry has `status: fixed`, and the five code-facing claims are supported by the visible changed code rather than merely asserted.\r\n\r\nIn `ops/kg_graph_rag.py`, I traced `lookup_cwe_graph` for non-string IDs, empty or whitespace-only strings, unknown string IDs, known IDs, and config/graph load failures. Removing the broad `try/except` allows `load_config` and `_graph` operational failures to propagate while preserving `_not_found` for unknown IDs after a valid graph loads. The revised docstring distinguishes ID-level non-raising behavior from operational failures. I also traced `compute_sampling_weights` with `None`, concrete collections, and one-shot generators: `wanted_ids` is materialized once before filtering, preserving graph-order iteration and avoiding repeated iterator consumption. Clamping, empty-selection handling, and the returned dictionary shape are unchanged.\r\n\r\nIn `scripts/build_kg_tasks.py`, I traced `_load_hashes` across `.json` paths, JSON-looking line files, line-oriented files, malformed JSON, non-list JSON, non-string list elements, blank lines, whitespace, uppercase hashes, and malformed hex values. Both branches converge on the 64-character lowercase hexadecimal validator. In `build_tasks`, I checked negative counts, `max_attempts_multiplier < 1`, maximum-attempt calculation, loop termination for zero and positive counts, direct-API hash normalization, shortfall postcondition, and the boundary before `write_outputs`. The visible code ensures shortfalls raise rather than returning partial rows, and the new CLI failure test confirms no output file is created on that path. I found no concrete regression in these paths.\r\n\r\nIn `tests/test_kg_graph_rag_and_tasks.py`, I checked placement of the added methods inside their respective `unittest.TestCase` classes, discovery compatibility, temporary-directory cleanup, assertions, and interactions with existing tests. The tests cover missing configuration versus unknown IDs, generator materialization, malformed hash files, uppercase/padded API hashes, multiplier zero, and CLI non-creation of partial output. The additional imports are redundant but harmless and do not alter behavior.\r\n\r\nFindings:\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-035218.md": {
+   "embedded": "eec1135921870511c8c8e651f0e8ef9278f9946837cdb298bed8f787769b8690",
+   "disk": "eec1135921870511c8c8e651f0e8ef9278f9946837cdb298bed8f787769b8690"
+  }
+ },
+ "mac_key_created": "2026-12-27T03:39:24",
+ "chain_prior": "24d655c166973d9923b6475527fd9deaf26eaf1063f03d1dd7199a2fa3bd56de",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "MUamYrFTaZDYX7vuCTZuHNRj7hueEAipU8cqdvuCPtmF6NQQARrmZ2J4nO+17aTzJlPS9O84ETmFHaQbKzPvDA==",
+ "mac": "dbc7a95ef7c0fbe5cbc1a5493d7beb9dbebe181e1c39bc0cd683700a645f1ce0"
+}
