@@ -365,6 +365,40 @@ class TestTier2AuditRegressions(unittest.TestCase):
         loss2.backward()
         self.assertTrue(_torch.isfinite(logits2.grad).all().item())
 
+    def test_rank1_old_list_adv_and_kl_common_broadcast_consistency(self):
+        # F1: rank-1 old_logprobs [B] aligns per sequence (both B!=T and B==T cases)
+        torch.manual_seed(3)
+        logits_a = torch.randn(2, 3, 6)
+        labels_a = torch.tensor([[1, 2, 3], [4, 5, 1]])
+        mask_a = torch.tensor([[True, True, True], [True, False, True]])
+        loss_old1d = rr.masked_policy_loss(logits_a, labels_a, mask_a, torch.zeros(2, 1), torch.tensor([0.1, 0.2]), 0.2, 0.0, 0.0)
+        loss_old2d = rr.masked_policy_loss(logits_a, labels_a, mask_a, torch.zeros(2, 1), torch.tensor([[0.1], [0.2]]), 0.2, 0.0, 0.0)
+        self.assertAlmostEqual(float(loss_old1d.item()), float(loss_old2d.item()), places=6)
+        logits_eq = torch.randn(2, 2, 6)
+        lab_eq = torch.tensor([[1, 2], [3, 4]])
+        m_eq = torch.ones(2, 2, dtype=torch.bool)
+        l_eq1 = rr.masked_policy_loss(logits_eq, lab_eq, m_eq, torch.zeros(2, 1), torch.tensor([0.1, 0.2]), 0.2, 0.0, 0.0)
+        l_eq2 = rr.masked_policy_loss(logits_eq, lab_eq, m_eq, torch.zeros(2, 1), torch.tensor([[0.1], [0.2]]), 0.2, 0.0, 0.0)
+        self.assertAlmostEqual(float(l_eq1.item()), float(l_eq2.item()), places=6)
+        # F2: Python list advantages [0.1, 0.2] equals tensor [2,1] advantages on [2,3]
+        l_list = rr.masked_policy_loss(logits_a, labels_a, mask_a, [0.1, 0.2], torch.zeros(2, 3), 0.2, 0.0, 0.0)
+        l_tens = rr.masked_policy_loss(logits_a, labels_a, mask_a, torch.tensor([[0.1], [0.2]]), torch.zeros(2, 3), 0.2, 0.0, 0.0)
+        self.assertAlmostEqual(float(l_list.item()), float(l_tens.item()), places=6)
+        # F3: rank-1 kl [1] with larger token mask [1,2] broadcasts cleanly (no RuntimeError)
+        l_k1 = rr.masked_policy_loss(torch.randn(1, 2, 6), torch.tensor([[1, 2]]), torch.ones(1, 2, dtype=torch.bool),
+                                     torch.tensor([[1.0]]), torch.zeros(1, 2), 0.2, 0.5, torch.tensor([0.5]))
+        self.assertTrue(torch.isfinite(l_k1).item())
+        # F4: reviewer exact reduction-unit case -> KL contribution equals 2.0 (not 1.0)
+        lg = torch.randn(2, 3, 6)
+        lab = torch.tensor([[1, 2, 3], [4, 5, 0]])
+        mk = torch.tensor([[True, False, True]])
+        old_z = torch.zeros(2, 3)
+        adv_z = torch.ones(2, 3)
+        l_coef1 = rr.masked_policy_loss(lg, lab, mk, adv_z, old_z, 0.2, 1.0, torch.tensor([[1.0, 2.0, 3.0]]))
+        l_coef0 = rr.masked_policy_loss(lg, lab, mk, adv_z, old_z, 0.2, 0.0, torch.tensor([[1.0, 2.0, 3.0]]))
+        self.assertAlmostEqual(float((l_coef1 - l_coef0).item()), 2.0, places=5)
+
+
 
 
 if __name__ == "__main__":

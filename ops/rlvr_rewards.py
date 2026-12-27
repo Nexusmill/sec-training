@@ -110,42 +110,51 @@ def clipped_surrogate_loss(logprobs, old_logprobs, advantages, clip_eps, kl_coef
 
 def masked_policy_loss(logits, labels, assistant_mask, advantages, old_logprobs,
                        clip_eps, kl_coef, kl_div):
-    """Assistant-masked PPO surrogate + KL loss.
+    """Assistant-masked PPO surrogate + KL loss with broadcast-safe pre-sanitization.
 
-    Broadcasts and sanitizes old_logprobs and advantages (both token-shaped and
-    sequence/[B]/[B,1] broadcast shapes) with torch.where BEFORE surrogate arithmetic
-    so masked NaN/Inf values cannot poison either forward loss or backward gradients.
+    Rank-1 sequence inputs of shape [B] (for token shape [B,T]) are aligned as [B,1] for BOTH
+    advantages and old_logprobs (using converted tensor rank, so list/tuple inputs behave like
+    tensors) before broadcasting to token shape and masking via torch.where before arithmetic.
+    Tensor KL and mask broadcast to a common shape and share numerator/denominator units.
     """
     mask_bool = assistant_mask.bool()
     safe_labels = torch.where(mask_bool, labels, torch.zeros_like(labels))
     log_probs = torch.log_softmax(logits, dim=-1)
     token_logprobs = log_probs.gather(-1, safe_labels.unsqueeze(-1)).squeeze(-1)
     token_shape = token_logprobs.shape
-    mask_b = torch.broadcast_to(mask_bool, token_shape)
 
     old_t = torch.as_tensor(old_logprobs, dtype=token_logprobs.dtype, device=token_logprobs.device)
+    if old_t.dim() == token_logprobs.dim() - 1:
+        old_t = old_t.unsqueeze(-1)
     old_b = torch.broadcast_to(old_t, token_shape)
+    mask_b = torch.broadcast_to(mask_bool, token_shape)
     safe_old_b = torch.where(mask_b, old_b, torch.zeros_like(old_b))
 
     adv_t = torch.as_tensor(advantages, dtype=token_logprobs.dtype, device=token_logprobs.device)
-    if torch.is_tensor(advantages) and advantages.dim() == token_logprobs.dim() - 1:
+    if adv_t.dim() == token_logprobs.dim() - 1:
         adv_t = adv_t.unsqueeze(-1)
     adv_b = torch.broadcast_to(adv_t, token_shape)
     safe_adv_b = torch.where(mask_b, adv_b, torch.zeros_like(adv_b))
 
-    # Also zero model token_logprobs at masked positions before exp() so extreme logit values cannot overflow in masked branch
     safe_token_lp = torch.where(mask_b, token_logprobs, torch.zeros_like(token_logprobs))
     raw_terms = -_clipped_surrogate_terms(safe_token_lp, safe_old_b, safe_adv_b, clip_eps)
     token_terms = torch.where(mask_b, raw_terms, torch.zeros_like(raw_terms))
     mask = mask_b.to(dtype=token_terms.dtype)
     count = mask.sum().clamp(min=1)
     masked_mean = token_terms.sum() / count
+
     if torch.is_tensor(kl_div) and kl_div.dim() > 0:
-        kl_vals = kl_div.to(dtype=mask.dtype)
-        kl_vals = torch.where(torch.broadcast_to(mask_bool, kl_vals.shape), kl_vals, torch.zeros_like(kl_vals))
-        kl_term = kl_vals.sum() / count
+        kl_vals = kl_div.to(dtype=token_terms.dtype)
+        kl_common_shape = torch.broadcast_shapes(mask_bool.shape, kl_vals.shape)
+        kl_mask_c = torch.broadcast_to(mask_bool, kl_common_shape)
+        kl_vals_c = torch.broadcast_to(kl_vals, kl_common_shape)
+        kl_masked = torch.where(kl_mask_c, kl_vals_c, torch.zeros_like(kl_vals_c))
+        kl_count = kl_mask_c.to(dtype=kl_masked.dtype).sum().clamp(min=1)
+        kl_term = kl_masked.sum() / kl_count
     else:
         kl_term = kl_div
     return masked_mean + kl_coef * kl_term
+
+
 
 
