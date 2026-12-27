@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "119b6a221b54051f894d50d8fbad4075676fa2b3",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-150322",
+ "files": {
+  "ops/rlvr_rewards.py": {
+   "sha": "25791c4109c5e81c353bcf110976620dc801a18ebc79825e39fcff48caa0ffb5",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-150318",
+   "artifact": ".adversary\\reviews\\gate_20261227-150318.md"
+  },
+  "tests/test_rlvr_grpo.py": {
+   "sha": "524fc412890a09e92f6c6b6e53855fd0170c4c3f754fee1be54e98cd5613e199",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-150318",
+   "artifact": ".adversary\\reviews\\gate_20261227-150318.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-150318.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 846, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['ops/rlvr_rewards.py', 'tests/test_rlvr_grpo.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed both staged files in the supplied scoped windows. In `ops/rlvr_rewards.py` I traced the optional-import fallback (`torch = None` after `ModuleNotFoundError`) into `_clipped_surrogate_terms`, `clipped_surrogate_loss`, and `masked_policy_loss`, checking that each torch-dependent entry point fails explicitly rather than dereferencing `None`; `grpo_advantage` has no added guard but is only reachable with tensor inputs, and the module\u2019s other reward/filter/KL helpers do not depend on torch. I also checked the early runtime check in `masked_policy_loss` against its existing mask/broadcast/KL flow; moving that docstring literal below executable code makes it no longer function as a docstring, but that is informational and not a behavioral defect. In `tests/test_rlvr_grpo.py` I checked every added `skipIf` decorator against the bodies visible in the scoped window, including `test_grpo_advantage_hand_computed`, `test_clipped_surrogate_with_kl_hand_computed_and_backward`, and the policy-loss regression tests. The material coverage issue is the class-level decorator on `TestTier2AuditRegressions`: that class is not exclusively torch-dependent, because its visible `test_finding1_pipeline_filters_bind_config` and `test_finding3_nonfinite_kl_config_and_vram_fail_closed` exercise config validation, filtering, KL guards, and CLI behavior without torch. Those checks are skipped along with the torch cases whenever torch is absent. I found no broken production path, incorrect surrogate arithmetic, or unguarded torch call introduced by the runtime guards.\r\n\r\n### Findings\r\n- **FINDING 1 [SEVERITY: LOW] \u2014 Class-wide skip suppresses non-torch regression tests when torch is absent**\r\n  - **File / Line / Symbol:** `tests/test_rlvr_grpo.py:233` (`TestTier2AuditRegressions`)\r\n  - **Quoted Code:** `@unittest.skipIf(torch is None, 'torch required for policy-loss tests')`\r\n  - **Producing Caller:** `unittest` discovery/runner executing `TestTier2AuditRegressions` in an environment without torch\r\n  - **Trigger Input / Sequence:** Run the test suite with torch not installed.\r\n  - **Broken Behavior / Impact:** Every test in the class is skipped, including non-torch checks such as `test_finding1_pipeline_filters_bind_config` and `test_finding3_nonfinite_kl_config_and_vram_fail_closed`, reducing regression coverage beyond the policy-loss tests the decorator targets. The redundant method-level skip on `test_finding4_masked_nans_do_not_poison_loss_or_gradients` is harmless.\r\n  - **CLASS SWEEP:**\r\n    - **Class & Testable Predicate:** Over-broad test skipping \u2014 a `skipIf` applies to tests that do not reference or require torch.\r\n    - **Matching Sites in Reviewed Bytes:**\r\n      - `tests/test_rlvr_grpo.py:233` (`TestTier2AuditRegressions`) \u2014 `@unittest.skipIf(torch is None, 'torch required for policy-loss tests')` \u2014 Trigger: torch unavailable \u2014 Impact: non-torch config/pipeline/CLI regression tests skipped \u2014 Scope: IN-SCOPE\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-150318.md": {
+   "embedded": "a36416f7f4913d777023dead7dead721cdfde36bc3026983cdadea4c720c7d97",
+   "disk": "a36416f7f4913d777023dead7dead721cdfde36bc3026983cdadea4c720c7d97"
+  }
+ },
+ "mac_key_created": "2026-12-27T13:22:19",
+ "chain_prior": "36cfcb57e4648a019afdb309d09b11e0674771739e762ade6d0c36872867a804",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "4Y3v3YvsSFdj7lP9O0OU4jhc5mXguzO0BZEBhqOUqyHo1REC8KQTWIG7D8ThUUOEomTRvjKVA0Ka4oBDs1YkAw==",
+ "mac": "b43719f8505b1d914e7d12644303dc0c01715bfc1c2ad985cfff4a058a555529"
+}
