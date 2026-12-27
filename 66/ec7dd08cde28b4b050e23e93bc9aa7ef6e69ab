@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "66ec7dd08cde28b4b050e23e93bc9aa7ef6e69ab",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-231320",
+ "files": {
+  "ops/kg_graph_rag.py": {
+   "sha": "036dc9ae65fcf3c187fc635d598f44089a6b247fa81c4c98265f41de0dea853e",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-231304",
+   "artifact": ".adversary/reviews/gate_20261226-231304.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261226-231304.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 617, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['ops/kg_graph_rag.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed the sole staged file, `ops/kg_graph_rag.py`, including all newly added executable code and `_selftest`. I traced configuration and graph loading through `load_config`, `_graph`, `_CONFIG_CACHE`, and `_GRAPH_CACHE`, checking path resolution, mtime-based cache keys, adjacency construction, degree accounting, cache replacement, and behavior when the KG or configuration cannot be read. I examined `lookup_cwe_graph` and `_not_found` for non-string input, whitespace normalization, unknown or out-of-range CWE/CAPEC identifiers, unknown ID prefixes, deterministic relation ordering, duplicate-neighbor suppression, in/out direction labeling, and preservation of the promise that string inputs do not raise. I specifically checked the placement of exception handling around configuration and graph loading and traced the subsequent mitigation lookup for reachable failure modes on normal configuration values.\r\n\r\nI also traced `get_mitigation_text` through optional pack configuration, relative and absolute paths, missing files, byte-level SHA-256 verification before parsing, UTF-8 and JSON errors, the two supported top-level JSON shapes, cache keys, non-dictionary payloads, and non-string or empty mitigation values. The hash comparison occurs before cached parsed content is returned, and the cache key includes the expected digest. I checked `compute_sampling_weights` for the requested-ID filtering, frequency flooring, empty selection, inverse-frequency arithmetic, clamping order, numeric return types, and the self-test\u2019s inverse-to-degree assertion; I found no demonstrated arithmetic defect for a valid configuration. I checked `tokenize`, `_tf`, and `cosine_similarity` for tokenization options, n-gram slicing bounds, non-string input handling, empty vectors, zero norms, and the similarity bounds asserted by the self-test. Finally, I reviewed `_selftest` and the CLI dispatch for consistency with the implementations they exercise, without treating configuration files not supplied in the payload as defective or assuming unspecified schema requirements. No defect surviving verification against the provided bytes was found.\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261226-231304.md": {
+   "embedded": "6a30c7751df32bd211223275ed36aa1695d1ab2f307e883c895442f0d19ab891",
+   "disk": "6a30c7751df32bd211223275ed36aa1695d1ab2f307e883c895442f0d19ab891"
+  }
+ },
+ "mac_key_created": "2026-12-26T23:06:23",
+ "chain_prior": "c332eb4b64528fcb82f86f5655a8d07493853fe56b57a31d226416122eb2a1f2",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "DksAGLI33E0UN/q8XbP7ZcwFSwixAByk84nu9DirOPx+7kGgvoKKUmPKvWiH09ZXE/TuBrVdPR3LJbhb7dJACA==",
+ "mac": "343cbdba1dcb9761e7bfbfdcaf4b157bbd0882e5637f8b13dbb663e2e1d5ce93"
+}
