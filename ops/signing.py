@@ -20,7 +20,8 @@ import os
 import subprocess
 from pathlib import Path
 
-from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
     Ed25519PublicKey,
@@ -47,8 +48,9 @@ def _git_head_public_key_hex(root: Path, rel_path: str = "spec/owner_ed25519_pub
         err = (r.stderr or "").strip()
         raise ValueError(f"git show HEAD:{rel_path} failed: {err or r.returncode}")
     head_hex = r.stdout.strip().lower()
-    if len(head_hex) != 64:
-        raise ValueError("git HEAD owner public key must be 64 hex chars")
+    if (len(head_hex) < 64 or len(head_hex) > 2048 or len(head_hex) % 2 != 0
+            or any(c not in "0123456789abcdef" for c in head_hex)):
+        raise ValueError("git HEAD owner public key must be even-length hex (32-byte raw Ed25519 or P-384 SPKI DER)")
     try:
         bytes.fromhex(head_hex)
     except ValueError as exc:
@@ -131,31 +133,48 @@ def load_public_key(path=None):
     if not p.is_file():
         raise ValueError(f"owner public key missing: {p}")
     text = p.read_text(encoding="utf-8").strip().lower()
-    if len(text) != 64:
-        raise ValueError("owner public key must be 64 hex chars (raw Ed25519 public key)")
+
     try:
         key_bytes = bytes.fromhex(text)
-    except ValueError as exc:
-        raise ValueError("owner public key must be 64 hex chars (raw Ed25519 public key)") from exc
+    except ValueError:
+        raise ValueError("owner public key must be hex (32-byte raw Ed25519 or P-384 SPKI DER)") from None
     if p.resolve() == default_key.resolve():
         head_hex = _git_head_public_key_hex(ROOT)
         if not hmac.compare_digest(text, head_hex):
             raise ValueError(
                 f"owner public key in working tree does not match git HEAD: {p}"
             )
-        key_bytes = bytes.fromhex(head_hex)
         _check_out_of_band_fingerprint(key_bytes)
-    return Ed25519PublicKey.from_public_bytes(key_bytes)
+    if len(key_bytes) == 32:
+        return Ed25519PublicKey.from_public_bytes(key_bytes)
+    try:
+        k = serialization.load_der_public_key(key_bytes)
+    except Exception as exc:
+        raise ValueError(f"owner public key hex is not valid SPKI DER: {exc}") from exc
+    if not isinstance(k, ec.EllipticCurvePublicKey) or not isinstance(k.curve, ec.SECP384R1):
+        raise ValueError("non-Ed25519 owner public key must be an ECDSA P-384 (SECP384R1) SPKI key")
+    return k
 
 
 def verify(message: bytes, signature_hex) -> bool:
-    """True only when `signature_hex` is a valid Ed25519 signature of `message`
-    under the pinned owner public key. Any failure returns False (fail closed)."""
-    if not isinstance(signature_hex, str) or len(signature_hex) != 128:
-        return False
+    """True only when signature_hex verifies under the pinned owner public key.
+
+    Key type is bound to the pinned key BYTES (32-byte Ed25519 raw or P-384 SPKI DER), never taken
+    from the untrusted record, so no algorithm-confusion downgrade is possible. ECDSA P-384 verifies
+    DER-encoded SHA384withECDSA signatures over canonical message bytes; Ed25519 verifies 128-hex raw.
+    Any failure returns False (fail closed)."""
     try:
-        sig = bytes.fromhex(signature_hex)
-        load_public_key().verify(sig, message)
+        key = load_public_key()
+        if isinstance(key, ec.EllipticCurvePublicKey):
+            if (not isinstance(signature_hex, str) or len(signature_hex) < 16
+                    or len(signature_hex) > 1024 or len(signature_hex) % 2 != 0
+                    or any(c not in "0123456789abcdefABCDEF" for c in signature_hex)):
+                return False
+            key.verify(bytes.fromhex(signature_hex), message, ec.ECDSA(hashes.SHA384()))
+            return True
+        if not isinstance(signature_hex, str) or len(signature_hex) != 128:
+            return False
+        key.verify(bytes.fromhex(signature_hex), message)
         return True
     except Exception:
         return False
@@ -178,15 +197,26 @@ def _parse_utc_timestamp(value, field="exp"):
 
 def _verify_with_head_key(message: bytes, signature_hex, root=None) -> bool:
     """Verify under the git-HEAD committed owner public key (independent of the test
-    PUBLIC_KEY_PATH override); fail closed on any error."""
-    if not isinstance(signature_hex, str) or len(signature_hex) != 128:
+    PUBLIC_KEY_PATH override); key algorithm bound to HEAD key bytes; fail closed on error."""
+    if not isinstance(signature_hex, str) or not (16 <= len(signature_hex) <= 1024) or any(c not in "0123456789abcdefABCDEF" for c in signature_hex):
         return False
     try:
         base = Path(root) if root is not None else ROOT
         hex_ = _git_head_public_key_hex(base)
-        _check_out_of_band_fingerprint(bytes.fromhex(hex_))
-        key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(hex_))
-        key.verify(bytes.fromhex(signature_hex), message)
+        kb = bytes.fromhex(hex_)
+        _check_out_of_band_fingerprint(kb)
+        if len(kb) == 32:
+            if len(signature_hex) != 128:
+                return False
+            key = Ed25519PublicKey.from_public_bytes(kb)
+            key.verify(bytes.fromhex(signature_hex), message)
+            return True
+        k = serialization.load_der_public_key(kb)
+        if not isinstance(k, ec.EllipticCurvePublicKey) or not isinstance(k.curve, ec.SECP384R1):
+            return False
+        if len(signature_hex) % 2 != 0:
+            return False
+        k.verify(bytes.fromhex(signature_hex), message, ec.ECDSA(hashes.SHA384()))
         return True
     except Exception:
         return False
@@ -197,7 +227,7 @@ def verify_curated_refusals_approval(record_bytes: bytes, artifact_bytes: bytes,
                                      contract_artifact_sha256: str, root=None) -> dict:
     """Verify the owner-signed curated-refusals approval record (fail closed).
 
-    Ed25519 signature over the canonical JSON of the record minus `sig`, plus the sha256
+    Owner-key signature (Ed25519 or ECDSA P-384 DER, bound to pinned HEAD key bytes) over canonical JSON minus `sig` plus sha256
     bindings: approval.artifact_sha256 == sha256(artifact) == contract pin ==
     provenance.artifact_sha256; approval.provenance_sha256 == sha256(provenance bytes).
 

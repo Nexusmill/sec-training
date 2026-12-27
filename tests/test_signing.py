@@ -9,6 +9,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -155,7 +157,11 @@ class TestOwnerPublicKeyTrustRoot(unittest.TestCase):
         signing.PUBLIC_KEY_PATH = self._orig_pub
         head_hex = signing._git_head_public_key_hex(self._orig_root)
         key = signing.load_public_key()
-        self.assertEqual(key.public_bytes_raw().hex(), head_hex)
+        if isinstance(key, ec.EllipticCurvePublicKey):
+            pub_hex = key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo).hex()
+        else:
+            pub_hex = key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
+        self.assertEqual(pub_hex, head_hex)
 
 
 class TestSpecTrustRoots(unittest.TestCase):
