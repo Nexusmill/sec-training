@@ -108,14 +108,25 @@ def clipped_surrogate_loss(logprobs, old_logprobs, advantages, clip_eps, kl_coef
     return -surrogate.mean() + kl_coef * kl_term
 
 
+def _align_seq_or_token_1d(t, token_shape):
+    """Align rank-1 vector for token_shape [B,T]: length B ALWAYS means per-sequence [B,1] (established
+    contract, including B==T); length T (only when L != B) means per-token vector [T] broadcast across batch."""
+    if t.dim() == 1 and len(token_shape) == 2:
+        if t.numel() == token_shape[0]:
+            return t.unsqueeze(-1)
+    return t
+
+
+
+
 def masked_policy_loss(logits, labels, assistant_mask, advantages, old_logprobs,
                        clip_eps, kl_coef, kl_div):
     """Assistant-masked PPO surrogate + KL loss with broadcast-safe pre-sanitization.
 
-    Rank-1 sequence inputs of shape [B] (for token shape [B,T]) are aligned as [B,1] for BOTH
-    advantages and old_logprobs (using converted tensor rank, so list/tuple inputs behave like
-    tensors) before broadcasting to token shape and masking via torch.where before arithmetic.
-    Tensor KL and mask broadcast to a common shape and share numerator/denominator units.
+    Rank-1 vectors of length B always align per sequence as [B,1] (including B==T);
+    length T vectors when L != B align as [T] token vectors across rows. Rule is identical for tensor and array-like inputs. Sanitizes broadcasted
+    old_logprobs and advantages via torch.where before surrogate arithmetic so masked NaNs
+    never poison forward loss or backward gradients. Tensor KL and mask share common-shape units.
     """
     mask_bool = assistant_mask.bool()
     safe_labels = torch.where(mask_bool, labels, torch.zeros_like(labels))
@@ -124,15 +135,13 @@ def masked_policy_loss(logits, labels, assistant_mask, advantages, old_logprobs,
     token_shape = token_logprobs.shape
 
     old_t = torch.as_tensor(old_logprobs, dtype=token_logprobs.dtype, device=token_logprobs.device)
-    if old_t.dim() == token_logprobs.dim() - 1:
-        old_t = old_t.unsqueeze(-1)
+    old_t = _align_seq_or_token_1d(old_t, token_shape)
     old_b = torch.broadcast_to(old_t, token_shape)
     mask_b = torch.broadcast_to(mask_bool, token_shape)
     safe_old_b = torch.where(mask_b, old_b, torch.zeros_like(old_b))
 
     adv_t = torch.as_tensor(advantages, dtype=token_logprobs.dtype, device=token_logprobs.device)
-    if adv_t.dim() == token_logprobs.dim() - 1:
-        adv_t = adv_t.unsqueeze(-1)
+    adv_t = _align_seq_or_token_1d(adv_t, token_shape)
     adv_b = torch.broadcast_to(adv_t, token_shape)
     safe_adv_b = torch.where(mask_b, adv_b, torch.zeros_like(adv_b))
 
@@ -154,6 +163,8 @@ def masked_policy_loss(logits, labels, assistant_mask, advantages, old_logprobs,
     else:
         kl_term = kl_div
     return masked_mean + kl_coef * kl_term
+
+
 
 
 

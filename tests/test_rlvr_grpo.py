@@ -398,6 +398,35 @@ class TestTier2AuditRegressions(unittest.TestCase):
         l_coef0 = rr.masked_policy_loss(lg, lab, mk, adv_z, old_z, 0.2, 0.0, torch.tensor([[1.0, 2.0, 3.0]]))
         self.assertAlmostEqual(float((l_coef1 - l_coef0).item()), 2.0, places=5)
 
+    def test_rank1_length_T_token_vector_and_per_seq_contract_nonvacuous(self):
+        torch.manual_seed(5)
+        # Exact reviewer contract trigger: B==T=2 advantages [1,3] per-sequence -> masked loss -7/3 (NOT -5/3)
+        lg_c = torch.zeros(2, 2, 1)
+        lab_c = torch.zeros(2, 2, dtype=torch.long)
+        mk_c = torch.tensor([[True, False], [True, True]])
+        loss_seq = rr.masked_policy_loss(lg_c, lab_c, mk_c, [1.0, 3.0], torch.zeros(2, 2), 0.2, 0.0, 0.0)
+        self.assertAlmostEqual(float(loss_seq.item()), -7.0 / 3.0, places=5)
+        # Non-vacuous old_logprobs checks use NONZERO advantages so surrogate ratio depends on old_logprobs
+        logits = torch.randn(2, 3, 6)
+        labels = torch.tensor([[1, 2, 3], [4, 5, 0]])
+        mask = torch.ones(2, 3, dtype=torch.bool)
+        adv_nz = torch.ones(2, 3)
+        # length T old_logprobs (length 3, B=2 != T=3) broadcasts across batch == explicit [2,3] repeat with nonzero advantages
+        l_old_vec = rr.masked_policy_loss(logits, labels, mask, adv_nz, torch.tensor([0.1, 0.2, 0.3]), 0.2, 0.0, 0.0)
+        l_old_full = rr.masked_policy_loss(logits, labels, mask, adv_nz, torch.tensor([[0.1, 0.2, 0.3], [0.1, 0.2, 0.3]]), 0.2, 0.0, 0.0)
+        self.assertAlmostEqual(float(l_old_vec.item()), float(l_old_full.item()), places=6)
+        # Discrimination check: length-B per-sequence interpretation gives DIFFERENT loss from token-vector under nonzero adv
+        l_old_as_seq = rr.masked_policy_loss(logits, labels, mask, adv_nz, torch.tensor([0.1, 0.2]), 0.2, 0.0, 0.0)
+        l_old_seq_exp = rr.masked_policy_loss(logits, labels, mask, adv_nz, torch.tensor([[0.1], [0.2]]), 0.2, 0.0, 0.0)
+        self.assertAlmostEqual(float(l_old_as_seq.item()), float(l_old_seq_exp.item()), places=6)
+        self.assertGreater(abs(float(l_old_vec.item()) - float(l_old_seq_exp.item())), 1e-4)
+        # List advantages length T=3 on B=2 -> token vector across batch (with nonzero adv non-vacuous check already by list values)
+        l_list_t = rr.masked_policy_loss(logits, labels, mask, [0.1, 0.2, 0.3], torch.zeros(2, 3), 0.2, 0.0, 0.0)
+        l_ten_t = rr.masked_policy_loss(logits, labels, mask, torch.tensor([[0.1, 0.2, 0.3], [0.1, 0.2, 0.3]]), torch.zeros(2, 3), 0.2, 0.0, 0.0)
+        self.assertAlmostEqual(float(l_list_t.item()), float(l_ten_t.item()), places=6)
+
+
+
 
 
 
