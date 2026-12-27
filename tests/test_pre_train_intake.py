@@ -1,6 +1,7 @@
 import datetime
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -39,6 +40,15 @@ class ApprovalIntakeWindowTest(unittest.TestCase):
         self.prov = self.d / "prov.json"
         self.prov.write_text(json.dumps({"artifact_sha256": art_sha}), encoding="utf-8")
         self.prov_sha = hashlib.sha256(self.prov.read_bytes()).hexdigest()
+        # Match CI behavior where SEC_OWNER_PUBLIC_KEY_SHA256 pins a specific key hash globally (trust-roots.yml):
+        # bind the out-of-band fingerprint env to THIS test's generated public key (raw 32-byte key bytes sha256).
+        self._fp_patcher = mock.patch.dict(
+            os.environ,
+            {signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV: hashlib.sha256(bytes.fromhex(pub_hex)).hexdigest()},
+            clear=False,
+        )
+        self._fp_patcher.start()
+        self.addCleanup(self._fp_patcher.stop)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -102,6 +112,18 @@ class ApprovalIntakeWindowTest(unittest.TestCase):
                                   "--approval-contract-sha", self.art_sha,
                                   "--root", str(self.repo)])
         self.assertNotEqual(cm.exception.code, 0)
+
+
+    def test_mismatched_out_of_band_fingerprint_denied_even_for_valid_signature(self):
+        # Security regression: out-of-band env pin is ACTUALLY enforced (not silently ignored by test env patch).
+        rec_path, _rec = self._write_rec((datetime.datetime.now(datetime.timezone.utc)
+                                          + datetime.timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        wrong_sha = ("0" if self.pub.read_text(encoding="utf-8").strip()[:1] != "0" else "1") * 64
+        with mock.patch.dict(os.environ, {signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV: wrong_sha}, clear=False):
+            with self.assertRaises(ValueError):
+                signing.verify_curated_refusals_approval(
+                    rec_path.read_bytes(), self.artifact.read_bytes(),
+                    self.prov.read_bytes(), self.art_sha, root=self.repo)
 
 
 if __name__ == "__main__":
