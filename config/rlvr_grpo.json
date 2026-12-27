@@ -1,0 +1,36 @@
+{
+  "difficulty_band": {
+    "lower": 0.1,
+    "upper": 0.8
+  },
+  "group_size": 8,
+  "reward": {
+    "hard_floor": -1.0,
+    "wrong_floor": -0.20,
+    "pass_floor": 0.85,
+    "format_bonus": 0.05,
+    "wrong_len_threshold": 4096,
+    "wrong_len_scale": 4096,
+    "pass_len_threshold": 2048,
+    "pass_len_scale": 6144,
+    "wrong_len_penalty": 0.15,
+    "pass_len_penalty": 0.15,
+    "ngram_loop_repeats": 4,
+    "ngram_size": 8
+  },
+  "kl_coef": 0.02,
+  "max_kl_per_token": 0.10,
+  "clip_eps": 0.2,
+  "advantage_epsilon": 1e-6,
+  "max_seq": 8192,
+  "chunked_ce": false,
+  "drop_zero_variance": true,
+  "lora_enabled": true,
+  "bf16": true,
+  "reference_actor": {
+    "dtype": "bf16",
+    "lora_enabled": true,
+    "freeze_reference": true
+  },
+  "vram_safety_note": "Local 16GB long-context RLVR (e.g. RTX 5080) cannot hold full cross-entropy logits above max_seq=8192 at bf16 LoRA batch sizes. The trainer config gate refuses local 16GB runs whose max_seq exceeds this configured safe ceiling (8192) unless chunked_ce is enabled (chunked cross-entropy materializes logits in sequence chunks). Training launch is a separate gated run requiring owner GO; this config only supplies the pipeline settings."
+}

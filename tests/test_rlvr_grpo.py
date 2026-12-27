@@ -1,0 +1,232 @@
+import ast
+import copy
+import json
+import math
+import pathlib
+import subprocess
+import sys
+import time
+import unittest
+
+import torch
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import train_rlvr_grpo as trainer  # noqa: E402
+from ops import rlvr_rewards as rr  # noqa: E402
+
+
+def make_trace(think_closed=True, final_answer="answer", token_count=1024, text="clean output tokens"):
+    return {
+        "think_closed": think_closed,
+        "final_answer": final_answer,
+        "token_count": token_count,
+        "text": text,
+    }
+
+
+class TestRLVRConfigAndBand(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.config = trainer.load_config()
+
+    def test_config_defaults_and_g47_reward_weights(self):
+        self.assertEqual(self.config["difficulty_band"], {"lower": 0.1, "upper": 0.8})
+        self.assertEqual(self.config["group_size"], 8)
+        self.assertAlmostEqual(self.config["max_kl_per_token"], 0.10)
+        self.assertAlmostEqual(self.config["clip_eps"], 0.2)
+        self.assertAlmostEqual(self.config["advantage_epsilon"], 1e-6)
+        trainer.validate_config(self.config)
+        trace = make_trace(token_count=100)
+        r_default = rr.composite_reward(trace, 0, self.config)
+        self.assertAlmostEqual(r_default, 0.05)
+        modified = copy.deepcopy(self.config)
+        modified["reward"]["format_bonus"] = 0.25
+        self.assertAlmostEqual(rr.composite_reward(trace, 0, modified), 0.25)
+        bad = copy.deepcopy(self.config)
+        bad["difficulty_band"] = {"lower": 0.8, "upper": 0.1}
+        with self.assertRaises(ValueError):
+            trainer.validate_config(bad)
+
+    def test_difficulty_band_strict_boundaries(self):
+        rates = [0.0, 0.1, 0.10001, 0.45, 0.79999, 0.8, 1.0]
+        prompts = [{"id": i, "pass_rate": r} for i, r in enumerate(rates)]
+        kept = rr.select_difficulty_band(prompts, self.config)
+        self.assertEqual([p["pass_rate"] for p in kept], [0.10001, 0.45, 0.79999])
+
+    def test_zero_variance_group_filter(self):
+        groups = [[0.2, 0.2, 0.2], [-1.0, 0.05, 0.9], [0.7, 0.7]]
+        self.assertEqual(rr.filter_zero_variance_groups(groups, self.config), [[-1.0, 0.05, 0.9]])
+        cfg = copy.deepcopy(self.config)
+        cfg["drop_zero_variance"] = False
+        self.assertEqual(rr.filter_zero_variance_groups(groups, cfg), groups)
+
+    def test_vram_safety_gate_accept_and_refuse(self):
+        self.assertTrue(trainer.check_vram_safety(self.config, 16, 8192)["allowed"])
+        refused = trainer.check_vram_safety(self.config, 16, 16384)
+        self.assertFalse(refused["allowed"])
+        chunked = copy.deepcopy(self.config)
+        chunked["chunked_ce"] = True
+        self.assertTrue(trainer.check_vram_safety(chunked, 16, 16384)["allowed"])
+        self.assertTrue(trainer.check_vram_safety(self.config, 24, 16384)["allowed"])
+
+
+class TestCompositeReward(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.config = trainer.load_config()
+
+    def test_exact_formula_and_six_orderings(self):
+        rc = self.config["reward"]
+        shortest_right = rr.composite_reward(make_trace(token_count=1024), 1, self.config)
+        longest_right = rr.composite_reward(make_trace(token_count=8192), 1, self.config)
+        shortest_wrong = rr.composite_reward(make_trace(token_count=1024), 0, self.config)
+        long_wrong = rr.composite_reward(make_trace(token_count=8192), 0, self.config)
+        very_long_wrong = rr.composite_reward(make_trace(token_count=32768), 0, self.config)
+        loop_text = " ".join(["a", "b", "c", "d", "e", "f", "g", "h"] * 4)
+        loop = rr.composite_reward(make_trace(token_count=32, text=loop_text), 1, self.config)
+        empty_final = rr.composite_reward(make_trace(final_answer="   "), 1, self.config)
+        unclosed = rr.composite_reward(make_trace(think_closed=False), 1, self.config)
+
+        self.assertAlmostEqual(shortest_right, 1.05)
+        self.assertGreaterEqual(longest_right, 0.85)
+        self.assertAlmostEqual(shortest_wrong, 0.05)
+        self.assertEqual(loop, -1.0)
+        self.assertEqual(empty_final, -1.0)
+        self.assertEqual(unclosed, -1.0)
+
+        self.assertGreater(shortest_right, longest_right)
+        self.assertGreater(longest_right, shortest_wrong)
+        self.assertGreater(shortest_wrong, long_wrong)
+        self.assertGreater(long_wrong, loop)
+        self.assertGreater(shortest_wrong, loop)
+        self.assertGreater(long_wrong, empty_final)
+        self.assertGreater(long_wrong, unclosed)
+        self.assertEqual(empty_final, rc["hard_floor"])
+        self.assertEqual(unclosed, rc["hard_floor"])
+
+        expected_right = max(rc["pass_floor"], 1.0 + rc["format_bonus"] - rc["pass_len_penalty"]
+                             * max(0.0, (8192 - rc["pass_len_threshold"]) / rc["pass_len_scale"]))
+        self.assertAlmostEqual(longest_right, expected_right)
+        expected_wrong = max(rc["wrong_floor"], rc["format_bonus"]
+                             - rc["wrong_len_penalty"]
+                             * max(0.0, (8192 - rc["wrong_len_threshold"]) / rc["wrong_len_scale"]))
+        self.assertAlmostEqual(long_wrong, expected_wrong)
+        self.assertAlmostEqual(very_long_wrong, rc["wrong_floor"])
+
+        runaway_correct = rr.composite_reward(make_trace(token_count=32768), 1, self.config)
+        self.assertGreater(shortest_right, shortest_wrong)
+        self.assertGreater(shortest_right, runaway_correct)
+        self.assertGreater(shortest_right, -1.0)
+        self.assertEqual(runaway_correct, rc["pass_floor"])
+
+    def test_ngram_loop_threshold_from_config(self):
+        three_repeats = " ".join(["w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8"] * 3)
+        self.assertFalse(rr.detect_ngram_loop(three_repeats, self.config))
+        four_repeats = three_repeats + " w1 w2 w3 w4 w5 w6 w7 w8"
+        self.assertTrue(rr.detect_ngram_loop(four_repeats, self.config))
+
+
+class TestGRPOAndKL(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.config = trainer.load_config()
+
+    def test_kl_guard_and_early_stop(self):
+        ok = rr.kl_guard(0.05, self.config)
+        self.assertFalse(ok["should_stop"])
+        self.assertFalse(ok["abort"])
+        self.assertFalse(trainer.should_stop_training(0.05, self.config))
+        at_cap = rr.kl_guard(0.10, self.config)
+        self.assertFalse(at_cap["should_stop"])
+        high = rr.kl_guard(0.20, self.config)
+        self.assertTrue(high["should_stop"])
+        self.assertTrue(high["abort"])
+        self.assertTrue(trainer.should_stop_training(0.20, self.config))
+
+    def test_grpo_advantage_hand_computed(self):
+        rewards = torch.tensor([[1.0, 2.0, 3.0, 4.0], [-1.0, 0.0, 1.0, 2.0]], dtype=torch.float64)
+        eps = 1e-6
+        adv = rr.grpo_advantage(rewards, eps)
+        for row_idx in range(2):
+            vals = [rewards[row_idx, j].item() for j in range(4)]
+            mean = sum(vals) / len(vals)
+            var = sum((v - mean) ** 2 for v in vals) / len(vals)
+            std = math.sqrt(var)
+            for j, v in enumerate(vals):
+                self.assertAlmostEqual(adv[row_idx, j].item(), (v - mean) / (std + eps), places=5)
+
+    def test_clipped_surrogate_with_kl_hand_computed_and_backward(self):
+        ratios = [0.5, 1.0, 1.5, 1.4]
+        advs = [1.2, -0.7, 2.0, -1.5]
+        clip_eps = 0.2
+        kl_coef = 0.1
+        kl_div = 0.35
+        old = torch.zeros(1, len(ratios), dtype=torch.float64)
+        lp = torch.tensor([[math.log(r) for r in ratios]], dtype=torch.float64, requires_grad=True)
+        advantages = torch.tensor([advs], dtype=torch.float64)
+        loss = rr.clipped_surrogate_loss(lp, old, advantages, clip_eps, kl_coef, kl_div)
+        terms = []
+        for r, a in zip(ratios, advs):
+            clipped = min(max(r, 1.0 - clip_eps), 1.0 + clip_eps)
+            terms.append(min(r * a, clipped * a))
+        expected = -(sum(terms) / len(terms)) + kl_coef * kl_div
+        self.assertAlmostEqual(loss.item(), expected, places=5)
+        loss.backward()
+        self.assertIsNotNone(lp.grad)
+        self.assertTrue(torch.isfinite(lp.grad).all())
+
+    def test_masked_policy_loss_perturbation_and_tiny_backward(self):
+        torch.manual_seed(0)
+        batch, seq, vocab = 12, 8, 20
+        logits = torch.randn(batch, seq, vocab, dtype=torch.float64, requires_grad=True)
+        labels = torch.randint(0, vocab, (batch, seq))
+        mask = torch.ones(batch, seq, dtype=torch.bool)
+        mask[:, 0:3] = False
+        mask[:, 5:7] = False
+        labels_masked = labels.clone()
+        labels_masked[~mask] = -100
+        old_lp = torch.randn(batch, seq, dtype=torch.float64) * 0.1
+        adv = torch.randn(batch, seq, dtype=torch.float64)
+
+        t0 = time.perf_counter()
+        loss1 = rr.masked_policy_loss(logits, labels_masked, mask, adv, old_lp, 0.2, 0.05, 0.03)
+        loss1.backward()
+        elapsed = time.perf_counter() - t0
+        self.assertLess(elapsed, 5.0)
+
+        perturbed = logits.detach().clone()
+        perturbed[~mask] += 25.0
+        labels_perturbed = labels_masked.clone()
+        labels_perturbed[~mask] = 7
+        loss2 = rr.masked_policy_loss(perturbed, labels_perturbed, mask, adv, old_lp, 0.2, 0.05, 0.03)
+        self.assertLess(abs(loss1.item() - loss2.item()), 1e-6)
+        self.assertIsNotNone(logits.grad)
+        self.assertTrue(torch.equal(logits.grad[~mask], torch.zeros_like(logits.grad[~mask])))
+        self.assertTrue(torch.isfinite(logits.grad[mask]).all())
+
+    def test_pipeline_wiring_and_build_pipeline_helpers(self):
+        pipe = trainer.build_pipeline(self.config)
+        self.assertEqual(pipe["group_size"], 8)
+        self.assertFalse(pipe["kl_guard"](0.05)["should_stop"])
+        self.assertTrue(pipe["kl_guard"](0.2)["should_stop"])
+
+    def test_no_module_level_test_functions_and_cli_dry_run(self):
+        tree = ast.parse(pathlib.Path(__file__).read_text(encoding="utf-8"))
+        top_tests = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")]
+        self.assertEqual(top_tests, [])
+        proc = subprocess.run(
+            [sys.executable, "-X", "utf8", str(ROOT / "scripts" / "train_rlvr_grpo.py"), "--dry-run-plan"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        plan = json.loads(proc.stdout.strip())
+        self.assertEqual(plan["group_size"], 8)
+        self.assertEqual(plan["difficulty_band"], {"lower": 0.1, "upper": 0.8})
+        self.assertAlmostEqual(plan["max_kl_per_token"], 0.10)
+
+
+if __name__ == "__main__":
+    unittest.main()

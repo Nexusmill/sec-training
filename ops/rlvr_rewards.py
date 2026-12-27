@@ -1,0 +1,117 @@
+"""RLVR GRPO reward and policy-gradient helpers (Helium Stage 3 / v3.1).
+
+Every reward coefficient and threshold is read from the config dict passed by the
+caller (config/rlvr_grpo.json); nothing tunable is defined at module level. The
+verifier result is injected by the caller as ``verifier_pass`` so this module does
+not depend on any particular verifier implementation.
+"""
+
+from collections import Counter
+
+import torch
+
+
+def select_difficulty_band(prompts, config):
+    band = config["difficulty_band"]
+    lower = band["lower"]
+    upper = band["upper"]
+    return [p for p in prompts if lower < p["pass_rate"] < upper]
+
+
+def filter_zero_variance_groups(groups, config):
+    if not config["drop_zero_variance"]:
+        return list(groups)
+    kept = []
+    for group in groups:
+        vals = list(group)
+        if not vals:
+            continue
+        first = vals[0]
+        if any(v != first for v in vals[1:]):
+            kept.append(group)
+    return kept
+
+
+def detect_ngram_loop(text, config):
+    reward_cfg = config["reward"]
+    n = int(reward_cfg["ngram_size"])
+    limit = int(reward_cfg["ngram_loop_repeats"])
+    tokens = (text or "").split()
+    if n <= 0 or len(tokens) < n:
+        return False
+    counts = Counter(tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1))
+    return any(count >= limit for count in counts.values())
+
+
+def format_ok(trace):
+    return bool(trace.get("think_closed")) and bool((trace.get("final_answer") or "").strip())
+
+
+def composite_reward(trace, verifier_pass, config):
+    reward_cfg = config["reward"]
+    closed = bool(trace.get("think_closed"))
+    final_text = trace.get("final_answer") or ""
+    final_nonempty = bool(final_text.strip())
+    if (not closed) or (not final_nonempty) or detect_ngram_loop(trace.get("text", ""), config):
+        return float(reward_cfg["hard_floor"])
+
+    fmt = 1.0 if format_ok(trace) else 0.0
+    tok = trace.get("token_count", 0)
+    if verifier_pass == 0:
+        raw = (reward_cfg["format_bonus"] * fmt
+               - reward_cfg["wrong_len_penalty"] * max(
+                   0.0, (tok - reward_cfg["wrong_len_threshold"]) / reward_cfg["wrong_len_scale"]))
+        return float(max(reward_cfg["wrong_floor"], raw))
+
+    raw = (1.0 + reward_cfg["format_bonus"] * fmt
+           - reward_cfg["pass_len_penalty"] * max(
+               0.0, (tok - reward_cfg["pass_len_threshold"]) / reward_cfg["pass_len_scale"]))
+    return float(max(reward_cfg["pass_floor"], raw))
+
+
+def kl_guard(mean_kl_per_token, config):
+    max_kl = config["max_kl_per_token"]
+    over = bool(mean_kl_per_token > max_kl)
+    return {
+        "should_stop": over,
+        "abort": over,
+        "mean_kl_per_token": float(mean_kl_per_token),
+        "max_kl_per_token": float(max_kl),
+    }
+
+
+def grpo_advantage(rewards, epsilon):
+    mean = rewards.mean(dim=-1, keepdim=True)
+    std = rewards.std(dim=-1, keepdim=True, unbiased=False)
+    return (rewards - mean) / (std + epsilon)
+
+
+def _clipped_surrogate_terms(logprobs, old_logprobs, advantages, clip_eps):
+    ratio = torch.exp(logprobs - old_logprobs)
+    clipped = torch.clamp(ratio, 1.0 - clip_eps, 1.0 + clip_eps)
+    return torch.minimum(ratio * advantages, clipped * advantages)
+
+
+def clipped_surrogate_loss(logprobs, old_logprobs, advantages, clip_eps, kl_coef, kl_div):
+    surrogate = _clipped_surrogate_terms(logprobs, old_logprobs, advantages, clip_eps)
+    kl_term = kl_div.mean() if torch.is_tensor(kl_div) else kl_div
+    return -surrogate.mean() + kl_coef * kl_term
+
+
+def masked_policy_loss(logits, labels, assistant_mask, advantages, old_logprobs,
+                       clip_eps, kl_coef, kl_div):
+    mask_bool = assistant_mask.bool()
+    safe_labels = torch.where(mask_bool, labels, torch.zeros_like(labels))
+    log_probs = torch.log_softmax(logits, dim=-1)
+    token_logprobs = log_probs.gather(-1, safe_labels.unsqueeze(-1)).squeeze(-1)
+    if advantages.dim() == token_logprobs.dim() - 1:
+        advantages = advantages.unsqueeze(-1)
+    token_terms = -_clipped_surrogate_terms(token_logprobs, old_logprobs, advantages, clip_eps)
+    mask = mask_bool.to(dtype=token_terms.dtype)
+    count = mask.sum().clamp(min=1)
+    masked_mean = (token_terms * mask).sum() / count
+    if torch.is_tensor(kl_div) and kl_div.dim() > 0:
+        kl_term = (kl_div.to(dtype=mask.dtype) * mask).sum() / count
+    else:
+        kl_term = kl_div
+    return masked_mean + kl_coef * kl_term
