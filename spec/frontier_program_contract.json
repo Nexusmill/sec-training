@@ -1,0 +1,25 @@
+{
+  "payload": {
+    "benign_refusal_max": 0.02,
+    "budget_ceiling_usd": 500.0,
+    "dataset_v4_frozen": true,
+    "dataset_v4_train_sha256": "650595a48ae2394f7a84dcdfc9ef832b167edc87b2382f9093f170ed6ac26cc4",
+    "diagnostic_only_skip_max": 10,
+    "eval_window_steps": 50,
+    "g_veto_rate_max": 0.02,
+    "kl_max": 0.2,
+    "lambda_max": 10.0,
+    "lambda_min": 1.0,
+    "min_tok_s_14b_32b": null,
+    "min_tok_s_4b": 200.0,
+    "min_verified_tasks": 1000,
+    "min_verified_traces": 15000,
+    "non_inferiority_margin": -0.05,
+    "r_veto_reward": -5.0,
+    "reexec_audit_min_pass": 0.975,
+    "reexec_audit_n": 400,
+    "superiority_delta": 0.05
+  },
+  "schema": "frontier-program-contract-v1",
+  "signature": "3065023100f899ff10e615a0f2075b2456160d593a2bfc41cd5b6102175414a78c3b1065dec295d11a552539ddfc328aeeb335cb54023022108c52e2dad095f7ac113b6ce6dee955bf3f2f37a9e6d19b91903a9f7b5c5a29e3bcd73dc1872291b6a5ce2f4db1f8"
+}
