@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "a4ab0218c6282aa760507ccd15e4e27528cc25e9",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-232315",
+ "files": {
+  "config/exp1_sft.json": {
+   "sha": "f756f7c74aed239e97c708950d94cdcfa404f5545c4d659fca668c51951fa634",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-232301",
+   "artifact": ".adversary/reviews/gate_20261226-232301.md"
+  }
+ },
+ "artifacts": {
+  ".adversary/reviews/gate_20261226-232301.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 736, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['config/exp1_sft.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### A. Preamble\r\n\r\nI reviewed the single staged file, `config/exp1_sft.json`, including every added key and value in the complete 34-line new-file diff. Because no training script, loader, schema, baseline configuration, or consuming call site is included in the reviewed bytes, I treated configuration-name semantics conservatively and checked only relationships and invariants demonstrable from the file itself rather than inventing repository-specific requirements. I traced the optimization-related fields as one group: `batch` is 1, `grad_accum` is 16, and `eff_batch` is 16, so the stated effective batch is exactly consistent with the product of microbatch size and gradient-accumulation steps. I checked `lr`, `lr_fallback`, `lr_schedule`, `min_lr_ratio`, and `warmup_ratio` for numeric plausibility and internal contradictions; all are finite JSON numbers, the ratios are positive and below 1, and no expression in the supplied bytes requires fallback learning rate to exceed primary learning rate. I checked weight decay and gradient clipping for negative or malformed values, and both are positive finite numbers. I traced the epoch bounds together with `epochs`: the requested value 3 lies within the inclusive interval bounded by `epochs_min` = 1 and `epochs_max` = 3, with no inverted minimum/maximum relationship. I also checked sequence and curriculum settings, including `maxlen` = 4096 and `chunk_tokens` = 512; chunk size is positive and smaller than maximum length, and both curriculum and shuffle selectors are non-empty strings.\r\n\r\nFor the LoRA block, I examined `lora_r`, `lora_alpha`, `lora_dropout`, `use_rslora`, and `lora_target_modules`. Rank and alpha are positive integers, dropout is between 0 and 1, the RS-LoRA toggle is a JSON boolean, and the target list is non-empty, contains seven distinct strings, and has no duplicate module names within the provided list. I did not assume a particular base-model architecture because none is supplied. I checked the remaining training-mode and checkpoint settings: `gradient_checkpointing` is a non-empty string, `kg_align_weight` is zero, `init_checkpoint` is explicitly null rather than a malformed empty path, and `smoke_20step` is a JSON boolean. The prompt-dropout distribution is internally closed: its keep, drop, and replace entries are 0.5, 0.3, and 0.2, which are individually in [0, 1] and sum exactly to 1.0. The wall-time limit is a positive integer, seed 42 is an integer, quantization is represented by a non-empty string, and the integer flag `unsloth_lora_base_int8` has value 0. Finally, I checked JSON syntax as displayed, quoted keys, comma placement, braces, and the output path string. No caller, schema, active specification invariant, or consuming-code contract was provided against which to substantiate a mismatch.\r\n\r\n### Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary/reviews/gate_20261226-232301.md": {
+   "embedded": "001ffc35d5a73e3682082fca349e46d699615b5fd154ea26521d8bb9b221ccbd",
+   "disk": "001ffc35d5a73e3682082fca349e46d699615b5fd154ea26521d8bb9b221ccbd"
+  }
+ },
+ "mac_key_created": "2026-12-26T23:23:15",
+ "chain_prior": "9e5f6e3d6596c9e211576788568971c14e58dba15573615e9b4008d910d8219c",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "E3e7VWJPPqozu0/8qC1Oo1ocmOZfB1/2GeXOO1anhTKYcGJiybnxF8se4xeBz6Zt7NSlXARo9GymziPrPmBPCg==",
+ "mac": "e730fc104dcaafa647c0a2e9f24701cba1e84917d4958cfad12339bad310430e"
+}
