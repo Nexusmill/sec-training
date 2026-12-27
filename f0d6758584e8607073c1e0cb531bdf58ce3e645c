@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "f0d6758584e8607073c1e0cb531bdf58ce3e645c",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-182737",
+ "files": {
+  "artifacts/hardware_inventory.json": {
+   "sha": "83373af2db463dbf7b6529c7901939c5217b0f81dded83e4c0fb5bcf12bbdf7c",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-182734",
+   "artifact": ".adversary\\reviews\\gate_20261226-182734.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-182734.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 403, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['artifacts/hardware_inventory.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed the single staged file, `artifacts/hardware_inventory.json`, which adds a standalone JSON hardware inventory document. I traced the entire provided 44-line body rather than relying on the scoped-window markers: the top-level object opens at line 1 and closes at line 44, with no duplicate top-level keys, trailing commas, truncated strings, or syntax issues. I checked the schema identifier and metadata fields (`schema`, `collected_at_utc`, `platform`, and `python_version`) for consistent string types and a valid UTC timestamp format. For `cpu`, I verified that `logical_count` (32) and `physical_core_sum` (16) are nonnegative integers and internally plausible. For `memory_gb`, I checked that `available` (17.91) is nonnegative and less than `total` (61.64). I then checked every drive entry under `drives` \u2014 `C:\\`, `D:\\`, `E:\\`, and `F:\\` \u2014 for correctly escaped backslashes and nonnegative `free_gb` values not exceeding their respective `total_gb` values: 45.33 <= 1862.79, 107.14 <= 107.69, 466.72 <= 1863.0, and 65.48 <= 1800.0 all hold. I inspected `gpu_query` as an array of objects and verified its single NVIDIA GeForce RTX 5080 record and four-element `raw_fields` string array. Finally, I checked `pcie_topo_matrix` as a properly escaped JSON string, including its embedded tab, newline, and ANSI escape sequences, and confirmed there is no code, caller, loader, or specification contract supplied that this static artifact violates.\r\n\r\n### Findings\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-182734.md": {
+   "embedded": "a28c95322ab9880659b7caf6232d00ae0be56229b6c8f9ef31f44929b2864825",
+   "disk": "a28c95322ab9880659b7caf6232d00ae0be56229b6c8f9ef31f44929b2864825"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "e923ff3af132657c1b6850f8b266df3da044358e0d907c3981c7278305f9ec38",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "nZOs4jPTU+s8+8qZilwJrLuuhWBDAdGN+NSbPPuhCyWHpx406xjg7nf5lghpIQxTUdrqrJ22SmhpWOL9t7XxDQ==",
+ "mac": "0c319237bda37d99388d1570def16f866f02b67192d15217c26bcc3e0249f475"
+}
