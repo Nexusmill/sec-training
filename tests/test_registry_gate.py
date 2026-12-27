@@ -124,6 +124,10 @@ class GateTestCase(unittest.TestCase):
         cfg = json.loads(Path(self._orig_config).read_text(encoding="utf-8"))
         cfg["test_pool_sha256"] = hashlib.sha256(self.test_pool.read_bytes()).hexdigest()
         (spec / "dataset_contract.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+        (spec / "phase0_dataset_policy.json").write_text(json.dumps({
+            "dataset_v4_frozen": False, "dataset_v4_train_sha256": "0" * 64,
+            "min_verified_traces": 15000, "reexec_audit_n": 400, "reexec_audit_min_pass": 0.975,
+            "verified_sft_phase_name": "verified_sft"}, indent=2) + "\n", encoding="utf-8")
         approval = {
             "kind": "owner-approval-curated-refusals",
             "artifact": "spec/curated_refusals_v2.jsonl",

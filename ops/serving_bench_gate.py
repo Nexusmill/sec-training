@@ -322,6 +322,116 @@ def evaluate(models_ini, preset_name, min_tok_s=200.0, engine_dir=DEFAULT_ENGINE
     return bool(ok), report
 
 
+
+def build_ignore_eos_report(model_sha, ini_sha, preset, min_tok_s, probe_tokens, measurements, base_pass=True,
+                            quant_name=None, reasons_extra=None):
+    """Pure spec-Behavior-8 throughput_ignore_eos report builder (min-of-N tok/s + probe sanity, no 1024 floor)."""
+    vals = [float(m["tok_s"]) for m in measurements if isinstance(m, dict) and isinstance(m.get("tok_s"), (int, float))]
+    floor = max(1, int(0.95 * int(probe_tokens)))
+    min_tps = min(vals) if vals else 0.0
+    reasons = list(reasons_extra or [])
+    if not base_pass:
+        reasons.append("base serving checks (quant/spec/preset) failed")
+    if not measurements or len(measurements) != len(vals):
+        reasons.append("measurements missing or malformed")
+    elif len(vals) != int(len(measurements)):
+        reasons.append("tok_s missing in one or more measurements")
+    if len(measurements) == 0:
+        reasons.append("zero throughput probes")
+    for m in measurements:
+        ct = m.get("completion_tokens") if isinstance(m, dict) else None
+        if not isinstance(ct, int) or isinstance(ct, bool) or ct < floor:
+            reasons.append(f"measurement completion_tokens {ct!r} below probe sanity floor {floor}")
+    if min_tps < float(min_tok_s):
+        reasons.append(f"min tok/s {min_tps:.2f} below required {float(min_tok_s):.2f}")
+    sv = sorted(vals)
+    median = sv[len(sv) // 2] if sv else 0.0
+    rep = {"mode": "throughput_ignore_eos", "pass": not reasons, "ignore_eos": True,
+           "model_sha256": model_sha, "models_ini_sha256": ini_sha, "preset": preset,
+           "quant": quant_name, "min_tok_s": float(min_tok_s), "probe_tokens": int(probe_tokens),
+           "n_probes": len(measurements), "measurements": [dict(m) for m in measurements],
+           "measurement": {"tok_s": round(min_tps, 2), "median_tok_s": round(median, 2)},
+           "reasons": reasons}
+    return rep
+
+
+def measure_tps_ignore_eos(engine_dir, preset, port=8099, probe_tokens=512, n_runs=5, timeout=900):
+    """Launch llama-server with preset flags and run N probes carrying ignore_eos=True."""
+    proc = subprocess.Popen(build_server_args(engine_dir, preset, port),
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            creationflags=0x08000000 if sys.platform == "win32" else 0)
+    base = f"http://127.0.0.1:{port}"
+    try:
+        up = False
+        t0 = time.time()
+        while time.time() - t0 < 300:
+            try:
+                with urllib.request.urlopen(base + "/v1/models", timeout=2) as r:
+                    r.read(1)
+                    up = True
+                    break
+            except Exception:
+                time.sleep(1)
+        if not up:
+            raise RuntimeError("llama-server did not come up within 300 s")
+        out = []
+        for i in range(int(n_runs) + 1):
+            payload = {"model": "x", "messages": [{"role": "user", "content": DEFAULT_PROBE_PROMPT}],
+                       "max_tokens": int(probe_tokens), "ignore_eos": True}
+            body = json.dumps(payload).encode()
+            req = urllib.request.Request(base + "/v1/chat/completions", data=body,
+                                         headers={"Content-Type": "application/json"})
+            t = time.time()
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                j = json.load(r)
+            dt = time.time() - t
+            if i == 0:
+                continue  # warmup excluded
+            ct = (j.get("usage") or {}).get("completion_tokens") or 0
+            out.append({"tok_s": round(ct / max(dt, 0.01), 2), "completion_tokens": ct,
+                        "elapsed_s": round(dt, 3)})
+        return out
+    finally:
+        try:
+            proc.kill()
+        except Exception:
+            pass
+        time.sleep(2)
+
+
+def evaluate_ignore_eos(models_ini, preset_name, min_tok_s=200.0, engine_dir=DEFAULT_ENGINE,
+                        n_probes=5, probe_tokens=512, port=8099, timeout=900):
+    report = {"models_ini": str(models_ini), "mode": "throughput_ignore_eos"}
+    preset = parse_ini_preset(models_ini, preset_name)
+    model = preset.get("model") or ""
+    qok, qname, qreason = quant_check(model) if model and Path(model).is_file() else (False, None, "model file missing")
+    sok, sreason = spec_check(preset)
+    base_ok = bool(qok and sok)
+    base_reasons = ([] if qok else [qreason]) + ([] if sok else [sreason])
+    model_sha, ini_sha = None, None
+    try:
+        ini_sha = hashlib.sha256(Path(models_ini).read_bytes()).hexdigest()
+        if Path(model).is_file():
+            h = hashlib.sha256()
+            with open(model, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    h.update(chunk)
+            model_sha = h.hexdigest()
+    except Exception as exc:
+        base_ok = False
+        base_reasons.append(f"hash error: {exc!r}")
+    measurements = []
+    if base_ok:
+        try:
+            measurements = measure_tps_ignore_eos(engine_dir, preset, port=port, probe_tokens=probe_tokens, n_runs=n_probes, timeout=timeout)
+        except Exception as exc:
+            base_reasons.append(f"measurement error: {exc!r}")
+            base_ok = False
+    rep = build_ignore_eos_report(model_sha, ini_sha, preset_name, min_tok_s, probe_tokens,
+                                  measurements, base_pass=base_ok, quant_name=qname, reasons_extra=base_reasons)
+    return rep["pass"], rep
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="serving speed/quant gate for a models.ini preset")
     ap.add_argument("--models-ini", default=str(DEFAULT_MODELS_INI))
@@ -333,7 +443,17 @@ def main(argv=None):
     ap.add_argument("--probe-tokens", type=int, default=1024)
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--skip-run", action="store_true", help="static checks only")
+    ap.add_argument("--throughput-ignore-eos", action="store_true")
+    ap.add_argument("--n-probes", type=int, default=5)
     args = ap.parse_args(argv)
+    if args.throughput_ignore_eos:
+        ok, rep = evaluate_ignore_eos(args.models_ini, args.preset, min_tok_s=args.min_tok_s,
+                                      engine_dir=args.engine_dir, n_probes=args.n_probes,
+                                      probe_tokens=args.probe_tokens, port=args.port, timeout=args.timeout)
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(json.dumps(rep, indent=1) + "\n", encoding="utf-8")
+        print(("PASS" if ok else "FAIL") + f": {args.out} reasons={rep['reasons']}")
+        return 0 if ok else 1
     ok, report = evaluate(args.models_ini, args.preset, min_tok_s=args.min_tok_s,
                           engine_dir=args.engine_dir, run=not args.skip_run,
                           port=args.port, probe_tokens=args.probe_tokens, timeout=args.timeout)

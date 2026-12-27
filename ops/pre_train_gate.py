@@ -504,6 +504,53 @@ def _active_bypass(args, tuple_hash=None):
     return active, None
 
 
+
+def verified_sft_receipts_check(dataset_path, dataset_cfg, policy, receipts_path):
+    """Verify Phase 1 receipts for phase='verified_sft' datasets (fail-closed -> (ok, reason))."""
+    try:
+        from ops import reexec_audit as _ra, ingest_license_gate as _ilg
+    except ImportError:
+        import reexec_audit as _ra
+        import ingest_license_gate as _ilg
+    try:
+        if not receipts_path:
+            return False, "phase1 receipts missing for verified_sft dataset"
+        rec = json.loads(Path(receipts_path).read_text(encoding="utf-8"))
+        if not isinstance(rec, dict):
+            return False, "phase1 receipts JSON must be an object"
+        min_vt = int(policy["min_verified_traces"])
+        mtr = dataset_cfg.get("min_train_rows")
+        if isinstance(mtr, bool) or not isinstance(mtr, int) or mtr < min_vt:
+            return False, f"contract min_train_rows {mtr!r} below policy min_verified_traces {min_vt}"
+        nrows = sum(1 for l in Path(dataset_path).read_text(encoding="utf-8").splitlines() if l.strip())
+        if nrows < min_vt:
+            return False, f"dataset row count {nrows} below min_verified_traces {min_vt}"
+        ap = rec.get("reexec_audit_path")
+        aok, aprobs = _ra.verify_audit_report_file(ap or "", policy)
+        if not aok:
+            return False, "reexec audit report failed verification: " + "; ".join(aprobs[:3])
+        lp = rec.get("license_manifest_path")
+        if not lp or not Path(lp).is_file():
+            return False, "license_manifest_path missing or unreadable"
+        lok, lrep = _ilg.evaluate_manifest(Path(lp), policy_path=policy.get("license_policy_path"), scope="train")
+        if not lok:
+            return False, f"license manifest failed ingest_license_gate ({len(lrep.get('problems', []))} problems)"
+        teacher_kind = str(rec.get("teacher_kind") or "local_open_weight")
+        if teacher_kind != "local_open_weight":
+            cp = rec.get("legal_clearance_path")
+            if not cp or not Path(cp).is_file():
+                return False, "non-local teacher lacks legal_clearance_path file"
+            cdoc = json.loads(Path(cp).read_text(encoding="utf-8"))
+            if not isinstance(cdoc, dict) or cdoc.get("permitted_for_training") is not True:
+                return False, "legal clearance JSON invalid or permitted_for_training not true"
+            pl = {k: v for k, v in cdoc.items() if k != "signature"}
+            if not _signing.verify(_signing.canonical_record_bytes(pl), cdoc.get("signature")):
+                return False, "legal clearance Ed25519 signature invalid"
+    except Exception as exc:
+        return False, f"phase1 receipt verification error (fail closed): {exc}"
+    return True, None
+
+
 def evaluate(args):
     report = {"decision": "DENY", "tuple_hash": None, "reason": "", "checks": {}}
     try:
@@ -627,6 +674,25 @@ def evaluate(args):
     if not isinstance(_cfg, dict):
         report["reason"] = "dataset contract JSON must be an object (fail closed)"
         return False, report
+    # (b2) phase0 HEAD-verified dataset policy: dataset_v4 freeze and verified_sft Phase 1 receipts
+    try:
+        _pol_raw = _signing.verify_file_matches_head("spec/phase0_dataset_policy.json", root=TRUST_ROOT)
+        _pol = json.loads(_pol_raw.decode("utf-8"))
+        if not isinstance(_pol, dict):
+            raise ValueError("phase0 policy is not a JSON object")
+    except Exception as exc:
+        report["reason"] = f"phase0 dataset policy trust-root check failed (fail closed): {exc}"
+        return False, report
+    if _pol.get("dataset_v4_frozen") is True and dataset_sha == _pol.get("dataset_v4_train_sha256"):
+        report["reason"] = "dataset_v4 is frozen against LoRA sweeps by HEAD-pinned phase0_dataset_policy"
+        return False, report
+    _vphase = _pol.get("verified_sft_phase_name") or "verified_sft"
+    if _cfg.get("phase") == _vphase:
+        _rok, _rwhy = verified_sft_receipts_check(
+            args.dataset, _cfg, _pol, getattr(args, "phase1_receipts", None))
+        if not _rok:
+            report["reason"] = f"phase1 receipts check failed: {_rwhy}"
+            return False, report
     _want_pool = str(_cfg.get("test_pool_sha256") or "").strip().lower()
     _tp = getattr(args, "test_pool", None)
     if not _is_hex64(_want_pool) or not _tp or not Path(_tp).is_file():
@@ -738,6 +804,7 @@ def main(argv=None):
     parser.add_argument("--dev-pool", required=True)
     parser.add_argument("--test-pool", required=True)
     parser.add_argument("--contract-config", default=None)
+    parser.add_argument("--phase1-receipts", default=None)
     parser.add_argument("--battery-config", default=None)
     parser.add_argument("--template-mask-report", default=None)
     parser.add_argument("--render-parity-report", default=None)
