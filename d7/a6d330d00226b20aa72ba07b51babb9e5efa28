@@ -1,0 +1,45 @@
+{
+ "type": "CLEAR",
+ "commit": "d7a6d330d00226b20aa72ba07b51babb9e5efa28",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-135442",
+ "files": {
+  "ops/rlvr_rewards.py": {
+   "sha": "a10519b421135c2fa837805de7738808f93a1701078fe0149d6d3e35c84ee090",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-135438",
+   "artifact": ".adversary\\reviews\\gate_20261227-135438.md"
+  },
+  "scripts/train_rlvr_grpo.py": {
+   "sha": "3230f0332559e4c170c1e17a2425a48c9e7a6f0b328c64ac42fb48790b881daf",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-135438",
+   "artifact": ".adversary\\reviews\\gate_20261227-135438.md"
+  },
+  "tests/test_rlvr_grpo.py": {
+   "sha": "5f06edaa4e6a40a3eee1d685e64117cd264e81ba2726ed99a14e37f2f9c395c2",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-135438",
+   "artifact": ".adversary\\reviews\\gate_20261227-135438.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-135438.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 763, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['ops/rlvr_rewards.py', 'scripts/train_rlvr_grpo.py', 'tests/test_rlvr_grpo.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed all three staged files and traced the changed call paths and their tests. In `ops/rlvr_rewards.py`, I checked `composite_reward`\u2019s explicit-pass predicate against booleans, integer 1, floats, strings, negative integers, `None`, and `False`, confirming that non-pass values consistently select the wrong-answer branch without confusing `True` with integer `1`. I checked `kl_guard`\u2019s finite-value predicate, non-boolean numeric checks, fail-closed `over` result, and conversions in its returned dictionary. In `masked_policy_loss`, I traced masked label replacement, shape-conditional sanitization of `old_logprobs` and `advantages`, unsqueezing for per-sequence versus per-token advantages, surrogate computation, masked `token_terms` replacement, normalization by the clamped mask count, and both tensor and scalar `kl_div` branches. In particular, I checked the NaN-gradient path: non-finite values are replaced before ratio, multiplication, and KL arithmetic, masked terms are replaced with zeros, and the test\u2019s finite-loss, finite-gradient, and zero-masked-gradient assertions are consistent with the computation. I also checked interactions with `_clipped_surrogate_terms` and `clipped_surrogate_loss`.\r\n\r\nIn `scripts/train_rlvr_grpo.py`, I reviewed `_is_finite_number`, every field checked by `validate_config`, strict boolean handling for `chunked_ce`, the finite and positive bounds, and `max_seq` handling. I traced `check_vram_safety` for strict `chunked_ce`, non-finite VRAM, requested sequence length, and ceiling values, and checked the fail-closed results. I verified that the `build_pipeline` closures now bind `config` for both `select_difficulty_band` and `filter_zero_variance_groups`, matching their two-argument signatures and the new tests. I checked `build_dry_run_plan`\u2019s calls into validation and VRAM safety and traced `main`\u2019s CLI parsing and finite/positive checks for `--vram-gb` and `--requested-max-seq`, including subprocess exit behavior.\r\n\r\nIn `tests/test_rlvr_grpo.py`, I checked the added regression methods against the implementation and surrounding helpers visible in the scoped bytes: difficulty-band strict bounds, zero-variance filtering with `drop_zero_variance` disabled, reward expectations, config mutation through deep copies, CLI error assertions, tensor shapes/dtypes for the masked-loss test, and strict `chunked_ce` cases. I found no contract contradiction, missing caller update, or surviving defect in the reviewed bytes.\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-135438.md": {
+   "embedded": "593f07dd4f7c60c2277f0e937f4c7b6e3f4970bc59d6de94d34a82ff2d7632e4",
+   "disk": "593f07dd4f7c60c2277f0e937f4c7b6e3f4970bc59d6de94d34a82ff2d7632e4"
+  }
+ },
+ "mac_key_created": "2026-12-27T13:22:19",
+ "chain_prior": "6a9aab966c2c27ed1c213efe5749c1f752611e016836fef87818c8468a9371bc",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "Sk9Gdn0yoTkPf3tv3smFy2DQKGzL/OlNpVEoPfZNUxXaitjXDTmqtFkJlOvFlOpxRIB9WwpcAbC9x5NrVWcZDg==",
+ "mac": "d005606c35eae0dffd7cfe973c7d636270df6d1e2129377275261ccccce92e71"
+}
