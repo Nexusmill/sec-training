@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "0872759e2070539b1cc8bdde4668edcd9c104e42",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-225707",
+ "files": {
+  "docs/remediation_manifest.json": {
+   "sha": "1b7a3c259b3a94feab7cdce1ed2b8a486b819fb070372d2dfa38be202bd22917",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-225703",
+   "artifact": ".adversary\\reviews\\gate_20261226-225703.md"
+  },
+  "ops/pre_rl_gate.py": {
+   "sha": "0719556d8cd7ef627be0ad92a1f0eed8cd8c399c10df2f2140f8a10ea98b885f",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-225703",
+   "artifact": ".adversary\\reviews\\gate_20261226-225703.md"
+  },
+  "tests/test_phase0_receipts_and_serving.py": {
+   "sha": "e7bc808a6bdd435fdb69dda515c7041b562ef246da3c49d1c5bea95697d0354d",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-225703",
+   "artifact": ".adversary\\reviews\\gate_20261226-225703.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-225703.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 5027, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['docs/REMEDIATION_MANIFEST.md', 'docs/remediation_manifest.json', 'ops/pre_rl_gate.py', 'tests/test_phase0_receipts_and_serving.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nPreamble: I reviewed all four staged files within the supplied scoped windows and diff. For `docs/REMEDIATION_MANIFEST.md`, I checked the appended remediation rows against the accompanying JSON changes and test changes, looking for contradictory fix descriptions, duplicate identifiers, inaccurate scope claims, and documentation that would misrepresent the actual staged operation. The two T4S2 rows describe distinct findings despite sharing remediation text, and the license-callee wording consistently says that the callee change was committed separately rather than claiming it is in this diff. Many rows reference implementation files outside this staged change; I did not treat their absence as a defect because these are historical remediation records, not assertions that every referenced file must be staged here.\r\n\r\nFor `docs/remediation_manifest.json`, I inspected both changed hunks, including the modified `P0-LICENSE-BYTES-CALLEE` fix string and the two appended T4S2 objects. I checked object commas, enclosing-array structure, field names, identifiers, dates, severities, file targets, and status values, and compared the added fix text with the Markdown rows. I also examined the new manifest-consistency test\u2019s assumption that the JSON top level contains `entries`; the visible JSON structure is consistent with that access. No malformed JSON edit, row fragmentation, accidental deletion, or Markdown/JSON divergence in the changed text was substantiated from the provided bytes.\r\n\r\nFor `ops/pre_rl_gate.py`, I traced `_extract`\u2019s prompt and message handling, its `None` versus falsy-non-list distinction, per-message variant emission, joined-text variant, deduplication, and invalid-content counting, then inspected the sole production-code hunk removing `_text`. I swept the visible callers and sibling helpers, including `_norm` and `_shingles`, for any call to `_text`, signature dependency, or changed return-shape assumption. None appears in the supplied code or tests. The removal does not alter `_extract` or shingle behavior, and the scoped evidence does not establish a remaining caller; I therefore did not infer a breakage merely from omitted file body.\r\n\r\nFor `tests/test_phase0_receipts_and_serving.py`, I reviewed the complete replacement test module: receipt setup and signed dataset/license/teacher bindings, cross-dataset and tampering cases, the single-read TOCTOU wrapper, throughput builder/consumer checks, malformed numeric and JSON-safety cases, INI single-buffer spies, realpath/lock arguments, Windows-only lock and TCP-owner guards, occupied-port behavior, and the in-process HTTP server lifecycle. I specifically checked mock signatures, context-manager yielding, dummy-process PID/poll behavior, port-0 binding without close/rebind, persistent-connection cleanup, test-method discovery through `unittest.TestCase`, and whether non-Windows skips accidentally leave unguarded lock- or owner-PID-dependent tests. I also compared removed assertions with their replacements. The rewrite reduces one historical assertion about `min_completion_tokens`, but the provided bytes do not show a current producer/consumer failure, so that is not elevated to a defect. No concrete crashing test, false-passing trigger, race introduced by the new server helper, or production contract break was substantiated.\r\n\r\nFindings: No substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261226-223126.md",
+  "outcomes": {
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-225703.md": {
+   "embedded": "c4b34ea12570172dd7ea04d595ebe36f8741b6c00bb3bb61f92048c32474f739",
+   "disk": "c4b34ea12570172dd7ea04d595ebe36f8741b6c00bb3bb61f92048c32474f739"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "9e5f6e3d6596c9e211576788568971c14e58dba15573615e9b4008d910d8219c",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "8CNvU5WEQZMV6kAeDcjUewYHUKzZOEPPRABHgboBS+IWlP+xx9ulttJp3wuYdOr/lgfhHfbryShsgQ+nBdNdAQ==",
+ "mac": "ece6b7e42c36ad19430572450822dd4434c902373af013a7f13c10416d896189"
+}
