@@ -324,7 +324,27 @@ def run_smoke_20step_smoke(cfg, out_dir=None, step_fn=None):
     opt = None
     if step_fn is None:
         if torch is None:
-            raise RuntimeError("torch is required for built-in smoke step execution")
+            # Honest unavailable-runtime summary (never fabricate 20 executed steps or pass gates);
+            # caller main() prints JSON with passes_all_gates false and exits 1 cleanly.
+            summary = {
+                "steps": 0,
+                "executed_steps": 0,
+                "losses": [],
+                "loss_dropped": False,
+                "dry_run": True,
+                "smoke_ok": False,
+                "passes_vram_gate": False,
+                "passes_loss_gate": False,
+                "passes_tps_gate": False,
+                "passes_all_gates": False,
+                "vram_measured": False,
+                "peak_vram_bytes_source": "none_torch_unavailable",
+                "measurement_kind": "proxy_linear_head_dry_run",
+                "reason": "torch runtime unavailable for built-in smoke execution",
+            }
+            if out_dir is not None:
+                summary["metrics_path"] = write_json(pathlib.Path(out_dir) / "smoke_20step_metrics.json", summary)
+            return summary
         device = "cuda" if torch.cuda.is_available() else "cpu"
         h_dim = int(cfg.get("smoke_hidden_size", 64))
         v_dim = int(cfg.get("smoke_vocab_size", 512))
