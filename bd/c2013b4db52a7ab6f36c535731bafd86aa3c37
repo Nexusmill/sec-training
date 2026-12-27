@@ -1,0 +1,60 @@
+{
+ "type": "CLEAR",
+ "commit": "bdc2013b4db52a7ab6f36c535731bafd86aa3c37",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-150951",
+ "files": {
+  "config/exp1_sft.json": {
+   "sha": "07822e80e4f516eb931a648c7a50e9c646e6500cd0ab69f2d45bf4e9ee570654",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261227-150946",
+   "artifact": ".adversary\\reviews\\gate_20261227-150946.md"
+  },
+  "scripts/run_exp1_repaired_sft.py": {
+   "sha": "b604c95e7cdc71b387e2aff6f37adc737f65dda9a140dc534842c2738b82aed2",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261227-150946",
+   "artifact": ".adversary\\reviews\\gate_20261227-150946.md"
+  },
+  "scripts/train_qwen35_v2.py": {
+   "sha": "c3f3e73077d18de790db1e7216012f7ca7076217d80961742f1e2ee73cf6780e",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261227-150946",
+   "artifact": ".adversary\\reviews\\gate_20261227-150946.md"
+  },
+  "tests/test_sft_repair_exp1.py": {
+   "sha": "bd17d439d10649ca898baa243943271fbbbb30833c3d7344fba7f8f1ab0ff8ea",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261227-150946",
+   "artifact": ".adversary\\reviews\\gate_20261227-150946.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-150946.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 74518, 'completion_tokens': 9628, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['config/exp1_sft.json', 'scripts/run_exp1_repaired_sft.py', 'scripts/train_qwen35_v2.py', 'tests/test_sft_repair_exp1.py'] | prompt: gate/adversary-review@4 (langfuse) | caller: unknown\r\n\r\n**Preamble: files reviewed and what I checked**\r\n\r\n- **config/exp1_sft.json**: Checked the keys against the defaults and validators in `train_qwen35_v2.py` and the runner. `eff_batch` 16 equals `batch` \u00d7 `grad_accum` (1 \u00d7 16). The LR values, `lora_target_modules`, `prompt_dropout` weights (0.5/0.3/0.2), and the `prompts` strings match what the validators accept. The trainer reads `--hyperparams`, not this file, so the file is informational for the runner only. No defect.\r\n- **scripts/run_exp1_repaired_sft.py**: Checked the audit path, `summarize_smoke_metrics`, `should_hard_kill_sft` (scale handling and LR-entry fail-closed logic), `select_checkpoint_by_dev160`, `cost_vram_plan`, `produce_domain_artifacts` delegation, and `main()` exit codes. Found one LOW issue: `load_config` only catches `ValueError`, so a missing `--config` file raises an uncaught `FileNotFoundError`. `run_smoke_20step_smoke` also raises `RuntimeError` when torch is absent and no `step_fn` is given, and `main()` does not catch it. Both are crash paths on bad environment input, not wrong results.\r\n- **scripts/train_qwen35_v2.py**: Checked the new CLI flags, HP binding (`validate_smoke_hp_binding`), the grad-accum loop (`is_optimizer_micro_step`, `accum_loss_divisor`, and the per-epoch micro counts), the `total_steps`/`n_epochs` schedule, the smoke-isolated output paths, the smoke-only step-20 check, and merge gating. The new helpers are defined before `main()` runs. Grad-accum with `grad_accum=1` is identical to the old behavior. One behavior change is not declared: the registry `smoke` field is now `bool(args.smoke_20step)` instead of `bool(args.max_steps)`. A non-20 `max_steps` truncated run is now recorded as `smoke: False`. Whether that misleads a registry consumer depends on code not in this change, so I rate it LOW.\r\n- **tests/test_sft_repair_exp1.py**: Read the assertions against the implementation. The tests depend on `torch` for some paths and the subprocess CLI tests need a torch-capable environment. These are test-environment dependencies, not defects in the reviewed code.\r\n\r\nFindings:\r\n\r\n1. **LOW** \u2014 `scripts/train_qwen35_v2.py`, `main()`, registry record. Quote: `\"max_steps\": args.max_steps, \"smoke\": bool(args.smoke_20step),`. Trigger: a run with `max_steps` set but not `smoke_20step` (the old meaning of \"smoke\"). Impact: the registry no longer flags a truncated run as smoke. Any consumer that relied on the old flag would treat it as a full run. This is an undeclared semantic change; the consumer behavior is outside the reviewed files, so this is uncertain.\r\n\r\n2. **LOW** \u2014 `scripts/run_exp1_repaired_sft.py`, `load_config`/`main`. Quote: `    except ValueError as exc:` in `main()` wrapping `cfg = load_config(args.config)`. Trigger: `--config` points to a nonexistent path. Impact: uncaught `FileNotFoundError` traceback instead of a `CONFIG ERROR` exit code 2.\r\n\r\n3. **LOW** \u2014 `scripts/run_exp1_repaired_sft.py`, `run_smoke_20step_smoke`. Quote: `        raise RuntimeError(\"torch is required for built-in smoke step execution\")`. Trigger: `--smoke-20step` on a machine without torch. Impact: uncaught traceback from `main()`, not a clean gate-failure exit code.\r\n\r\nNo MEDIUM-or-higher defect was substantiated in the staged change. The other candidates I checked (grad-accum divisor for partial groups, the chunked-CE ctx and backward recompute, the atomic manifest removal on failure, the hard-kill scale logic, and the smoke step-20 guard) hold up against the code shown.\r\n\r\nVERDICT: WARN"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261227-131631.md",
+  "outcomes": {
+   "cleared-unedited": 1,
+   "fixed": 5
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-150946.md": {
+   "embedded": "69ec3013864f5d9a1c724759d190e9c6895984ad5ecac057e9fb3d687ff26601",
+   "disk": "69ec3013864f5d9a1c724759d190e9c6895984ad5ecac057e9fb3d687ff26601"
+  }
+ },
+ "mac_key_created": "2026-12-27T15:09:52",
+ "chain_prior": "578e2760ee19d2c888dc6c6a29e245e3aef1685cdccb9203e77a08b3daac10e5",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "J+CkTNWrIo70c/Cz3gcAeIu7k+wN06rw/CLKxC2hfNnECdQSnPLqFv8huDypQUbRcIA8sa7Qwth3d5rHDv5rBQ==",
+ "mac": "75122a18e28680b71ba9532e4a657c7ca19bd341f133a49cdc99b8fb60dee614"
+}
