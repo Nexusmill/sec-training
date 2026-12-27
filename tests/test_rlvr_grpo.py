@@ -228,5 +228,119 @@ class TestGRPOAndKL(unittest.TestCase):
         self.assertAlmostEqual(plan["max_kl_per_token"], 0.10)
 
 
+class TestTier2AuditRegressions(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.config = trainer.load_config()
+
+    def test_finding1_pipeline_filters_bind_config(self):
+        pipe = trainer.build_pipeline(self.config)
+        prompts = [{"id": 1, "pass_rate": 0.1}, {"id": 2, "pass_rate": 0.5},
+                   {"id": 3, "pass_rate": 0.8}, {"id": 4, "pass_rate": 0.45}]
+        kept = pipe["select_difficulty_band"](prompts)
+        self.assertEqual([p["id"] for p in kept], [2, 4])
+        groups = [[0.3, 0.3], [0.1, 0.9]]
+        self.assertEqual(pipe["filter_zero_variance_groups"](groups), [[0.1, 0.9]])
+        cfg = copy.deepcopy(self.config)
+        cfg["drop_zero_variance"] = False
+        pipe2 = trainer.build_pipeline(cfg)
+        self.assertEqual(pipe2["filter_zero_variance_groups"](groups), groups)
+
+    def test_finding2_only_explicit_pass_enters_pass_branch(self):
+        trace = make_trace(token_count=1024)
+        pass_reward = rr.composite_reward(trace, True, self.config)
+        self.assertAlmostEqual(pass_reward, 1.05)
+        self.assertAlmostEqual(rr.composite_reward(trace, 1, self.config), 1.05)
+        wrong_reward = rr.composite_reward(trace, 0, self.config)
+        self.assertAlmostEqual(wrong_reward, 0.05)
+        for bad in (None, "0", "1", 2, -1, 1.0, "yes", False):
+            val = rr.composite_reward(trace, bad, self.config)
+            self.assertAlmostEqual(val, wrong_reward, msg=f"verifier_pass={bad!r}")
+            self.assertLess(val, pass_reward)
+        pipe = trainer.build_pipeline(self.config)
+        self.assertAlmostEqual(pipe["reward_fn"](trace, None), wrong_reward)
+
+    def test_finding3_nonfinite_kl_config_and_vram_fail_closed(self):
+        for bad_kl in (float("nan"), float("inf"), float("-inf")):
+            res = rr.kl_guard(bad_kl, self.config)
+            self.assertTrue(res["should_stop"])
+            self.assertTrue(res["abort"])
+        for bad_max in (float("nan"), float("inf"), float("-inf")):
+            cfg = copy.deepcopy(self.config)
+            cfg["max_kl_per_token"] = bad_max
+            res = rr.kl_guard(0.05, cfg)
+            self.assertTrue(res["should_stop"])
+            self.assertTrue(res["abort"])
+            self.assertTrue(trainer.should_stop_training(0.05, cfg))
+
+        numeric_paths = [
+            ("reward", "hard_floor"), ("reward", "wrong_floor"), ("reward", "pass_floor"),
+            ("reward", "format_bonus"), ("reward", "wrong_len_penalty"),
+            ("reward", "pass_len_penalty"), ("reward", "wrong_len_threshold"),
+            ("reward", "wrong_len_scale"), ("reward", "pass_len_threshold"),
+            ("reward", "pass_len_scale"), ("reward", "ngram_size"),
+            ("reward", "ngram_loop_repeats"), (None, "max_kl_per_token"),
+            (None, "kl_coef"), (None, "clip_eps"), (None, "advantage_epsilon"),
+            (None, "max_seq"),
+        ]
+        bad_values = [float("nan"), float("inf"), float("-inf"), True, False]
+        for section, key in numeric_paths:
+            for bv in bad_values:
+                cfg = copy.deepcopy(self.config)
+                if section:
+                    cfg[section][key] = bv
+                else:
+                    cfg[key] = bv
+                with self.assertRaises(ValueError, msg=f"{section}.{key}={bv!r} accepted"):
+                    trainer.validate_config(cfg)
+
+        for bad_vram in (float("nan"), float("inf"), float("-inf")):
+            self.assertFalse(trainer.check_vram_safety(self.config, bad_vram, 16384)["allowed"])
+            self.assertFalse(trainer.check_vram_safety(self.config, 16, bad_vram)["allowed"])
+        for bad_cli in (["--vram-gb", "nan"], ["--vram-gb", "inf"], ["--requested-max-seq", "0"]):
+            self.assertNotEqual(trainer.main(["--dry-run-plan"] + bad_cli), 0)
+        proc = subprocess.run(
+            [sys.executable, "-X", "utf8", str(ROOT / "scripts" / "train_rlvr_grpo.py"),
+             "--dry-run-plan", "--vram-gb", "nan"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=30,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(proc.stdout.strip(), "")
+
+    def test_finding4_masked_nans_do_not_poison_loss_or_gradients(self):
+        torch.manual_seed(7)
+        logits = torch.randn(1, 2, 6, dtype=torch.float64, requires_grad=True)
+        labels = torch.tensor([[1, 2]])
+        mask = torch.tensor([[False, True]])
+        adv = torch.tensor([[float("nan"), 1.5]])
+        old_lp = torch.tensor([[float("nan"), -0.2]])
+        kl_div = torch.tensor([[float("nan"), 0.05]])
+        loss = rr.masked_policy_loss(logits, labels, mask, adv, old_lp, 0.2, 0.1, kl_div)
+        self.assertTrue(math.isfinite(loss.item()))
+        clean = rr.masked_policy_loss(logits.detach(), labels, mask,
+                                      torch.tensor([[0.0, 1.5]]), torch.tensor([[0.0, -0.2]]),
+                                      0.2, 0.1, torch.tensor([[0.0, 0.05]]))
+        self.assertAlmostEqual(loss.item(), clean.item(), places=9)
+        loss.backward()
+        self.assertTrue(torch.isfinite(logits.grad).all())
+        self.assertTrue(torch.equal(logits.grad[~mask], torch.zeros_like(logits.grad[~mask])))
+        loss2 = rr.masked_policy_loss(logits.detach(), labels, mask,
+                                      torch.tensor([[1.0, 1.0]]), torch.zeros(1, 2, dtype=torch.float64),
+                                      0.2, 0.1, torch.tensor([[float("nan"), 0.1]]))
+        self.assertTrue(math.isfinite(loss2.item()))
+
+    def test_finding5_chunked_ce_strict_bool(self):
+        for bad in ("false", "true", "", 0, 1, None):
+            cfg = copy.deepcopy(self.config)
+            cfg["chunked_ce"] = bad
+            with self.assertRaises(ValueError, msg=f"chunked_ce={bad!r} accepted"):
+                trainer.validate_config(cfg)
+            res = trainer.check_vram_safety(cfg, 16, 16384)
+            self.assertFalse(res["allowed"], msg=f"check_vram_safety allowed chunked_ce={bad!r}")
+        cfg_str = copy.deepcopy(self.config)
+        cfg_str["chunked_ce"] = "false"
+        self.assertFalse(trainer.check_vram_safety(cfg_str, 16, 16384)["allowed"])
+
+
 if __name__ == "__main__":
     unittest.main()

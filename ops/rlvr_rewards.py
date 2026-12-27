@@ -6,6 +6,7 @@ verifier result is injected by the caller as ``verifier_pass`` so this module do
 not depend on any particular verifier implementation.
 """
 
+import math
 from collections import Counter
 
 import torch
@@ -57,7 +58,11 @@ def composite_reward(trace, verifier_pass, config):
 
     fmt = 1.0 if format_ok(trace) else 0.0
     tok = trace.get("token_count", 0)
-    if verifier_pass == 0:
+    is_pass = verifier_pass is True or (
+        isinstance(verifier_pass, int) and not isinstance(verifier_pass, bool)
+        and verifier_pass == 1
+    )
+    if not is_pass:
         raw = (reward_cfg["format_bonus"] * fmt
                - reward_cfg["wrong_len_penalty"] * max(
                    0.0, (tok - reward_cfg["wrong_len_threshold"]) / reward_cfg["wrong_len_scale"]))
@@ -71,7 +76,12 @@ def composite_reward(trace, verifier_pass, config):
 
 def kl_guard(mean_kl_per_token, config):
     max_kl = config["max_kl_per_token"]
-    over = bool(mean_kl_per_token > max_kl)
+    finite = (
+        isinstance(mean_kl_per_token, (int, float)) and not isinstance(mean_kl_per_token, bool)
+        and isinstance(max_kl, (int, float)) and not isinstance(max_kl, bool)
+        and math.isfinite(mean_kl_per_token) and math.isfinite(max_kl)
+    )
+    over = True if not finite else bool(mean_kl_per_token > max_kl)
     return {
         "should_stop": over,
         "abort": over,
@@ -104,14 +114,25 @@ def masked_policy_loss(logits, labels, assistant_mask, advantages, old_logprobs,
     safe_labels = torch.where(mask_bool, labels, torch.zeros_like(labels))
     log_probs = torch.log_softmax(logits, dim=-1)
     token_logprobs = log_probs.gather(-1, safe_labels.unsqueeze(-1)).squeeze(-1)
+    safe_old = old_logprobs
+    if safe_old.shape == mask_bool.shape:
+        safe_old = torch.where(mask_bool, safe_old, torch.zeros_like(safe_old))
+    safe_adv = advantages
+    if safe_adv.shape == mask_bool.shape:
+        safe_adv = torch.where(mask_bool, safe_adv, torch.zeros_like(safe_adv))
     if advantages.dim() == token_logprobs.dim() - 1:
-        advantages = advantages.unsqueeze(-1)
-    token_terms = -_clipped_surrogate_terms(token_logprobs, old_logprobs, advantages, clip_eps)
+        advantages = safe_adv.unsqueeze(-1)
+    else:
+        advantages = safe_adv
+    token_terms = -_clipped_surrogate_terms(token_logprobs, safe_old, advantages, clip_eps)
+    token_terms = torch.where(mask_bool, token_terms, torch.zeros_like(token_terms))
     mask = mask_bool.to(dtype=token_terms.dtype)
     count = mask.sum().clamp(min=1)
-    masked_mean = (token_terms * mask).sum() / count
+    masked_mean = token_terms.sum() / count
     if torch.is_tensor(kl_div) and kl_div.dim() > 0:
-        kl_term = (kl_div.to(dtype=mask.dtype) * mask).sum() / count
+        kl_vals = kl_div.to(dtype=mask.dtype)
+        kl_vals = torch.where(mask_bool, kl_vals, torch.zeros_like(kl_vals))
+        kl_term = kl_vals.sum() / count
     else:
         kl_term = kl_div
     return masked_mean + kl_coef * kl_term

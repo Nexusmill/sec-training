@@ -9,6 +9,7 @@ GO. The verifier is injected by the caller (no ops/verifiers.py import).
 
 import argparse
 import json
+import math
 import pathlib
 import sys
 
@@ -27,30 +28,41 @@ def load_config(path=None):
         return json.load(handle)
 
 
+def _is_finite_number(value):
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value))
+
+
 def validate_config(config):
     band = config["difficulty_band"]
     lower, upper = band["lower"], band["upper"]
-    if not (0.0 <= lower < upper <= 1.0):
+    if not (_is_finite_number(lower) and _is_finite_number(upper) and 0.0 <= lower < upper <= 1.0):
         raise ValueError(f"invalid difficulty_band: lower={lower}, upper={upper}")
-    if int(config["group_size"]) < 2:
+    if not _is_finite_number(config["group_size"]) or int(config["group_size"]) < 2:
         raise ValueError("group_size must be >= 2")
+    if not isinstance(config.get("chunked_ce"), bool):
+        raise ValueError("chunked_ce must be a boolean")
     reward_cfg = config["reward"]
     for key in ("hard_floor", "wrong_floor", "pass_floor", "format_bonus",
                 "wrong_len_penalty", "pass_len_penalty"):
-        if not isinstance(reward_cfg[key], (int, float)):
-            raise ValueError(f"reward.{key} must be numeric")
+        if not _is_finite_number(reward_cfg[key]):
+            raise ValueError(f"reward.{key} must be a finite number")
     for key in ("wrong_len_threshold", "wrong_len_scale",
                 "pass_len_threshold", "pass_len_scale"):
-        if reward_cfg[key] <= 0:
-            raise ValueError(f"reward.{key} must be > 0")
-    if reward_cfg["ngram_size"] <= 0 or reward_cfg["ngram_loop_repeats"] < 1:
-        raise ValueError("ngram loop settings must be positive")
-    if config["max_kl_per_token"] <= 0 or config["kl_coef"] < 0:
-        raise ValueError("KL settings out of range")
-    if not (0.0 < config["clip_eps"] < 1.0) or config["advantage_epsilon"] <= 0:
-        raise ValueError("clip_eps must be in (0, 1) and advantage_epsilon > 0")
-    if int(config["max_seq"]) <= 0:
-        raise ValueError("max_seq must be positive")
+        if not _is_finite_number(reward_cfg[key]) or reward_cfg[key] <= 0:
+            raise ValueError(f"reward.{key} must be finite and > 0")
+    if (not _is_finite_number(reward_cfg["ngram_size"]) or reward_cfg["ngram_size"] <= 0
+            or not _is_finite_number(reward_cfg["ngram_loop_repeats"])
+            or reward_cfg["ngram_loop_repeats"] < 1):
+        raise ValueError("ngram loop settings must be finite and positive")
+    if (not _is_finite_number(config["max_kl_per_token"]) or config["max_kl_per_token"] <= 0
+            or not _is_finite_number(config["kl_coef"]) or config["kl_coef"] < 0):
+        raise ValueError("KL settings must be finite and in range")
+    if (not _is_finite_number(config["clip_eps"]) or not (0.0 < config["clip_eps"] < 1.0)
+            or not _is_finite_number(config["advantage_epsilon"]) or config["advantage_epsilon"] <= 0):
+        raise ValueError("clip_eps must be finite in (0, 1) and advantage_epsilon finite > 0")
+    if not _is_finite_number(config["max_seq"]) or int(config["max_seq"]) <= 0:
+        raise ValueError("max_seq must be finite and positive")
     ref = config["reference_actor"]
     if ref.get("dtype") != "bf16" or not ref.get("freeze_reference", True):
         raise ValueError("reference_actor must use frozen bf16 reference")
@@ -58,8 +70,13 @@ def validate_config(config):
 
 
 def check_vram_safety(config, vram_gb, requested_max_seq):
+    if not isinstance(config.get("chunked_ce"), bool):
+        return {"allowed": False, "reason": "chunked_ce must be a boolean (strict type required)"}
     max_seq_ceiling = config["max_seq"]
-    chunked_ce = bool(config["chunked_ce"])
+    if (not _is_finite_number(vram_gb) or not _is_finite_number(requested_max_seq)
+            or not _is_finite_number(max_seq_ceiling)):
+        return {"allowed": False, "reason": "vram_gb and requested_max_seq must be finite numbers"}
+    chunked_ce = config["chunked_ce"]
     if vram_gb <= 16 and requested_max_seq > max_seq_ceiling and not chunked_ce:
         return {
             "allowed": False,
@@ -86,8 +103,10 @@ def build_pipeline(config, verifier=None):
         "clip_eps": config["clip_eps"],
         "advantage_epsilon": config["advantage_epsilon"],
         "assistant_mask_loss": rlvr_rewards.masked_policy_loss,
-        "select_difficulty_band": rlvr_rewards.select_difficulty_band,
-        "filter_zero_variance_groups": rlvr_rewards.filter_zero_variance_groups,
+        "select_difficulty_band": lambda prompts: rlvr_rewards.select_difficulty_band(
+            prompts, config),
+        "filter_zero_variance_groups": lambda groups: rlvr_rewards.filter_zero_variance_groups(
+            groups, config),
     }
 
 
@@ -128,6 +147,12 @@ def main(argv=None):
     parser.add_argument("--vram-gb", type=float, default=None)
     parser.add_argument("--requested-max-seq", type=int, default=None)
     args = parser.parse_args(argv)
+    if args.vram_gb is not None and not math.isfinite(args.vram_gb):
+        print("error: --vram-gb must be a finite number", file=sys.stderr)
+        return 2
+    if args.requested_max_seq is not None and args.requested_max_seq <= 0:
+        print("error: --requested-max-seq must be positive", file=sys.stderr)
+        return 2
     config = load_config(args.config_opt or args.config_path)
     plan = build_dry_run_plan(config, args.vram_gb, args.requested_max_seq)
     print(json.dumps(plan, sort_keys=True))
