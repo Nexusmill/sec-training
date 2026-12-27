@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "442d437f35432e1175c9b9d2f92ddb3aa4d28563",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-143650",
+ "files": {
+  "ops/rlvr_rewards.py": {
+   "sha": "76edc5ca41af7aceff9b54a664b1b09d036a6870f18a41582d8952984f9284d9",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-143647",
+   "artifact": ".adversary\\reviews\\gate_20261227-143647.md"
+  },
+  "tests/test_rlvr_grpo.py": {
+   "sha": "5227164bfdcd4cfdc0a001c6d3c43db8ec4a98c156d859c7896c0b63f7f17fc2",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-143647",
+   "artifact": ".adversary\\reviews\\gate_20261227-143647.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-143647.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 1015, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['ops/rlvr_rewards.py', 'tests/test_rlvr_grpo.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed `ops/rlvr_rewards.py` and `tests/test_rlvr_grpo.py`, tracing `masked_policy_loss` from label masking through log-softmax, gather, surrogate arithmetic, reduction, KL reduction, and the final loss return. In `ops/rlvr_rewards.py`, I checked that `old_t` is converted with `torch.as_tensor` before its rank is inspected, so list and tuple sequence inputs receive the same `[B, 1]` alignment as tensor inputs. I verified that unsqueezing a rank-1 input for token shape `[B, T]` produces `[B, 1]`, which broadcasts across time rather than across batch rows, including the `B == T` case. I also checked the downstream `torch.broadcast_to` calls for both `old_t` and `adv_t`, the `torch.where` pre-sanitization of `old_logprobs`, `advantages`, and `token_logprobs`, and the second masking of `raw_terms`; these preserve finite forward values and zero gradients from masked positions for the tested NaN cases. I checked `count` clamping and its denominator behavior when all mask entries are false. For KL, I traced `kl_vals`, `kl_common_shape`, `kl_mask_c`, `kl_vals_c`, `kl_masked`, `kl_count`, and `kl_term`: numerator and denominator now use the same broadcast common shape, scalar/non-positive-rank KL still follows the existing `else` branch, and masking removes NaN values in positions where the broadcast mask is false. I compared this against `clipped_surrogate_loss` only to distinguish its separate unmasked contract; no caller or signature mismatch is visible in the supplied bytes.\r\n\r\nIn `tests/test_rlvr_grpo.py`, I reviewed the existing `test_broadcast_seq_and_old_nan_masked_backward_is_finite` regression and the new `test_rank1_old_list_adv_and_kl_common_broadcast_consistency` test. I checked the test shapes and expectations by hand: rank-1 `old_logprobs` `[0.1, 0.2]` equals `[[0.1], [0.2]]` for both `[2, 3]` and `[2, 2]` token shapes; list advantages `[0.1, 0.2]` are converted before dimensionality inspection and equal the `[2, 1]` tensor case; rank-1 KL `[0.5]` broadcasts with mask `[1, 2]` without error; and the F4 case has two active positions per broadcast mask row, one broadcast row, KL sum `1 + 3 = 4`, and `kl_count = 2`, giving a KL contribution of `2.0`. The F4 mask has shape `[1, 3]` while logits have batch two, and the new common-shape KL calculation intentionally uses `mask_bool`\u2019s broadcast shape rather than `token_shape`, matching the asserted result. I looked for uncovered introduced paths involving scalar KL, all-false masks, non-tensor KL, mismatched ranks, and backward propagation, and found no concrete defect introduced by this diff. The extra blank lines are formatting only, and the stale intermediate `old_bcast` assignment in the pre-existing test is overwritten before use and is untouched by the change.\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-143647.md": {
+   "embedded": "feb01bac7cca97709405f1ede44228adb66257f3f35b8d91900d19e9325ba82a",
+   "disk": "feb01bac7cca97709405f1ede44228adb66257f3f35b8d91900d19e9325ba82a"
+  }
+ },
+ "mac_key_created": "2026-12-27T13:22:19",
+ "chain_prior": "157e644a4c28c1cdb7c8d9973908432207b6cd36cca2cd16c38bc36df123e4c0",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "T8fBDnSm0eg1HSLKk+3Xt7j9fwxuNesW8glJUaGeZkRWWDdlR9Bf1OzwzpUCMTMg+KlbTgrqxtnfY9ZBddXjBg==",
+ "mac": "b8c9e160c7fc772cfe0fd5c37b898f1a7a24a3645b84a37a0a3a23ea55fd878d"
+}
