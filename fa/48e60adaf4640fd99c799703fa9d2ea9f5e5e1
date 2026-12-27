@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "fa48e60adaf4640fd99c799703fa9d2ea9f5e5e1",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-140023",
+ "files": {
+  "ops/rlvr_rewards.py": {
+   "sha": "b52aaca8d901e5a81cbec136185737ae502bf9f35c5f2159e51f9679de964a16",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-140019",
+   "artifact": ".adversary\\reviews\\gate_20261227-140019.md"
+  },
+  "tests/test_rlvr_grpo.py": {
+   "sha": "cf24337145842c44913a917b6f2df8b72047e43bdf3d6fb090fe0cf94e38b5e5",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-140019",
+   "artifact": ".adversary\\reviews\\gate_20261227-140019.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-140019.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 835, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['ops/rlvr_rewards.py', 'tests/test_rlvr_grpo.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed both staged files and traced the changed `masked_policy_loss` implementation together with its new regression test. In `ops/rlvr_rewards.py`, I checked the conversion and broadcast order for `old_logprobs` and `advantages`, the special handling for sequence-shaped `[B]` tensor advantages via `unsqueeze(-1)`, masking of `old_logprobs`, `advantages`, and model `token_logprobs` before `_clipped_surrogate_terms`, and the final `torch.where` gating of token terms. I specifically traced the fully masked `[B]` NaN-advantage case and the partially masked token-shaped NaN-`old_logprobs` case through forward evaluation and backward gradient flow: non-selected `torch.where` branches do not contribute those masked values to the surrogate, and zeroing `safe_token_lp` also prevents masked-position exponentials or surrogate terms from generating nonzero gradients. I also checked the denominator (`mask.sum().clamp(min=1)`), scalar versus tensor `kl_div` handling, preservation of the scalar-KL path, and the changed KL mask broadcasting against the surrounding implementation. The extra blank lines at the end of the function are formatting only.\r\n\r\nIn `tests/test_rlvr_grpo.py`, I traced `test_broadcast_seq_and_old_nan_masked_backward_is_finite` from tensor construction through `rr.masked_policy_loss`, loss-finiteness assertions, backward execution, and gradient assertions. The first scenario uses shape `[B]` advantage `[1]` with sequence length `2`, so the `dim() == token_logprobs.dim() - 1` branch produces `[1, 1]` and broadcasts to `[1, 2]`; the fully false mask then yields zero surrogate and zero model gradients. The second scenario uses token-shaped `old_bcast` of shape `[1, 2]` containing NaN in the masked column, which is sanitized before surrogate evaluation, while the broadcastable `[B]` advantage is expanded to `[1, 1]`. I also checked the unused intermediate assignment to `old_bcast` and its stale inline comment; it is immediately overwritten before use and has no behavioral effect. The adjacent existing `test_finding5_chunked_ce_strict_bool` assertions and surrounding `unittest.main()` block are unchanged in behavior. I found no concrete reachable defect introduced or worsened by this diff.\r\n\r\n### Findings\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-140019.md": {
+   "embedded": "9dbf6c7770abb26cbfb81c5dc25fbd845fb287676ff614d182556e6ce66e44f1",
+   "disk": "9dbf6c7770abb26cbfb81c5dc25fbd845fb287676ff614d182556e6ce66e44f1"
+  }
+ },
+ "mac_key_created": "2026-12-27T13:22:19",
+ "chain_prior": "d005606c35eae0dffd7cfe973c7d636270df6d1e2129377275261ccccce92e71",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "l57eol1IRGHPdyJXffJJ10SLqnLDVIYgB54n/s7wuiU0EuVixLYb1UVH9bnbwSz1iuVEnWhh/g8OoDCeF+eiAg==",
+ "mac": "157e644a4c28c1cdb7c8d9973908432207b6cd36cca2cd16c38bc36df123e4c0"
+}
