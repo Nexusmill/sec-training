@@ -690,8 +690,40 @@ def evaluate(args):
     report["reason"] = "all gate checks passed"
     return True, report
 
+def review_accept_owner_approval(record_path, artifact_path, provenance_path,
+                                contract_artifact_sha256, now=None):
+    """Review-intake acceptance validator: owner signature/hash bindings AND open `exp` review window.
+
+    Per spec v1.2.4 `exp` bounds ONLY review acceptance, not historical dataset build/verify.
+    Dataset build paths (build_mix_v4, validate_dataset) intentionally do NOT call this; this is
+    the production review-intake validator for registering a new approval sha during review.
+    Calls signing.approval_review_window_open (real enforcement, not dead code)."""
+    rb = Path(record_path).read_bytes()
+    ab = Path(artifact_path).read_bytes()
+    pb = Path(provenance_path).read_bytes()
+    rec = _signing.verify_curated_refusals_approval(rb, ab, pb, contract_artifact_sha256)
+    if not _signing.approval_review_window_open(rec, now=now):
+        raise ValueError(f"owner approval review window closed (exp={rec.get('exp')!r})")
+    return rec
+
 
 def main(argv=None):
+    argv_list = list(argv) if argv is not None else sys.argv[1:]
+    if "--review-accept-approval" in argv_list:
+        ip = argparse.ArgumentParser(prog="pre_train_gate.py --review-accept-approval")
+        ip.add_argument("--review-accept-approval", required=True)
+        ip.add_argument("--approval-artifact", required=True)
+        ip.add_argument("--approval-provenance", required=True)
+        ip.add_argument("--approval-contract-sha", required=True)
+        ia = ip.parse_args(argv_list)
+        try:
+            review_accept_owner_approval(ia.review_accept_approval, ia.approval_artifact,
+                                         ia.approval_provenance, ia.approval_contract_sha, now=None)
+        except Exception as exc:
+            print("APPROVAL REVIEW DENY: " + str(exc), flush=True)
+            return 1
+        print("APPROVAL REVIEW ACCEPT", flush=True)
+        return 0
     parser = argparse.ArgumentParser(description="Pre-training gate (fail-closed).")
     parser.add_argument("--base-model", required=True)
     parser.add_argument("--base-sha", default=None)

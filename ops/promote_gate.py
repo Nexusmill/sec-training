@@ -63,30 +63,50 @@ REGISTRY_PATH = None
 CONTRACT_PATH = None
 
 
-def _contract_pool_sha():
-    """Return (pinned_test_pool_sha256, pin_error, load_error).
-
-    load_error = transient failure reading/HEAD-verifying the contract (git timeout, I/O);
-    pin_error  = deterministic contract defect (malformed JSON, missing/invalid pin).
-    The contract is git-HEAD verified unless a test points CONTRACT_PATH at a temp file."""
+def _read_contract_snapshot():
+    """Read verified contract bytes ONCE -> (raw_bytes, pin_err, load_err). ValueError -> domain pin_err."""
     try:
         if CONTRACT_PATH:
             raw = Path(CONTRACT_PATH).read_bytes()
         else:
             raw = signing_mod.verify_file_matches_head("spec/dataset_contract.json")
+    except ValueError as exc:
+        return None, f"dataset contract HEAD verification failed (domain, fail closed): {exc}", None
     except Exception as exc:
         return None, None, f"dataset contract unreadable (transient): {exc}"
+    return raw, None, None
+
+
+def _pin_from_raw(raw, field):
     try:
         cfg = json.loads(raw.decode("utf-8"))
     except Exception as exc:
-        return None, f"dataset contract invalid (not JSON): {exc}", None
+        return None, f"dataset contract invalid (not JSON): {exc}"
     if not isinstance(cfg, dict):
-        return None, "dataset contract invalid (not a JSON object)", None
-    sha = _norm_sha(cfg.get("test_pool_sha256"))
+        return None, "dataset contract invalid (not a JSON object)"
+    sha = _norm_sha(cfg.get(field))
     if sha is None:
-        return None, "dataset contract lacks a valid 64-hex test_pool_sha256 (fail closed)", None
-    return sha, None, None
+        return None, f"dataset contract lacks a valid 64-hex {field} (fail closed)"
+    return sha, None
 
+
+def _contract_pool_sha(field="test_pool_sha256"):
+    """Return (sha, pin_err, load_err) for `field` from a single verified contract snapshot."""
+    raw, pin_err, load_err = _read_contract_snapshot()
+    if raw is None:
+        return None, pin_err, load_err
+    sha, perr = _pin_from_raw(raw, field)
+    return sha, perr, None
+
+
+def _contract_pool_pins():
+    """Return (test_sha, dev_sha, test_pin_err, dev_pin_err, load_err) from ONE verified contract read."""
+    raw, common_pin_err, load_err = _read_contract_snapshot()
+    if raw is None:
+        return None, None, common_pin_err, common_pin_err, load_err
+    t_sha, t_err = _pin_from_raw(raw, "test_pool_sha256")
+    d_sha, d_err = _pin_from_raw(raw, "dev_pool_sha256")
+    return t_sha, d_sha, t_err, d_err, None
 
 def _registry_path():
     return Path(REGISTRY_PATH) if REGISTRY_PATH else registry_mod.default_registry_path()
@@ -159,7 +179,7 @@ def _tuple_known(tuple_hash, registry_path):
     return entry, None
 
 
-def check_verdict(v, tuple_hash, entry=None, expected_pool_sha=None):
+def check_verdict(v, tuple_hash, entry=None, expected_pool_sha=None, expected_dev_pool_sha=None):
     reasons = []
     if v.get("verdict") != "IMPROVED":
         reasons.append(f"verdict is {v.get('verdict')!r}, not IMPROVED")
@@ -185,6 +205,10 @@ def check_verdict(v, tuple_hash, entry=None, expected_pool_sha=None):
         e_pool = _norm_sha(expected_pool_sha)
         if e_pool is None or v_pool != e_pool:
             reasons.append("verdict pool_hash does not match the contracted test pool sha256")
+    if expected_dev_pool_sha is not None:
+        v_dpool = _norm_sha(v.get("dev_pool_hash"))
+        if v_dpool is None or v_dpool != _norm_sha(expected_dev_pool_sha):
+            reasons.append("verdict dev_pool_hash does not match contracted dev_pool_sha256 (or missing)")
     guard = v.get("guardrails")
     if not isinstance(guard, dict) or not guard:
         reasons.append("verdict carries no guardrails object")
@@ -199,6 +223,55 @@ def check_verdict(v, tuple_hash, entry=None, expected_pool_sha=None):
 
 
 def check_serving(s, model_sha, min_completion_tokens=MIN_COMPLETION_TOKENS, min_tok_s=MIN_TOK_S):
+    if s.get("mode") == "throughput_ignore_eos":
+        # Pure throughput check: requires literal ignore_eos=True, matching N probe lengths,
+        # full-length completions >= floor AND strict numeric min_tok_s (no silent skip of malformed values).
+        reasons = []
+        if s.get("ignore_eos") is not True:
+            reasons.append("throughput_ignore_eos report must set literal ignore_eos=True")
+        if s.get("pass") is not True:
+            reasons.append(f"serving throughput gate pass={s.get('pass')!r}: {s.get('reasons')}")
+        if model_sha is not None and _norm_sha(s.get("model_sha256")) != model_sha:
+            reasons.append("serving throughput model_sha256 does not match candidate artifact_hash")
+        if not _norm_sha(s.get("models_ini_sha256")):
+            reasons.append("serving throughput report lacks a valid 64-hex models_ini_sha256")
+        meas_list = s.get("measurements")
+        nprobes = s.get("n_probes")
+        if isinstance(nprobes, bool) or not isinstance(nprobes, int) or nprobes < 1:
+            reasons.append(f"throughput report n_probes={nprobes!r} must be a positive integer")
+        if not isinstance(meas_list, list) or not meas_list:
+            reasons.append("serving throughput report lacks a non-empty measurements list")
+            return reasons
+        if isinstance(nprobes, int) and not isinstance(nprobes, bool) and len(meas_list) != nprobes:
+            reasons.append(f"measurements count {len(meas_list)} != declared n_probes {nprobes}")
+        probe_tok = s.get("probe_tokens")
+        if isinstance(probe_tok, bool) or not isinstance(probe_tok, int) or probe_tok < 1:
+            reasons.append(f"throughput report probe_tokens={probe_tok!r} must be a positive integer")
+            return reasons
+        floor = max(1, int(0.95 * probe_tok))
+        rmin = s.get("min_tok_s", None)
+        req_tps = float(min_tok_s)
+        if rmin is None:
+            reasons.append("serving throughput report lacks required min_tok_s threshold")
+        elif isinstance(rmin, bool) or not isinstance(rmin, (int, float)) or not math.isfinite(rmin):
+            reasons.append(f"serving throughput min_tok_s={rmin!r} is not a finite number")
+        else:
+            req_tps = max(req_tps, float(rmin))
+        vals = []
+        for m in meas_list:
+            v = m.get("tok_s") if isinstance(m, dict) else None
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                reasons.append(f"invalid tok_s entry {v!r} in throughput measurements")
+            else:
+                vals.append(float(v))
+            ct = m.get("completion_tokens") if isinstance(m, dict) else None
+            if isinstance(ct, bool) or not isinstance(ct, int) or ct < floor:
+                reasons.append(f"throughput measurement completion_tokens={ct!r} below probe sanity floor {floor}")
+        if vals and min(vals) < req_tps:
+            reasons.append(
+                f"serving throughput min tok_s={min(vals)} below required min_tok_s={req_tps} "
+                "(min-of-N enforced, never median)")
+        return reasons
     reasons = []
     if s.get("pass") is not True:
         reasons.append(f"serving gate pass={s.get('pass')!r}: {s.get('reasons')}")
@@ -355,8 +428,8 @@ def evaluate(args, today=None):
     if lineage_reason:
         report["reasons"].append(lineage_reason)
 
-    # --- test pool: required, sha256 pinned in the git-HEAD dataset contract ---
-    pinned_sha, pin_err, pin_load_err = _contract_pool_sha()
+    # --- test & dev pools: BOTH pins from ONE immutable verified contract snapshot ---
+    pinned_sha, dev_pin_sha, pin_err, dev_pin_err, pin_load_err = _contract_pool_pins()
     test_pool_reasons = []
     if pin_load_err:
         transient_errors.append(pin_load_err)
@@ -386,6 +459,32 @@ def evaluate(args, today=None):
     report["checks"]["test_pool"] = test_pool_reasons
     expected_pool_sha = pool_sha if pool_sha is not None else pinned_sha
 
+    dev_pool_reasons = []
+    if pin_load_err:
+        dev_pool_reasons.append(pin_load_err)  # NOT added twice to transient_errors
+    if dev_pin_err:
+        domain_failures.append(dev_pin_err)
+        dev_pool_reasons.append(dev_pin_err)
+    dev_pool_path = getattr(args, "dev_pool", None)
+    if not dev_pool_path:
+        msg = "dev pool not supplied (--dev-pool is required; fail closed)"
+        domain_failures.append(msg)
+        dev_pool_reasons.append(msg)
+    else:
+        try:
+            dev_sha = _file_sha256(dev_pool_path)
+        except Exception as exc:
+            msg = f"dev pool unreadable: {exc}"
+            transient_errors.append(msg)
+            dev_pool_reasons.append(msg)
+        else:
+            if dev_pin_sha is not None and dev_sha != dev_pin_sha:
+                msg = (f"dev pool sha256 does not match the contracted dev_pool_sha256 "
+                       f"({dev_sha} != {dev_pin_sha})")
+                domain_failures.append(msg)
+                dev_pool_reasons.append(msg)
+    report["checks"]["dev_pool"] = dev_pool_reasons
+
     # --- verdict (primary evidence; unreadable -> transient; independent checks still run) ---
     verdict_ok = True
     try:
@@ -399,7 +498,7 @@ def evaluate(args, today=None):
     model_sha = None
     if verdict_ok:
         report["checks"]["verdict"] = check_verdict(
-            v, args.tuple_hash, entry=entry, expected_pool_sha=expected_pool_sha)
+            v, args.tuple_hash, entry=entry, expected_pool_sha=expected_pool_sha, expected_dev_pool_sha=dev_pin_sha)
         model_sha = _norm_sha((v.get("candidate") or {}).get("artifact_hash"))
         if model_sha is None:
             report["checks"]["verdict"].append(
@@ -485,6 +584,7 @@ def main(argv=None):
     ap.add_argument("--provenance", required=True)
     ap.add_argument("--portability-dir", default=None)
     ap.add_argument("--test-pool", required=True)
+    ap.add_argument("--dev-pool", required=True)
     ap.add_argument("--out", default=None)
     args = ap.parse_args(argv)
     today = date.today().isoformat()
