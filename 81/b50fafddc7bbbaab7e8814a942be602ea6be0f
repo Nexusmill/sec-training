@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "81b50fafddc7bbbaab7e8814a942be602ea6be0f",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-151823",
+ "files": {
+  "scripts/run_exp1_repaired_sft.py": {
+   "sha": "4faf01ff3aac946d4a7f5439d03262ac40610f85ad0c5acc82755d201ada9844",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-151820",
+   "artifact": ".adversary\\reviews\\gate_20261227-151820.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-151820.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 1244, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['.colibri_reviews/scripts__run_exp1_repaired_sft.py__process__4faf01ff_s1798409884_v1.md', 'scripts/run_exp1_repaired_sft.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### A. Preamble\r\n\r\nReviewed staged file `.colibri_reviews/scripts__run_exp1_repaired_sft.py__process__4faf01ff_s1798409884_v1.md`. I checked the complete eight-line addition, including its table structure, both recorded SHA-256 strings, the pytest status claim, and its consistency with the staged script identifier. The script hash\u2019s `4faf01ff` prefix agrees with the scoped artifact name, and the record does not alter executable behavior or attempt to influence this review. Because the full source bodies and test execution output are not supplied, I did not treat the recorded hashes or `82 passed` statement as independently reproducible evidence, but their mere unverifiability in this scoped window is not a demonstrated defect. I also checked the repository doctrine concerning review records: this is a standalone process markdown record, not a `.colibri_reviews/_manifest.json` row, so the manifest keying and duplication rules do not apply. No malformed wrapper, duplicate manifest entry, relative-keyed row, or other record-structure violation is introduced.\r\n\r\nReviewed staged file `scripts/run_exp1_repaired_sft.py`, tracing `run_smoke_20step_smoke` through the changed `step_fn is None` / `torch is None` branch and comparing it with the unchanged built-in CUDA/CPU path and caller-supplied `step_fn` path. The new early return occurs before the loop, so it cannot call a nonexistent `step_fn`, append fabricated losses, or execute optimizer steps. Its visible summary explicitly sets `steps` and `executed_steps` to zero, leaves `losses` empty, sets `loss_dropped` and `smoke_ok` false, and sets every gate\u2014including `passes_all_gates`\u2014false. Thus the fallback does not convert an unavailable runtime into success. The metrics write remains conditional on `out_dir is not None`, uses the same filename and `write_json` helper as the normal return path, and preserves `metrics_path` in the returned dictionary. I checked boundary behavior for `out_dir=None`, caller-provided step functions when torch is absent, CUDA availability checks, and the unchanged 20-iteration contract; none is worsened by this hunk. The comment\u2019s assertion about `main()` exiting 1 cannot be independently traced because `main()` is outside the supplied window, but the returned `passes_all_gates: False` value provides the stated signal and no contrary caller behavior is present in the reviewed bytes. The rebuttal contains no code-backed correction or review-directed instruction requiring action. No substantiated defect was found.\r\n\r\n### B. Findings\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-151820.md": {
+   "embedded": "77f2d7302b5571f2fa0f7ee1270afde42dfdf6d9bce944717068942afb5cf09e",
+   "disk": "77f2d7302b5571f2fa0f7ee1270afde42dfdf6d9bce944717068942afb5cf09e"
+  }
+ },
+ "mac_key_created": "2026-12-27T15:09:52",
+ "chain_prior": "75122a18e28680b71ba9532e4a657c7ca19bd341f133a49cdc99b8fb60dee614",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "m074j7LB6HMGewrIjr0kggozQmZmD7hM/p0zncLzLF46te7ZbZmXAM/glfdo65nDaXrgScYS6ls2JuXAIJfLBA==",
+ "mac": "ead7f165f196f4a28ae54e0ea15ff38cf58750f08cd170960f427e3b84e8b24a"
+}
