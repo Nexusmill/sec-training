@@ -10,7 +10,9 @@ import unittest
 
 try:
     import torch
-except ModuleNotFoundError:
+except ModuleNotFoundError as _exc:
+    if _exc.name != "torch":
+        raise
     torch = None
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -234,7 +236,6 @@ class TestGRPOAndKL(unittest.TestCase):
         self.assertAlmostEqual(plan["max_kl_per_token"], 0.10)
 
 
-@unittest.skipIf(torch is None, 'torch required for policy-loss tests')
 class TestTier2AuditRegressions(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -349,6 +350,7 @@ class TestTier2AuditRegressions(unittest.TestCase):
         cfg_str["chunked_ce"] = "false"
         self.assertFalse(trainer.check_vram_safety(cfg_str, 16, 16384)["allowed"])
 
+    @unittest.skipIf(torch is None, 'torch optional dependency not installed')
     def test_broadcast_seq_and_old_nan_masked_backward_is_finite(self):
         import torch as _torch
         logits = _torch.randn(1, 2, 6, requires_grad=True)

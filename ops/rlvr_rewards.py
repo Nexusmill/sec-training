@@ -11,7 +11,9 @@ from collections import Counter
 
 try:
     import torch
-except ModuleNotFoundError:
+except ModuleNotFoundError as _exc:
+    if _exc.name != "torch":
+        raise
     torch = None
 
 
@@ -128,8 +130,6 @@ def _align_seq_or_token_1d(t, token_shape):
 
 def masked_policy_loss(logits, labels, assistant_mask, advantages, old_logprobs,
                        clip_eps, kl_coef, kl_div):
-    if torch is None:
-        raise RuntimeError("torch optional dependency is required for policy-loss helpers")
     """Assistant-masked PPO surrogate + KL loss with broadcast-safe pre-sanitization.
 
     Rank-1 vectors of length B always align per sequence as [B,1] (including B==T);
@@ -137,6 +137,8 @@ def masked_policy_loss(logits, labels, assistant_mask, advantages, old_logprobs,
     old_logprobs and advantages via torch.where before surrogate arithmetic so masked NaNs
     never poison forward loss or backward gradients. Tensor KL and mask share common-shape units.
     """
+    if torch is None:
+        raise RuntimeError("torch optional dependency is required for policy-loss helpers")
     mask_bool = assistant_mask.bool()
     safe_labels = torch.where(mask_bool, labels, torch.zeros_like(labels))
     log_probs = torch.log_softmax(logits, dim=-1)
