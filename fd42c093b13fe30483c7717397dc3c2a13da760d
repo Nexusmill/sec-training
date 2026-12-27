@@ -1,0 +1,101 @@
+{
+ "type": "CLEAR",
+ "commit": "fd42c093b13fe30483c7717397dc3c2a13da760d",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-222449",
+ "files": {
+  "docs/remediation_manifest.json": {
+   "sha": "625a87fed653d4cb4e28af8817731e9ca53a9283427fa13765c4c396740041de",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-222441",
+   "artifact": ".adversary\\reviews\\gate_20261226-222441.md"
+  },
+  "ops/hardware_inventory.py": {
+   "sha": "93a67cd9afe21ab9bb55f6b61c81ec927d9641544900be821b57851e853da015",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-222441",
+   "artifact": ".adversary\\reviews\\gate_20261226-222441.md"
+  },
+  "ops/ingest_license_gate.py": {
+   "sha": "e50a2a1237b00d9925639329796e2c5d8c3ac917a12bff742be66dc888e74505",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-222441",
+   "artifact": ".adversary\\reviews\\gate_20261226-222441.md"
+  },
+  "ops/pre_rl_gate.py": {
+   "sha": "ff83ab78eb878310999d42e1c67da7544371032bdf7dbbf7508398315dd7d535",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-222441",
+   "artifact": ".adversary\\reviews\\gate_20261226-222441.md"
+  },
+  "ops/pre_train_gate.py": {
+   "sha": "5fdbc7e673fc9e3f1500a19aedf6f68cb757a956442d5f9145c161b91ea5f5e0",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-222441",
+   "artifact": ".adversary\\reviews\\gate_20261226-222441.md"
+  },
+  "ops/reexec_audit.py": {
+   "sha": "67924dafd9806b4bd870367286faaed7d5a706e02d6bcb122ba8fda46fd5b3ae",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-222441",
+   "artifact": ".adversary\\reviews\\gate_20261226-222441.md"
+  },
+  "ops/serving_bench_gate.py": {
+   "sha": "6d38297930eff69afc03cfc3fc18502585daf96594a4c3335d99b383227a8e19",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-222441",
+   "artifact": ".adversary\\reviews\\gate_20261226-222441.md"
+  },
+  "tests/test_hardware_inventory.py": {
+   "sha": "fedee308f8b5ba5eb71abf0f001f82366fac7aa8a26ea222c718928634256e97",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-222441",
+   "artifact": ".adversary\\reviews\\gate_20261226-222441.md"
+  },
+  "tests/test_license_and_audit.py": {
+   "sha": "13cc44b38f1499126c5b22fafa13dfcbfb9e7de033475f77467c34da4fe7f2f5",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-222441",
+   "artifact": ".adversary\\reviews\\gate_20261226-222441.md"
+  },
+  "tests/test_pre_rl_gate.py": {
+   "sha": "3b9304bc6b98bd6c0ca95819574a78d99c9a394617ec0a9eb91e53108223f748",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-222441",
+   "artifact": ".adversary\\reviews\\gate_20261226-222441.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-222441.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 24766, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['docs/remediation_manifest.json', 'ops/hardware_inventory.py', 'ops/ingest_license_gate.py', 'ops/pre_rl_gate.py', 'ops/pre_train_gate.py', 'ops/reexec_audit.py', 'ops/serving_bench_gate.py', 'tests/test_hardware_inventory.py', 'tests/test_license_and_audit.py', 'tests/test_pre_rl_gate.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n## Preamble\r\n\r\n- `docs/remediation_manifest.json`: Parsed the added JSON structure and checked entry IDs, commas, statuses, and the relationship between historical remediation claims and the final code. I compared the receipt-binding, raw-license-byte, model-locking, persistent-connection, PID-ownership, HTTP-status, timeout, draft-lock, and cleaned-measurement claims with their corresponding implementations. Later entries explicitly supersede earlier HTTP-alias and dict-based license-evaluation approaches, so I did not treat those historical descriptions as independent final-state requirements. No executable logic or active spec invariant is introduced by this document.\r\n\r\n- `ops/hardware_inventory.py`: Traced `_ram_gb()` through its Windows and POSIX branches, including zero/negative page values and separate `SC_PHYS_PAGES`/`SC_PAGE_SIZE` versus `SC_AVPHYS_PAGES` exception handling. The available-RAM failure now preserves an already computed total. I also tested `_parse_proc_mounts()` mentally against spaces, tabs, newlines, backslashes, and literal `\\134040`: the single `re.sub` pass performs exactly one decoding pass and does not recursively turn the latter into a space. The added tests exercise both changed behaviors.\r\n\r\n- `ops/ingest_license_gate.py`: Traced every `evaluate_manifest()` input branch\u2014path-like, `bytes`/`bytearray`, and object\u2014and checked parsing, hashing, malformed UTF-8/JSON returns, scope handling, and source/component validation. The new raw-bytes branch assigns `man_bytes = bytes(manifest)` before both JSON parsing and SHA-256 calculation, so the reported digest covers the exact evaluated buffer. Its invalid-input return includes both hashes and a problem rather than raising. The `pre_train_gate.py` caller additionally compares the returned digest with its independently calculated `lm_sha`.\r\n\r\n- `ops/pre_rl_gate.py`: Reviewed `_extract()` across prompt, absent/null `messages`, falsy non-list containers, non-list values, non-dict messages, missing/non-string/empty content, deduplication, and joined-text generation. Each non-empty message is now emitted independently as well as through the joined variant, while `bad_count` consistently accumulates malformed prompt/message content. I traced `_text()` and the visible `evaluate_pool_sets()` test callers for contract drift. The shared-message and `False`/`\"\"`/`0`/`{}` tests match the new control flow; no fail-open coercion remains in the changed branches.\r\n\r\n- `ops/pre_train_gate.py`: Traced `verified_sft_receipts_check()` from receipt loading through dataset hashing/row counting, receipt digest validation, single-read license-manifest hashing, signed audit verification, raw-byte license evaluation, teacher provenance, and non-local legal-clearance verification. Dataset, license-manifest, and teacher values are passed as expected bindings into the audit verifier; the license evaluator consumes the same `lm_bytes` that were hashed. Exceptions and binding mismatches return failure. I also checked the unchanged legal-clearance branch for signature verification and fail-closed behavior rather than assuming the new teacher check alone was sufficient.\r\n\r\n- `ops/reexec_audit.py`: Checked `build_signed_report()` to ensure all three optional binding fields are inserted into `payload` before canonicalization and signing. `verify_audit_doc()` compares expected dataset/license/teacher values and subsequently verifies the signature over every document field except `signature`, preventing unsigned binding edits. `verify_audit_report_file()` forwards all optional arguments correctly. Existing two-argument verification callers remain valid for generic audits, while the Phase 1 caller supplies the stricter bindings. Wilson calculations and count/rate checks were checked for exception-to-failure behavior around the new comparisons.\r\n\r\n- `ops/serving_bench_gate.py`: Reviewed the INI parser refactor, ignore-EOS report builder, measurement cleaner, finite-number and huge-integer handling, odd/even medians, `base_pass`, probe floors, and JSON sanitization. I then traced `evaluate_ignore_eos()` and `measure_tps_ignore_eos()` through single-buffer INI hashing/parsing, main and draft model locking, hashing/quant checks, occupied-port refusal, process liveness, persistent HTTP connections, kernel PID ownership, loaded-model checks, non-200 responses, timeout application, and cleanup. Invalid measurements generate reasons and cannot pass merely because cleaning changed their representation. The older non-ignore-EOS path retains separate pre-existing behavior, but this diff does not newly route the hardened ignore-EOS caller through it.\r\n\r\n- `tests/test_hardware_inventory.py`: Checked the new mount-unescaping assertions against the actual regex, including the assertion that literal `\\134040` becomes `\\040`, not a space. The unavailable-`SC_AVPHYS_PAGES` test mocks only the availability lookup to raise and asserts that total RAM survives while availability is `None`. Existing atomic-write and truthful zero-GPU assertions remain intact. These tests correctly exercise the changed hardware-inventory branches.\r\n\r\n- `tests/test_license_and_audit.py`: Verified the existing signed-audit positive, Wilson-boundary, and forged-signature controls, then traced the added raw-manifest test\u2019s exact-hash and malformed-byte assertions against `evaluate_manifest()`. The assertions themselves are correct, but the new test is defined at module scope even though this file\u2019s own entry point uses stdlib `unittest.main()`; that creates the low-severity discovery problem detailed below. No defect was found in the audit-test modifications.\r\n\r\n- `tests/test_pre_rl_gate.py`: Checked the strengthened signed-contract CLI test for its negative scaffold assertion, explicit absence of contract-load failure, matching-scaffold positive control, and atomic-replace cleanup. I also traced the new shared-individual-message test and all four falsy non-list `messages` cases through `_extract()`. The added methods remain indented within `TestCase`, so stdlib unittest discovers them, and their inputs match the intended regression scenarios.\r\n\r\n## Findings\r\n\r\n- **FINDING 1 [SEVERITY: LOW] \u2014 Raw-bytes regression test is skipped by the file\u2019s stdlib unittest entry point**\r\n  - **File / Line / Symbol:** `tests/test_license_and_audit.py:100` (`test_evaluate_manifest_raw_bytes_input_exact_hash_and_bad_bytes`)\r\n  - **Quoted Code:** `def test_evaluate_manifest_raw_bytes_input_exact_hash_and_bad_bytes():` and `    unittest.main()`\r\n  - **Producing Caller:** Direct execution with `python tests/test_license_and_audit.py`, or standard-library unittest discovery of this module.\r\n  - **Trigger Input / Sequence:** Run the file through its provided `unittest.main()` entry point rather than a pytest runner.\r\n  - **Broken Behavior / Impact:** Stdlib unittest loads `TestCase` classes but does not collect module-level function tests. Consequently, neither the exact raw-byte SHA-256 assertion nor the invalid-bytes fail-closed assertion executes under that supported invocation, allowing a regression in the new branch to pass unnoticed. Pytest would collect the function, so the impact is runner-dependent and non-blocking.\r\n  - **CLASS SWEEP:**\r\n    - **Class & Testable Predicate:** Broken test discovery \u2014 a newly added test callable is at module scope in a unittest-based module instead of being a `TestCase` method.\r\n    - **Matching Sites in Reviewed Bytes:**\r\n      None beyond the primary site above. Swept: every added test block in `tests/test_license_and_audit.py`, `tests/test_hardware_inventory.py`, and `tests/test_pre_rl_gate.py`; the other additions are indented `TestCase` methods and are discoverable by stdlib unittest.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261226-204333.md",
+  "outcomes": {
+   "fixed": 1
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-222441.md": {
+   "embedded": "6fb70fb103011aabe57b07b13970a8e70127661a66a9f638af3fe24c25461700",
+   "disk": "6fb70fb103011aabe57b07b13970a8e70127661a66a9f638af3fe24c25461700"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "0ff92a5fa1287fad14ddecd2108d0bd39f94fd5ef75e4c6bd196da6764266c10",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "TeQvwfTOsHAnS+0zaYYua0HCrxX+BemkaScOVKed1fEZn56E0iW9XXxmwyZAHntnPdDeOaSBBwsD9CD4V2NUCw==",
+ "mac": "9e5f6e3d6596c9e211576788568971c14e58dba15573615e9b4008d910d8219c"
+}
