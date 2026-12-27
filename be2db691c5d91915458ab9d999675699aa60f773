@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "be2db691c5d91915458ab9d999675699aa60f773",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-204250",
+ "files": {
+  "artifacts/kg_bakeoff_summary.json": {
+   "sha": "36bbbd6b3842e3ecb81de8dd040c29e6270b3b62fa93d03e1df9db59c1d97b5d",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-204247",
+   "artifact": ".adversary\\reviews\\gate_20261226-204247.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-204247.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 591, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['artifacts/kg_bakeoff_summary.json'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed the sole staged file, `artifacts/kg_bakeoff_summary.json`, as a newly added JSON evidence/summary artifact rather than executable code. I checked the document structure and field consistency across the `serving`, `battery`, `compares`, and `pilot_stats` sections. For `serving`, I verified that each `gate_rc` agrees with `pass` and `reasons`: baseline has return code 0, pass true, and no reasons, while both arms have return code 1, pass false, and concrete gate-failure reasons. The arm A reason matches its recorded throughput of 194.7 against the stated 200.0 threshold; arm B\u2019s reason concerns completion tokens rather than throughput, which is consistent with its 214.67 tok/s value. For `battery`, I checked return codes, wall times, key lists, null summary fields, model/configuration metadata, and failure-mode arithmetic. The reported failure-mode totals are internally plausible for a 624-item pool: baseline sums to 249 accounted failure modes, arm A to 304, and arm B to 306, leaving other outcomes outside `failure_modes` rather than contradicting the stated pool size. I found no claim in the supplied bytes that these categories must sum to 624. For `compares`, I verified that return code 0 is not misrepresented as an improvement verdict: both entries explicitly record `verdict` as `INVALID`, `decision` as `RERUN`, and null label/primary/reasons fields. The repeated key inventories and nested key names are consistent with the other recorded fields and do not themselves assert that `summary`, `primary`, or `reasons` were successfully extracted. I also checked `pilot_stats` arithmetic: 3.939126893877983 seconds per item times 624 items gives approximately 2458.0 seconds, or 0.6828 hours, matching `est_full_test_per_model_h` of 0.6827819949388504. The closing note\u2019s non-promotion statement is consistent with both invalid comparisons and the two failed serving gates. The Windows paths, hashes, null values, and missing trailing newline are valid JSON content or formatting details and do not establish a correctness defect. No external source files or specifications were supplied that could substantiate a discrepancy with these recorded values.\r\n\r\nFindings:\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-204247.md": {
+   "embedded": "ded8cee9535670fa1101e4f65b0957aca22ed41385bb4945f55919e0d9bac085",
+   "disk": "ded8cee9535670fa1101e4f65b0957aca22ed41385bb4945f55919e0d9bac085"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "0072af503caf3bee7bc6e863007f012ca81f439bcdb7ca2e926f745f9046553a",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "ZrfeQRLN8OTevUNlwMAbnppeA7GX7eXR3DYWE82VDFfrZkMszRLRpF7x/38Qi5xcTvtSIGASiYiAmrG7F/1cCw==",
+ "mac": "0ff92a5fa1287fad14ddecd2108d0bd39f94fd5ef75e4c6bd196da6764266c10"
+}
