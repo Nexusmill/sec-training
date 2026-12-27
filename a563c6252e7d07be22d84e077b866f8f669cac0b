@@ -1,0 +1,66 @@
+{
+ "type": "CLEAR",
+ "commit": "a563c6252e7d07be22d84e077b866f8f669cac0b",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261226-171717",
+ "files": {
+  "ops/pre_train_gate.py": {
+   "sha": "05f0ca6826842d93692c74ea966dd1e86def7e4c55a954d5073bc97bfe6ee6fe",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-171711",
+   "artifact": ".adversary\\reviews\\gate_20261226-171711.md"
+  },
+  "ops/promote_gate.py": {
+   "sha": "eae4c1e13780e8e9a1279b7e7aea01a5027600fdd95bcfdef8bc7efdc0ac1b14",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-171711",
+   "artifact": ".adversary\\reviews\\gate_20261226-171711.md"
+  },
+  "tests/test_pre_train_intake.py": {
+   "sha": "051443eb23a11be3ca4fdbe3c0b975e5edf3ecefd8141578e69e6a3fac3220da",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-171711",
+   "artifact": ".adversary\\reviews\\gate_20261226-171711.md"
+  },
+  "tests/test_promote_gate.py": {
+   "sha": "b9de2ab9a4bf703bde1ba83cc6593bd18627d182c04173135ce726d2aec7786e",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-171711",
+   "artifact": ".adversary\\reviews\\gate_20261226-171711.md"
+  },
+  "tests/test_t1_review_fixes.py": {
+   "sha": "84d69e78378f518017c61aa4cd22c5ac34f03e51170917696b7931eaad6dd24f",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261226-171711",
+   "artifact": ".adversary\\reviews\\gate_20261226-171711.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261226-171711.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 16011, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['.colibri_reviews/ops__promote_gate.py__process__eae4c1e1.md', 'ops/pre_train_gate.py', 'ops/promote_gate.py', 'specs/phase0-frontier-governance/spec.md', 'tests/test_pre_train_intake.py', 'tests/test_promote_gate.py', 'tests/test_t1_review_fixes.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\n### A. PREAMBLE\r\n\r\n- **`.colibri_reviews/ops__promote_gate.py__process__eae4c1e1.md`:** I checked every Round 1\u20133 disposition against the supplied implementation and tests rather than treating the artifact as clearance. The claims about removing the intake `root` override, requiring literal `ignore_eos=True`, matching `n_probes` to `measurements`, reading one contract snapshot, binding `dev_pool_hash`, using `max(1, int(0.95 * probe_tok))`, making `--dev-pool` required, and exercising the ValueError registry-append path all have corresponding bytes. The document expressly describes itself as a process artifact, and nothing in it needs to be obeyed as review instruction.\r\n\r\n- **`ops/pre_train_gate.py`:** I traced `review_accept_owner_approval` from its three file reads through `verify_curated_refusals_approval` and then `approval_review_window_open`, including `now` propagation and closed-window denial. I also traced the new `main` dispatch, all four required intake arguments, exception-to-exit-1 handling, and rejection of an additional `--root`; the ordinary training parser and `evaluate` path remain separate. The visible open, expired, bad-signature, and caller-supplied-root tests exercise these branches with a temporary trust repository, and I found no production fail-open in this file.\r\n\r\n- **`ops/promote_gate.py`:** I traced `_read_contract_snapshot`, `_pin_from_raw`, `_contract_pool_sha`, and `_contract_pool_pins`, including ValueError-versus-transient classification and the single-snapshot behavior. I followed both test-pool and dev-pool branches into `check_verdict`, checked the optional-argument compatibility of that function, and swept every throughput-mode return and validation branch in `check_serving`. The floor evaluates to 486 at 512 tokens and 1 at 1 token; boolean, non-finite, missing, malformed, and count-mismatch evidence is denied. I also traced `main`\u2019s domain/transient registry-append decisions and all visible callers, which exposed the test-isolation issue below.\r\n\r\n- **`specs/phase0-frontier-governance/spec.md`:** I compared Behavioral rows 1, 2, and 8 directly with the staged code: the 3-tuple compatibility shape, domain classification, required-CLI/programmatic-`None` reconciliation, dev-pool registry behavior, intake-window scope, and exact throughput floor formula agree with the implementation. I treated the broader ledger, license, RL, audit, and hardware rows as declared Phase 0 scope rather than inventing defects for unrelated unstaged files. This payload has no separate `PROJECT SPEC (INVARIANTS)` section with ACTIVE rows to enforce.\r\n\r\n- **`tests/test_pre_train_intake.py`:** I checked the temporary git trust-root setup, record signing payload, artifact/provenance hashes, expired-versus-open timestamps, bad-signature mutation, and window-function spy. The expired test also verifies that historical dataset verification remains available, while the open and bad-signature tests patch `signing.ROOT` to the same temporary repository. The unknown-`--root` test supplies all four valid intake options, so its `SystemExit` is not masked by a different missing required option.\r\n\r\n- **`tests/test_promote_gate.py`:** I reviewed the dev-pool fixture, automatic `dev_pool_hash` injection, `_args` defaults, manual fixture setup/teardown, global-module restoration, and every visible `promote_gate.main([...])` invocation. Most callers were correctly updated with `--dev-pool`, and the new domain/transient tests assert registry row counts and latest verdicts. However, adding the new required option leaves two older negative CLI tests able to pass solely because `--dev-pool` is absent, regardless of the condition each test names; this is the substantiated low-severity finding below.\r\n\r\n- **`tests/test_t1_review_fixes.py`:** I checked the valid throughput fixture and the tests for omitted `ignore_eos`, the 486/485 completion boundary, malformed or missing `min_tok_s`, probe-count mismatch, min-versus-median enforcement, one verified contract read, and `probe_tokens=1` with zero versus one completion token. The single-snapshot test supplies the attributes `evaluate` accesses and counts the actual verifier calls. This file contains no CLI `main` invocation, so it adds no further instance of the masked-negative-test defect.\r\n\r\n### B. FINDINGS\r\n\r\n- **FINDING 1 [SEVERITY: LOW] \u2014 Required `--dev-pool` masks two older negative CLI tests**\r\n  - **File / Line / Symbol:** `tests/test_promote_gate.py:304-310` (`PromoteGateTest.test_cli_rejects_registry_flag`) and `tests/test_promote_gate.py:484-490` (`PromoteGateTest.test_cli_requires_test_pool`)\r\n  - **Quoted Code:** `ap.add_argument(\"--dev-pool\", required=True)`; `\"-test-pool\", str(self.pool), \"--registry\", str(self.registry)])` is not the actual byte sequence, so the exact offending invocation is: `\"--test-pool\", str(self.pool), \"--registry\", str(self.registry)])`; and `\"--provenance\", str(self.envelope), \"--portability-dir\", str(self.port_dir)])`\r\n  - **Producing Caller:** The two named `unittest` methods call `promote_gate.main([...])`; argument parsing reaches `ops/promote_gate.py:main`, where `--dev-pool` is now unconditionally required.\r\n  - **Trigger Input / Sequence:** Regress the parser so that it accepts `--registry`, or remove the `required=True` constraint from `--test-pool`, while leaving `--dev-pool` required. Run either named test with its current argument list.\r\n  - **Broken Behavior / Impact:** Both tests still raise `SystemExit` solely because `--dev-pool` is missing, so they pass without demonstrating that `--registry` is rejected or that `--test-pool` is required. This can conceal a future CLI trust-boundary regression. The current production parser still has the intended restrictions, so this is a defective regression test rather than a present gate bypass.\r\n  - **CLASS SWEEP:**\r\n    - **Class & Testable Predicate:** Masked argparse negative test \u2014 a test asserts `SystemExit` for option X while omitting a different required option Y whose absence independently guarantees that same `SystemExit`.\r\n    - **Matching Sites in Reviewed Bytes:**\r\n      - `tests/test_promote_gate.py:304-310` (`test_cli_rejects_registry_flag`) \u2014 `\"--test-pool\", str(self.pool), \"--registry\", str(self.registry)])` \u2014 Trigger: make `--registry` accepted while retaining required `--dev-pool` \u2014 Impact: the test still exits nonzero for missing `--dev-pool`, falsely appearing to verify registry-flag rejection \u2014 Scope: `ENABLED-BY-DIFF`.\r\n      - `tests/test_promote_gate.py:484-490` (`test_cli_requires_test_pool`) \u2014 `\"--provenance\", str(self.envelope), \"--portability-dir\", str(self.port_dir)])` \u2014 Trigger: make `--test-pool` optional while retaining required `--dev-pool` \u2014 Impact: the test still exits nonzero for missing `--dev-pool`, falsely appearing to verify the test-pool requirement \u2014 Scope: `ENABLED-BY-DIFF`.\r\n    - No other matching site was found. Swept every visible `promote_gate.main` invocation in `tests/test_promote_gate.py`, the intake-mode and ordinary-parser branches in `ops/promote_gate.py` and `ops/pre_train_gate.py`, all invocations in `tests/test_pre_train_intake.py`, and `tests/test_t1_review_fixes.py`; the intentional missing-dev-pool test supplies `--test-pool`, and the unknown-root intake test supplies all four intake requirements.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261226-165520.md",
+  "outcomes": {
+   "fixed": 9
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261226-171711.md": {
+   "embedded": "99be692e9860816ace5580f04b2919ec67fc1b5a7efd8607b6c6558a6ab9ccd6",
+   "disk": "99be692e9860816ace5580f04b2919ec67fc1b5a7efd8607b6c6558a6ab9ccd6"
+  }
+ },
+ "mac_key_created": "2026-12-24T00:14:10",
+ "chain_prior": "b18dfbfee8d8e462207d0515570992cd3dbe5b8c8aed05d97775b64ef8bc7266",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "/oJNGVbIbea8VUXYESMfUBzLOPhqp7NLE8Pd0OsN9IQM5VDT3CCfXWZnELogKOWDefQBxpi9dcnALKQYRANDDQ==",
+ "mac": "609e03ee5c723323aed679db0f514879639379d6401179c36c7614a9626dc696"
+}
