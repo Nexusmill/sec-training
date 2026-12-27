@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "lookup": {
+    "kg_source_path": "manifests/kg/kg_source.json",
+    "timing_budget_ms": 50,
+    "mitigation_pack": {
+      "path": null,
+      "sha256": null
+    },
+    "priority_relations": [
+      "ChildOf",
+      "CanPrecede",
+      "related_CAPEC",
+      "StartsWith"
+    ]
+  },
+  "sampler": {
+    "floor": 0.25,
+    "ceiling": 4.0,
+    "min_hub_frequency": 1
+  },
+  "generator": {
+    "min_hops": 2,
+    "max_hops": 4,
+    "decontamination_hashes_path": null,
+    "template_id_prefix": "kg_rag_v1",
+    "preferred_relation_sequence": [
+      "StartsWith",
+      "CanPrecede",
+      "related_CAPEC"
+    ],
+    "leakage_cosine_threshold": 0.8,
+    "max_attempts_multiplier": 50
+  },
+  "cosine": {
+    "ngram_n": 1,
+    "lowercase": true,
+    "token_pattern": "[A-Za-z0-9]+"
+  }
+}

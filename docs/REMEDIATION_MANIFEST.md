@@ -316,3 +316,23 @@ Human view of `docs/remediation_manifest.json`. Rows are never deleted.
 - **ID:** YK-FINAL-CONSOLIDATED
 - **Finding:** Consolidated final YK trust-root and hardware batch signing remediation across gate review rounds (all classes closed; supersedes interim YK-* rows).
 - **Fix:** Canonical verified YK design: PIN via getpass.getpass -> Java System.in byte[]/char[] wiped in one outer finally before signing (no env/arg/String PIN); root always _expected_spki_from_head() (SPKI DER parse + SECP384R1 curve + SEC_OWNER_PUBLIC_KEY_SHA256 OOB pin; no caller key override). Immutable tuple-of-bytes message snapshot after pre-copy count/size checks; budget scan via json.loads on bytes (UTF-8 BOM/UTF-16/32 auto-detect, parse_float=Decimal, object_pairs_hook rejecting duplicates; all budget values type-validated before dedup) with exact Decimal typed confirmation before PIN; make_envelope confirm_budget_ceiling Decimal check with exact signature documented in spec. Bounded file/sig reads, Java readBounded, bounded _tail_text log reads and file-handle compiler output (no capture_output). rmtree cleans when child poll() confirms exit or pre_spawn_phase (pre-Popen failures clean temp dir); only uncertain post-Popen no-handle window preserves dir and unreaped child raises RuntimeError. Strict hex whitelist on signature hex; --check-pubkey exits 2 on mismatch/error in all flag combinations; test class named TestYkEcdsaRootVerify matching default Test* pytest discovery (collect-only count verified equal to AST test method count); single __main__ guard after main; JSON/MD parity. Additional final review closures: removed redundant unmocked FakeProc helper call in lifecycle test section C (all taskkill calls now mocked with asserted mock invocation so tests can never taskkill a real PID) and changed temp-dir cleanup to shutil.rmtree without ignore_errors=True so AV/permission deletion errors propagate visibly instead of silently returning success. Hermetic test hygiene verified in latest pass: rmtree spies use named factory _mk_rm_spy with optional real deletion and tearDown sweeps any test-preserved yk-sign-* dirs AFTER mocks exit; section C mocks both os.name=='nt' taskkill path and os.name=='posix' fake kill path so tests never invoke real process termination on any host OS.
+
+- **ID:** KG-T2-LOAD-HASHES-FAILCLOSED
+- **Finding:** Malformed JSON hash file fell back to line-splitting producing nonmatching literal string; arbitrary non-64-hex lines accepted.
+- **Fix:** _load_hashes rejects malformed JSON-like input with ValueError and validates every entry is exact 64-hex sha256 (strip/lower canonicalized).
+
+- **ID:** KG-T2-API-DECONTAM-CANONICAL
+- **Finding:** Direct build_tasks(decontam_hashes=...) did not strip/lowercase caller hashes (uppercase/padded hash bypassed).
+- **Fix:** build_tasks canonicalizes direct API hashes via {str(h).strip().lower() for h in (decontam_hashes or [])} before comparing.
+
+- **ID:** KG-T2-GEN-COUNT-POSTCONDITION
+- **Finding:** Attempt exhaustion or max_attempts_multiplier=0 returned partial/empty rows as success and wrote partial outputs with exit 0.
+- **Fix:** multiplier<1 refused and len(rows)==count postcondition raises before write_outputs; main writes files only after build_tasks succeeds.
+
+- **ID:** KG-T2-LOOKUP-OPERR-PROPAGATE
+- **Finding:** lookup_cwe_graph broad except conflated missing/corrupt config or KG with unknown IDs via found=False.
+- **Fix:** Removed broad try/except around load_config/_graph so operational errors propagate; valid unknown str IDs still return found=False.
+
+- **ID:** KG-T2-SAMPLER-ONESHOT-ITER
+- **Finding:** compute_sampling_weights rebuilt set(node_ids) per node exhausting one-shot iterators.
+- **Fix:** Materializes wanted_ids = set(node_ids) ONCE before filtering.
