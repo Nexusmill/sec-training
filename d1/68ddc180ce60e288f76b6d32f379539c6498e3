@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "d168ddc180ce60e288f76b6d32f379539c6498e3",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=986875c46f52",
+ "when": "20261227-033924",
+ "files": {
+  "config/kg_graphrag.json": {
+   "sha": "b995c106da0e28655d0591c0100596ef050f1ae73873455eca55977a03533206",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-033920",
+   "artifact": ".adversary\\reviews\\gate_20261227-033920.md"
+  },
+  "ops/kg_graph_rag.py": {
+   "sha": "036dc9ae65fcf3c187fc635d598f44089a6b247fa81c4c98265f41de0dea853e",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-033920",
+   "artifact": ".adversary\\reviews\\gate_20261227-033920.md"
+  },
+  "scripts/build_kg_tasks.py": {
+   "sha": "9b5e7dcc81eae73e6af74df762ff1e4f3a83f964d907d2197d402e9b0c02ad41",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-033920",
+   "artifact": ".adversary\\reviews\\gate_20261227-033920.md"
+  },
+  "tests/test_kg_graph_rag_and_tasks.py": {
+   "sha": "d13361d3cb085ae4403f4fdba5faabc0d996438a7ccb1f1fcb229e66ecbb3bfa",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-033920",
+   "artifact": ".adversary\\reviews\\gate_20261227-033920.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-033920.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 1543, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=986875c46f52 | files: ['config/kg_graphrag.json', 'ops/kg_graph_rag.py', 'scripts/build_kg_tasks.py', 'tests/test_kg_graph_rag_and_tasks.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nI reviewed all four staged files: `config/kg_graphrag.json`, `ops/kg_graph_rag.py`, `scripts/build_kg_tasks.py`, and `tests/test_kg_graph_rag_and_tasks.py`.\r\n\r\nIn `config/kg_graphrag.json` I parsed the JSON structure mentally and checked key/value types against every consumer: `lookup.kg_source_path`, `timing_budget_ms`, `mitigation_pack.{path,sha256}`, `sampler.{floor,ceiling,min_hub_frequency}`, `generator.{min_hops,max_hops,decontamination_hashes_path,template_id_prefix,preferred_relation_sequence,leakage_cosine_threshold,max_attempts_multiplier}`, and `cosine.{ngram_n,lowercase,token_pattern}`. All referenced keys exist with compatible types (`floor` 0.25 < `ceiling` 4.0, `min_hops` 2 <= `max_hops` 4, `ngram_n` 1).\r\n\r\nIn `ops/kg_graph_rag.py` I traced `load_config`, `_graph` (node/rel indexing, `out_adj`/`in_adj` construction from `(a,b,c)` edges, degree counting, mtime-keyed cache), `get_mitigation_text` (path resolution, OSError and JSON/Unicode failure handling, sha256 verification before parsing, dict/`mitigations` unwrapping, non-string/empty value rejection), `_not_found`, `lookup_cwe_graph` (non-str guard, strip, exception containment, unknown-kind guard, sorted/deduplicated in/out relation entries, separation of directions), `compute_sampling_weights` (floor/min_freq clamping, mean/degree ratio, empty-list guard via `freqs` conditional, clamping to `[floor, ceiling]`), `tokenize`/`_tf`/`cosine_similarity` (non-str and zero-vector guards, n-gram fallback), and `_selftest` (assertions consistent with implementation and config).\r\n\r\nIn `scripts/build_kg_tasks.py` I traced `_canonical_skeleton`, `_sha256_text`, `_load_hashes` (JSON list vs line-based fallback), `_walk` (seeded weighted start over `out_adj` candidates with weights present for all graph nodes, preferred relation selection, dead-end early `None`, bounded hop loop), `build_tasks` (hop-bound and negative-count validation, attempt cap arithmetic, dedup by path key and prompt hash, hash and cosine decontamination checks, row/rubric/template fields), `write_outputs` (directory creation, byte-hash manifest consistency, config hash), `main` (negative `--count` rejected via `parser.error` with nonzero `SystemExit` before any file write), and `_selftest`.\r\n\r\nIn `tests/test_kg_graph_rag_and_tasks.py` I checked that test expectations match implementation behavior: config assertions match the JSON bytes; lookup keys, relation membership, and unknown-id behavior match `lookup_cwe_graph`; mitigation pack cases match hash gating; sampler bounds and rare-vs-hub weight ordering match degree-based weighting; cosine checks match unigram TF cosine; task generator CLI tests correctly expect `SystemExit` with non-zero code and no created negative-count output file.\r\n\r\nI specifically hunted for off-by-one hop/attempt errors, unhandled None/index cases, hash-verification bypass, negative-count partial writes, cache-key collisions, and test/code contract mismatches. Suspected concerns (silent fewer-than-count rows only after bounded retries, hash-only decontamination in the CLI, prompt wording order of `entry_name` vs `src_name`) did not establish a concrete broken contract or reachable incorrect result under the stated behavior, so I did not raise them as defects.\r\n\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-033920.md": {
+   "embedded": "e1c2d592e923f80eabbf06c10090eac84d333fc823f27f4fece4878b9eff1576",
+   "disk": "e1c2d592e923f80eabbf06c10090eac84d333fc823f27f4fece4878b9eff1576"
+  }
+ },
+ "mac_key_created": "2026-12-27T03:39:24",
+ "chain_prior": "b4551713c6354ca439c700e8259e13413f154a012c72a38aea41a82b41c30e25",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "CbefwngJHTkxvnDEqee3GPwfFxJYvAz9B1Ik+C5ZQErzVwSmKxWndAtJeYGR3UCdbVsaJSJlM7Bmr6tx09x+Ag==",
+ "mac": "24d655c166973d9923b6475527fd9deaf26eaf1063f03d1dd7199a2fa3bd56de"
+}
