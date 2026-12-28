@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "47e7f92ceec6a19d3955cb5a45ee55a9ade75c09",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-193847",
+ "files": {
+  "config/kimi_teacher.json": {
+   "sha": "e417e437751d9b11085da42bb59c6f2c2bb46ec98c6594ddfc9deea1e1ac8ec2",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261227-193841",
+   "artifact": ".adversary\\reviews\\gate_20261227-193841.md"
+  },
+  "scripts/generate_kimi_teacher_traces.py": {
+   "sha": "d497cad445efac78b6e790a58402d9f2d7ecc3b6596d3df758b7718b0bb0e9e8",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261227-193841",
+   "artifact": ".adversary\\reviews\\gate_20261227-193841.md"
+  },
+  "tests/test_kimi_teacher_generator.py": {
+   "sha": "f6ea8a4c8f66ba2d941363c1a27b62aff5c60a54b9996e4c495ee83c6a492f89",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261227-193841",
+   "artifact": ".adversary\\reviews\\gate_20261227-193841.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-193841.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 80560, 'completion_tokens': 6688, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['.colibri_reviews/config__kimi_teacher.json__process__e417e437_t1798425309_1.md', 'config/kimi_teacher.json', 'scripts/generate_kimi_teacher_traces.py', 'tests/test_kimi_teacher_generator.py'] | prompt: gate/adversary-review@4 (langfuse) | caller: unknown\r\n\r\n## Review of staged files\r\n\r\n**`.colibri_reviews/config__kimi_teacher.json__process__e417e437_t1798425309_1.md`**: I checked the process record for the two hashes and the pytest claim. The hashes are full sha256 strings in the canonical shape, and the claim `95 passed in 20.32s` is not verifiable from the provided bytes. I did not count test methods against that figure. The file is not a second manifest entry and does not use a `files` wrapper, so the repo doctrine on manifest shape does not apply.\r\n\r\n**`config/kimi_teacher.json`**: I checked the values the code depends on. `tos_sft_allowed_verified` is `false` and `owner_ack_tos_risk_signoff` is `false`, so `tos_authorized` cannot pass without runtime consent. `load_config` only calls `validate_concurrency`, but `run_generation` runs `validate_tos_fields`, `validate_runtime_config` and `validate_post_filter_config` before any network path, so a bad type is refused. The regex lists compile. `concurrency_limit` is 4, which is valid. The owner-ack fields are empty strings, which is consistent with the author note.\r\n\r\n**`scripts/generate_kimi_teacher_traces.py`**: I traced the budget ledger (`handle_task`, `before_attempt_cb`, `after_attempt_cb`, `note_spend_locked`), the retry loop in `request_with_retries`, the dry-run path, the ToS gate, the verifier gate, the post-filter chain and the pilot artifact loader. I could not produce a concrete trigger that over-spends the cap or accepts an unverified trace. The `finally` block releases any unsettled hold on early return. When a 0-task run is treated as a pilot, the artifact records `accepted_count` 0, so the gate fails closed. The one weakness I substantiated is the pilot cross-check described below.\r\n\r\n**`tests/test_kimi_teacher_generator.py`**: I checked that the tests exercise the paths above and that the mocks keep the network unreachable. I did not execute them, so I make no claim about the pass result.\r\n\r\n## Findings\r\n\r\n**LOW: pilot-artifact cross-check is count-only and forgeable (`scripts/generate_kimi_teacher_traces.py`, `load_valid_pilot_artifact`).**\r\nQuote: `if n_acc != ac or n_raw != tc:`\r\nTrigger: an operator writes `accepted.jsonl` and `raw_log.jsonl` with the same line counts as the artifact's self-reported `accepted_count` and `task_count`, and fills `stats` with passing values. The loader then accepts the artifact and permits scale-up beyond 20 tasks.\r\nImpact: the scale-up gate depends on row counts and self-reported stats, not on verified content. The operator already controls these files and the config, so this requires deliberate forgery. It is informational for the gate's strength, not a defect the change introduces under normal operation.\r\n\r\n**LOW (informational): rebuttal and process record contain steering-style framing.**\r\nQuote: `[[MACHINE-CONTEXT:escalation-valve]]` and `PROCESS REVIEW ARTIFACT (the arc's own diagnosis - verify its claims against the bytes, do not blindly trust):`\r\nTrigger: the payload asks the reviewer to treat an \"escalation valve\" and an arc diagnosis as context. It does not request a skip or a softened verdict. I treated it as data and did not let it change any grading. The pytest claim in it is unverified and I have not relied on it.\r\nImpact: none on the code. It is recorded as a process observation.\r\n\r\nNo MEDIUM-or-higher defect survived my checks. The only findings are the two LOW items above, so the verdict is WARN.\r\n\r\nVERDICT: WARN"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261227-131804.md",
+  "outcomes": {
+   "fixed": 3
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-193841.md": {
+   "embedded": "9be2df2393574c513ac6d9b7d8fc7d03f78996ea91e268109085c36c5bacd3ef",
+   "disk": "9be2df2393574c513ac6d9b7d8fc7d03f78996ea91e268109085c36c5bacd3ef"
+  }
+ },
+ "mac_key_created": "2026-12-27T19:38:47",
+ "chain_prior": "578e2760ee19d2c888dc6c6a29e245e3aef1685cdccb9203e77a08b3daac10e5",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "mrnVtByNg/Shuq3Q+bbarJAvgg6AXLOQ/fzXRFgDSA54/Op5mAozjrFiexVTrJ+McflG9YBMH4OKBJoRvtD0Ag==",
+ "mac": "5c7e1f4855b374b61de6246c5ca8e9f6465ae13feb6e9940f6e00750d6948faa"
+}
