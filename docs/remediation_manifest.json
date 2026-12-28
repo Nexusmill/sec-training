@@ -231,7 +231,7 @@
       "file": "ops/pre_train_gate.py",
       "finding": "Audit finding 47f5 F1 HIGH: Phase 1 audit and license receipts could be replayed against a different dataset (dataset_path only row-counted).",
       "fix": "Verified dataset sha256 required in receipts AND passed as expected_dataset_sha256 + expected_license_manifest_sha256 into verify_audit_report_file; both fields live inside Ed25519-signed reexec audit payload so neither dataset swap, unsigned receipt edit, nor manifest swap passes. Tested with cross-dataset, manifest-swap and tampered-JSON cases.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -241,7 +241,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Audit finding 47f5 F2 HIGH: ignore-EOS benchmark could measure an unrelated server already occupying --port.",
       "fix": "Added _port_in_use pre-spawn refusal (never spawns on occupied port) and proc.poll() liveness checks during startup loop, before each probe and after each response so an exited spawn cannot redirect probes. Tested with real occupied socket (Popen mocked to assert never called) and early-exit fake Popen.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -251,7 +251,7 @@
       "file": "ops/pre_train_gate.py",
       "finding": "Audit finding 47f5 F3 MEDIUM: missing or empty teacher_kind defaulted to clearance-exempt local_open_weight (fail open).",
       "fix": "teacher_kind must be explicitly present non-empty string; only exact local_open_weight skips signed legal clearance. Tested missing key, empty string and whitespace-only string.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -261,7 +261,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Audit finding 47f5 F4 MEDIUM: --min-tok-s nan and NaN/Inf measurement tok_s bypassed comparisons yielding pass=True and non-standard JSON.",
       "fix": "min_tok_s validated finite >0 and every measurement tok_s validated finite non-bool numeric; non-finite values replaced with None in report measurements copy so json.dumps(..., allow_nan=False) succeeds. Tested nan/inf/-inf/0/negative thresholds and nan/inf measurements.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -271,7 +271,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Audit finding 47f5 F5 MEDIUM: evaluate_ignore_eos lacked explicit missing-preset guard before preset access.",
       "fix": "Explicit guard for parse error, non-dict or empty preset returning structured (False, report) with preset-missing reason and models_ini_sha256; tested on real ini missing preset and mocked None parse result.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -281,7 +281,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Audit finding 47f5 F6 LOW: even-sized probe set median used upper middle element instead of mean of two middles.",
       "fix": "Standard median computation for odd/even n; [100,200,300,400] -> 250.0 asserted.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -291,7 +291,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Audit finding 47f5 F7 LOW: measurements=[None] crashed dict(None) after malformed checks.",
       "fix": "Safe _clean_measurement mapper returns {} for non-dict entries; measurements=[None] returns failing report without exception.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -301,7 +301,7 @@
       "file": "ops/pre_rl_gate.py",
       "finding": "Audit finding 9817 F1 MEDIUM: aggregating message contents into one string let identical 13-word message buried in 100 unique words evade both SHA and Jaccard.",
       "fix": "_extract now emits EACH individual non-empty message content as a separate variant (plus prompt and joined text) so exact SHA overlap catches the shared message regardless of surrounding unique words. Tested exact 100-unique-word suffix scenario.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -311,7 +311,7 @@
       "file": "ops/pre_rl_gate.py",
       "finding": "Audit finding 9817 F2 MEDIUM: item.get('messages') or [] coerced falsy non-list False/''/0/{} to valid empty list.",
       "fix": "Only None (absent/null) maps to [] while False/''/0/{} flow into isinstance list check and increment bad_count (fail closed). Tested all four falsy non-list containers.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -321,7 +321,7 @@
       "file": "ops/hardware_inventory.py",
       "finding": "Audit finding 9817 F3 MEDIUM: _parse_proc_mounts decoded only \\040 missing \\011 tab, \\012 newline and \\134 backslash.",
       "fix": "Single-pass regex re.sub over all four octal escapes (no double decoding of \\134040). Tested space/tab/newline/backslash and literal \\134040.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -331,7 +331,7 @@
       "file": "ops/hardware_inventory.py",
       "finding": "Audit finding 9817 F4 LOW: SC_AVPHYS_PAGES sysconf raising ValueError discarded already-computed total RAM.",
       "fix": "Total pages/page_size and avail pages queried in separate try/except blocks so avail failure yields (total_gb, None). Tested ValueError on avail key.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -341,7 +341,7 @@
       "file": "tests/test_pre_rl_gate.py",
       "finding": "Audit finding 9817 F5 LOW: signed-contract CLI test passed even if program_contract loading itself failed with perr.",
       "fix": "Test now asserts absence of 'program contract load failed', presence of scaffold_sha problem, and positive control with matching scaffold exits 0.",
-      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md — status: fixed",
+      "source": "adversary tier-2 audit artifacts audit_20261226-183732-47f5c37e99.md and audit_20261226-182717-98173b0df7.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -351,7 +351,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Pre-commit gate gate_20261226-190158 F1: base_pass=False was dropped from reason derivation so clean measurements with base_pass=False reported pass=True.",
       "fix": "Restored explicit base_pass reason when not base_pass and pass requires (not reasons) and bool(base_pass). Tested base_pass=False with clean measurements and no reasons_extra.",
-      "source": "pre-commit adversary gate gate_20261226-190158.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-190158.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -361,7 +361,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Pre-commit gate F2: nonpositive, fractional or bool probe_tokens could produce pass=True via floor clamp.",
       "fix": "Strict probe_tokens check (int >=1, not bool) appends fail-closed reason and normalizes report probe_tokens to safe int. Tested 0, -4, 2.5, True, False.",
-      "source": "pre-commit adversary gate gate_20261226-190158.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-190158.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -370,8 +370,8 @@
       "severity": "MEDIUM",
       "file": "ops/pre_train_gate.py",
       "finding": "Pre-commit gate F3: lm_sha hashed Path(lp).read_bytes() and evaluate_manifest reopened Path(lp) (TOCTOU window).",
-      "fix": "License manifest read ONCE into lm_bytes; lm_sha and parsed man_obj both derive from that single byte buffer and evaluate_manifest(man_obj) evaluates that exact in-memory dict. Tested with side-effecting Path.read_bytes wrapper that overwrites file on disk after first read with invalid sources manifest — gate still passes on hashed/evaluated A bytes.",
-      "source": "pre-commit adversary gate gate_20261226-190158.md — status: fixed",
+      "fix": "License manifest read ONCE into lm_bytes; lm_sha and parsed man_obj both derive from that single byte buffer and evaluate_manifest(man_obj) evaluates that exact in-memory dict. Tested with side-effecting Path.read_bytes wrapper that overwrites file on disk after first read with invalid sources manifest \u2014 gate still passes on hashed/evaluated A bytes.",
+      "source": "pre-commit adversary gate gate_20261226-190158.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -381,7 +381,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Pre-commit gate F4: port precheck/liveness checks did not verify model identity and _port_in_use swallowed OSError returning False.",
       "fix": "_port_in_use lets OSError propagate (fail closed). Spawn appends --alias phase0-tps-<port>; readiness and every probe verify /props model_path realpath/normcase equality with preset model (ValueError while unpopulated retries; RuntimeError mismatch aborts immediately) and /v1/models alias id; probe payload model field set to alias. Tested _port_in_use OSError and wrong-model_path /props rejection.",
-      "source": "pre-commit adversary gate gate_20261226-190158.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-190158.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -391,7 +391,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Pre-commit gate F5: 0.5*(a+b) even median could overflow two ~1e308 finite values to Infinity.",
       "fix": "Median uses (0.5*a + 0.5*b) avoiding sum overflow plus final math.isfinite guard on median and min_tps. Tested [1e308,1e308] allow_nan=False.",
-      "source": "pre-commit adversary gate gate_20261226-190158.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-190158.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -401,7 +401,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Pre-commit gate F6: math.isfinite(10**1000) raised OverflowError crashing report builder instead of structured denial.",
       "fix": "Central _as_finite_float helper wraps float(v) in try/except (OverflowError, ValueError, TypeError) and math.isfinite; used for both tok_s and min_tok_s. Tested 10**1000 in both positions.",
-      "source": "pre-commit adversary gate gate_20261226-190158.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-190158.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -411,7 +411,7 @@
       "file": "ops/pre_train_gate.py",
       "finding": "Pre-commit gate gate_20261226-191523 F1 HIGH: teacher_kind remained only in unsigned receipts JSON so editing teacher_kind to local_open_weight skipped legal clearance.",
       "fix": "build_signed_report gains teacher_kind signed payload field and verify_audit_report_file gains expected_teacher_kind; verified_sft_receipts_check validates non-empty teacher_kind BEFORE audit verification and requires signed doc teacher_kind == receipts teacher_kind. Editing unsigned teacher_kind from paid_api to local_open_weight while dropping clearance now fails signature/binding check (unit-tested with positive paid_api control).",
-      "source": "pre-commit adversary gate gate_20261226-191523.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-191523.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -421,7 +421,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Pre-commit gate F2: empty or malformed /v1/models data produced ids=[] and if ids and alias not in ids skipped alias verification returning True.",
       "fix": "_verify_server_identity now requires top-level dict with non-empty data list where every entry is a dict with string id and alias in ids, else raises RuntimeError. Tested 5 malformed/empty/wrong-alias payloads plus valid control.",
-      "source": "pre-commit adversary gate gate_20261226-191523.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-191523.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -431,7 +431,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Pre-commit gate F3: probe_tokens=10**1000 passed pt_valid then 0.95*pt_val raised OverflowError; repr/str of 10**5000 could raise ValueError on digit-limit runtimes.",
       "fix": "_probe_tokens_ok bounds int in [1, 10000000]; floor computed by integer math (pt_val*95)//100; _safe_desc wraps repr in try/except and _clean_measurement clamps ints >10**15 to None so json.dumps(allow_nan=False) never raises. Tested 10**1000 and 10**5000 in probe_tokens, tok_s, min_tok_s, completion_tokens.",
-      "source": "pre-commit adversary gate gate_20261226-191523.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-191523.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -441,7 +441,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Pre-commit gate F4: evaluate_ignore_eos launched server and ran probes before validating probe_tokens/min_tok_s.",
       "fix": "Shared _config_reasons helper used by both builder and evaluate_ignore_eos; invalid probe/threshold config sets base_ok=False before measure_tps_ignore_eos call. Tested 6 invalid (probe_tokens, min_tok_s) combinations asserting measure_tps_ignore_eos mock never called.",
-      "source": "pre-commit adversary gate gate_20261226-191523.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-191523.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -451,7 +451,7 @@
       "file": "ops/ingest_license_gate.py",
       "finding": "Pre-commit gate gate_20261226-192921: evaluate_manifest(man_obj dict) without ingest_license_gate.py in staged diff left callee contract unverified for reviewer; also raw dict branch re-serialized man dict for manifest_sha256 instead of raw file bytes.",
       "fix": "Added explicit raw-bytes branch (isinstance(manifest, (bytes, bytearray))) to ops/ingest_license_gate.py evaluate_manifest (committed in sibling T4 tranche 1 commit fd42c09 on this branch): parses JSON from exact man_bytes buffer and report manifest_sha256 = sha256(man_bytes). pre_train_gate passes single-read lm_bytes and asserts lrep['manifest_sha256'] == lm_sha. Unit-tested raw bytes exact hash and invalid bytes fail-closed.",
-      "source": "pre-commit adversary gate gate_20261226-192921.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-192921.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -461,7 +461,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Pre-commit gate gate_20261226-194558: evaluate_ignore_eos swallowed OSError reading models.ini for sha256 (ini_sha=None, no reason) and builder did not validate ini_sha, so pass=True could pair with models_ini_sha256=None.",
       "fix": "build_ignore_eos_report now rejects non-64-hex ini_sha unconditionally and evaluate_ignore_eos computes ini_sha_ok into base_ok and appends explicit ini-sha reason (preventing passing reports that promote_gate.check_serving would reject for missing ini sha). Tested RED-first for both builder and evaluate paths.",
-      "source": "pre-commit adversary gate gate_20261226-194558.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-194558.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -471,7 +471,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Gate 195454 F1: models.ini parsed via parse_ini_preset path read and hashed via separate Path.read_bytes (pathname swap race could attribute preset A to digest B).",
       "fix": "evaluate_ignore_eos reads ini_bytes ONCE into memory, computes ini_sha from ini_bytes and parses preset via pure parse_ini_text(ini_bytes.decode(...)) (parse_ini_preset refactored to delegate to parse_ini_text). Test asserts ini opened/read exactly once and hashed sha matches parsed buffer.",
-      "source": "pre-commit adversary gate gate_20261226-195454.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-195454.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -481,7 +481,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Gate 195454 F2: builder accepted model_sha=None or non-hex producing pass=True; evaluate_ignore_eos model_sha had if Path(model).is_file() branch with no failing else leaving base_ok True on missing hash.",
       "fix": "build_ignore_eos_report unconditionally requires 64-hex model_sha and ini_sha (rejects None/not-hex/None-typed). evaluate_ignore_eos hashes inside try block (any failure appends error reason and base_ok False) and folds model_sha_ok into base_ok. RED-first tests for model_sha=None and not-hex.",
-      "source": "pre-commit adversary gate gate_20261226-195454.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-195454.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -489,9 +489,9 @@
       "date": "2026-12-26",
       "severity": "HIGH",
       "file": "ops/serving_bench_gate.py",
-      "finding": "Gate 195454 F3: model quant/hash and served bytes not bound to one snapshot — same-path replacement between hashing and server load or during run left realpath equality passing.",
+      "finding": "Gate 195454 F3: model quant/hash and served bytes not bound to one snapshot \u2014 same-path replacement between hashing and server load or during run left realpath equality passing.",
       "fix": "Model snapshot bound by (1) realpath resolved ONCE before locking and used for lock, quant_check and server preset (symlink retarget cannot redirect); (2) Windows CreateFileW FILE_SHARE_READ exclusive of write/delete sharing held across hash, quant and server (non-Windows refuses RuntimeError, no unprotected fallback).",
-      "source": "pre-commit adversary gate gate_20261226-195454.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-195454.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -501,7 +501,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Gate 195454 F4: _clean_measurement preserved arbitrary values (object() or nested 10**5000) and builder stored raw model_sha/ini_sha objects causing json.dumps TypeError/ValueError.",
       "fix": "Recursive _json_safe sanitizer (depth-capped, list/dict-bounded) converts only JSON-safe primitives with finite floats and bounded ints and replaces unknown objects with type-name strings; model_sha/ini_sha/preset/quant stored in report are type-guarded strings/None. Tested with object() fields, nested 10**5000, and object() digests under json.dumps(allow_nan=False).",
-      "source": "pre-commit adversary gate gate_20261226-195454.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-195454.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -511,7 +511,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Gate 210802 F2/F3: HTTP /props model_path and /v1/models alias strings are unauthenticated self-reports spoofable by foreign listener, and post-response check on a new connection raced listener changes.",
       "fix": "Server process identity verified WITHOUT spoofable HTTP /props or /v1/models strings: one persistent http.client.HTTPConnection carries readiness, warmup and all probes, and after EVERY response is read _verify_conn_owner queries kernel GetExtendedTcpTable for the ESTABLISHED server-side row matching THAT connection's exact (server_port, client_local_port) 5-tuple and requires owner PID == proc.pid. Verified on real child http.server process (owner PID matched across keep-alive responses; wrong PID rejected); logic tests exercise persistent measure_tps loop against real child HTTP server.",
-      "source": "pre-commit adversary gate gate_20261226-210802.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-210802.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -521,7 +521,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Gate UNCERTAIN finding: PID ownership + model file lock alone did not prove which model file the spawned process loaded.",
       "fix": "Loaded-model binding verified over process-owned persistent socket: _verify_loaded_model_on_conn issues GET /props on the SAME persistent connection, reads bytes, checks status 200, first proves via kernel TCP 5-tuple table that THIS socket's server-side PID == proc.pid, and only then compares realpath(props.model_path) to locked expected model_real realpath (called at readiness and after all probes). Readiness loop re-raises verification RuntimeErrors immediately (never retries semantic mismatch for 300s; HTTP non-200 startup 503 retries as OSError). Tested against real child HTTP server: matching model passes measure_tps loop, mismatched model_path raises RuntimeError fast (file tests 16/16 in 3.46s).",
-      "source": "pre-commit gate loaded-model UNCERTAIN review — status: fixed",
+      "source": "pre-commit gate loaded-model UNCERTAIN review \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -531,7 +531,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Failed chat HTTP responses (e.g. 503 with usage JSON) counted as throughput probes",
       "fix": "Probe loop checks resp.status == 200 after resp.read() and raises RuntimeError before parsing usage or recording measurements. Tested with owned child server returning 503 + completion_tokens=512 body: RuntimeError with 'HTTP 503'.",
-      "source": "pre-commit adversary gate gate_20261226-214716.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-214716.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -541,7 +541,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Persistent HTTPConnection socket stayed on 5s startup timeout ignoring caller timeout (e.g. 900s)",
       "fix": "_apply_timeout_to_conn sets both conn.timeout and existing conn.sock.settimeout(float(timeout)) right after readiness before probes. Unit-tested on mock conn.",
-      "source": "pre-commit adversary gate gate_20261226-214716.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-214716.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -551,7 +551,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "/props non-200 startup 503 raised RuntimeError and got re-raised as non-retryable by readiness loop",
       "fix": "_verify_loaded_model_on_conn raises OSError for non-200 /props so readiness retries transient startup non-200, while semantic model_path/owner mismatches still raise RuntimeError immediately. Tested child server returning 503 once on /props then 200: benchmark completes cleanly.",
-      "source": "pre-commit adversary gate gate_20261226-214716.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-214716.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -561,7 +561,7 @@
       "file": "ops/serving_bench_gate.py",
       "finding": "Only main model locked; speculative draft model file/symlink left mutable during server load",
       "fix": "All draft model keys (spec-draft-model, model-draft, -md) resolved via realpath into server_preset and locked alongside main model via contextlib.ExitStack of _locked_model_read across hash/quant/measure. Tested draft write_bytes blocked with OSError during measure and resolved real path in server preset.",
-      "source": "pre-commit adversary gate gate_20261226-214716.md — status: fixed",
+      "source": "pre-commit adversary gate gate_20261226-214716.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -570,8 +570,8 @@
       "severity": "LOW",
       "file": "ops/serving_bench_gate.py",
       "finding": "Validation/aggregation used raw measurement values while _json_safe cleaned emitted measurements (10**16 -> None under pass=True).",
-      "fix": "Measurement loop now validates and aggregates from cm = _clean_measurement(m) (the exact values emitted into report['measurements']) for both tok_s and completion_tokens instead of raw m values clamped later by _json_safe — eliminating raw-vs-emitted divergence where 10**16 validated finite but emitted None under pass=True. RED-first tested tok_s=10**16 returning pass=False and passing reports emitting non-null numeric tok_s.",
-      "source": "pre-commit adversary gate review (clean-value mismatch LOW) — status: fixed",
+      "fix": "Measurement loop now validates and aggregates from cm = _clean_measurement(m) (the exact values emitted into report['measurements']) for both tok_s and completion_tokens instead of raw m values clamped later by _json_safe \u2014 eliminating raw-vs-emitted divergence where 10**16 validated finite but emitted None under pass=True. RED-first tested tok_s=10**16 returning pass=False and passing reports emitting non-null numeric tok_s.",
+      "source": "pre-commit adversary gate review (clean-value mismatch LOW) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -581,7 +581,7 @@
       "file": "tests/test_phase0_receipts_and_serving.py",
       "finding": "gate_20261226-223126: standalone functions invisible to unittest.main(); free-port bind-close-bind race in child-server tests.",
       "fix": "Consolidated all standalone module-level test functions into unittest.TestCase classes (21 TestCase methods; both pytest and direct unittest.main() pass 21/21). Replaced all close-before-bind port patterns with _running_inprocess_server (single @contextlib.contextmanager): an in-process HTTPServer is bound atomically ONCE on OS-assigned port 0 and its listening socket is never closed or rebound; measure_tps_ignore_eos receives that live port with _port_in_use mocked False for the pre-launch check only and Popen returning _DummyProc(pid=os.getpid()), so real HTTP traffic, persistent-connection GetExtendedTcpTable owner-PID checks and loaded-model checks run against an already-bound server with zero port-steal window. Added @unittest.skipUnless(os.name == 'nt') Windows TCP-owner-PID guard to test_persistent_connection_owner_pid_and_measure_loop_against_real_child matching its three sibling tests. Also removed unused _text helper from ops/pre_rl_gate.py.",
-      "source": "pre-commit gate gate_20261226-223126.md — status: fixed",
+      "source": "pre-commit gate gate_20261226-223126.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -591,7 +591,7 @@
       "file": "tests/test_phase0_receipts_and_serving.py",
       "finding": "gate_20261226-224841 F1/F2: fake_popen closed reservation socket before HTTPServer rebind; persistent-connection owner-PID test lacked non-Windows skip guard.",
       "fix": "Consolidated all standalone module-level test functions into unittest.TestCase classes (21 TestCase methods; both pytest and direct unittest.main() pass 21/21). Replaced all close-before-bind port patterns with _running_inprocess_server (single @contextlib.contextmanager): an in-process HTTPServer is bound atomically ONCE on OS-assigned port 0 and its listening socket is never closed or rebound; measure_tps_ignore_eos receives that live port with _port_in_use mocked False for the pre-launch check only and Popen returning _DummyProc(pid=os.getpid()), so real HTTP traffic, persistent-connection GetExtendedTcpTable owner-PID checks and loaded-model checks run against an already-bound server with zero port-steal window. Added @unittest.skipUnless(os.name == 'nt') Windows TCP-owner-PID guard to test_persistent_connection_owner_pid_and_measure_loop_against_real_child matching its three sibling tests. Also removed unused _text helper from ops/pre_rl_gate.py.",
-      "source": "pre-commit gate gate_20261226-224841.md — status: fixed",
+      "source": "pre-commit gate gate_20261226-224841.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -601,7 +601,7 @@
       "file": "tests/test_pre_train_intake.py",
       "finding": "CI trust-roots.yml sets SEC_OWNER_PUBLIC_KEY_SHA256 repo variable globally; intake test temp keypair failed out-of-band fingerprint check (2 failed, 410 passed on PR #5 run 52066093851).",
       "fix": "In tests/test_pre_train_intake.py setUp, patch SEC_OWNER_PUBLIC_KEY_SHA256 (signing.OUT_OF_BAND_KEY_FINGERPRINT_ENV) via mock.patch.dict to sha256 of the test's own generated raw Ed25519 public key bytes with addCleanup stop; added test_mismatched_out_of_band_fingerprint_denied_even_for_valid_signature proving wrong fingerprint still denies a valid signature. ops/signing.py unchanged (hash-object d081c70d...). Root cause of CI PR#5 failure: .github/workflows/trust-roots.yml sets repo variable SEC_OWNER_PUBLIC_KEY_SHA256 job-wide while test fixture used random temp keypairs without setting that env, so _check_out_of_band_fingerprint correctly failed closed on CI but env was unset locally.",
-      "source": "GitHub Actions gates-and-pins job 160989919807 + local RED reproduction with SEC_OWNER_PUBLIC_KEY_SHA256=1*64 — status: fixed",
+      "source": "GitHub Actions gates-and-pins job 160989919807 + local RED reproduction with SEC_OWNER_PUBLIC_KEY_SHA256=1*64 \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -611,7 +611,7 @@
       "file": "ops/yk_java/YkRawSign.java",
       "finding": "Adversarial pre-commit gate BLOCK: Arrays.fill(pinStr.toCharArray(), '\\0') wiped a new temporary array instead of the PIN char[] supplied to ks.load, leaving login PIN array in heap.",
       "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
-      "source": "pre-commit gate on yk_c1 (2026-12-27) — status: fixed",
+      "source": "pre-commit gate on yk_c1 (2026-12-27) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -621,7 +621,7 @@
       "file": "ops/yk_owner_sign.py",
       "finding": "Adversarial gate F1 (default spki_der=None skipped local verification, returning unverified signer child bytes) and F2 LOW (documented runner= injection param ignored, subprocess.Popen hardcoded).",
       "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
-      "source": "pre-commit gate gate_20261227-001123.md — status: fixed",
+      "source": "pre-commit gate gate_20261227-001123.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -631,7 +631,7 @@
       "file": "ops/yk_owner_sign.py",
       "finding": "gate_20261227-001908 F1 missing OOB fingerprint check in _expected_spki_from_head, F2 requested key hash and verification SPKI unbound (also vacuous key-mismatch test expectation), F3 LOW P-256 test signed with second unrelated key.",
       "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
-      "source": "pre-commit gate gate_20261227-001908.md — status: fixed",
+      "source": "pre-commit gate gate_20261227-001908.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -641,7 +641,7 @@
       "file": "ops/yk_owner_sign.py",
       "finding": "Gate reports gate_20261227-003038/003240: explicit spki_der bypassed HEAD/OOB signer root; KeyboardInterrupt BaseException skipped child kill+reap before temp rmtree; failed taskkill errors swallowed without liveness check; PS1 ZeroFreeBSTR linear not finally-protected (and prior review prose misstated its location and contained directive phrasing).",
       "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
-      "source": "pre-commit gate gate_20261227-003038.md and gate_20261227-003240.md — status: fixed",
+      "source": "pre-commit gate gate_20261227-003038.md and gate_20261227-003240.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -651,7 +651,7 @@
       "file": "ops/yk_owner_sign.py",
       "finding": "Gate reports gate_20261227-004240/004427: hardcoded --check-pubkey output; PIN retained in immutable Java/PS Strings and env block; duplicate helper/test definitions; 16MiB > vs < mismatch; Popen-to-flag-set interrupt window cleaning up live child.",
       "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
-      "source": "pre-commit gate gate_20261227-004240.md and gate_20261227-004427.md — status: fixed",
+      "source": "pre-commit gate gate_20261227-004240.md and gate_20261227-004427.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -661,7 +661,7 @@
       "file": "ops/yk_owner_sign.py",
       "finding": "gate_20261227-005434 F1 HIGH duplicate premature __main__ guard called main() before def; F2 unreaped child cleanup semantics mismatch; F3 System.console() null under redirected stdout/stderr launch; F4 stale module docstring describing PS Read-Host/env PIN flow.",
       "fix": "Interim remediation row consolidated into canonical fix row YK-FINAL-CONSOLIDATED (defect closed in final YK batch design; superseded intermediate implementation text omitted to keep manifest compact).",
-      "source": "pre-commit gate gate_20261227-005434.md — status: fixed",
+      "source": "pre-commit gate gate_20261227-005434.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -671,7 +671,7 @@
       "file": "ops/yk_owner_sign.py",
       "finding": "Consolidated final YK trust-root and hardware batch signing remediation across gate review rounds (all classes closed; supersedes interim YK-* rows).",
       "fix": "Canonical verified YK design: PIN via getpass.getpass -> Java System.in byte[]/char[] wiped in one outer finally before signing (no env/arg/String PIN); root always _expected_spki_from_head() (SPKI DER parse + SECP384R1 curve + SEC_OWNER_PUBLIC_KEY_SHA256 OOB pin; no caller key override). Immutable tuple-of-bytes message snapshot after pre-copy count/size checks; budget scan via json.loads on bytes (UTF-8 BOM/UTF-16/32 auto-detect, parse_float=Decimal, object_pairs_hook rejecting duplicates; all budget values type-validated before dedup) with exact Decimal typed confirmation before PIN; make_envelope confirm_budget_ceiling Decimal check with exact signature documented in spec. Bounded file/sig reads, Java readBounded, bounded _tail_text log reads and file-handle compiler output (no capture_output). rmtree cleans when child poll() confirms exit or pre_spawn_phase (pre-Popen failures clean temp dir); only uncertain post-Popen no-handle window preserves dir and unreaped child raises RuntimeError. Strict hex whitelist on signature hex; --check-pubkey exits 2 on mismatch/error in all flag combinations; test class named TestYkEcdsaRootVerify matching default Test* pytest discovery (collect-only count verified equal to AST test method count); single __main__ guard after main; JSON/MD parity. Additional final review closures: removed redundant unmocked FakeProc helper call in lifecycle test section C (all taskkill calls now mocked with asserted mock invocation so tests can never taskkill a real PID) and changed temp-dir cleanup to shutil.rmtree without ignore_errors=True so AV/permission deletion errors propagate visibly instead of silently returning success. Hermetic test hygiene verified in latest pass: rmtree spies use named factory _mk_rm_spy with optional real deletion and tearDown sweeps any test-preserved yk-sign-* dirs AFTER mocks exit; section C mocks both os.name=='nt' taskkill path and os.name=='posix' fake kill path so tests never invoke real process termination on any host OS.",
-      "source": "pre-commit adversarial review arc — final consolidated status: fixed",
+      "source": "pre-commit adversarial review arc \u2014 final consolidated status: fixed",
       "status": "fixed"
     },
     {
@@ -681,7 +681,7 @@
       "file": "scripts/build_kg_tasks.py",
       "finding": "Malformed JSON hash file fell back to line-splitting producing nonmatching literal string; arbitrary non-64-hex lines accepted.",
       "fix": "_load_hashes rejects malformed JSON-like input with ValueError and validates every entry is exact 64-hex sha256 (strip/lower canonicalized).",
-      "source": "Tier-2 daily-docket audit of commit d168ddc (audit_20261227-033921-902d2ad749.md) — status: fixed",
+      "source": "Tier-2 daily-docket audit of commit d168ddc (audit_20261227-033921-902d2ad749.md) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -691,7 +691,7 @@
       "file": "scripts/build_kg_tasks.py",
       "finding": "Direct build_tasks(decontam_hashes=...) did not strip/lowercase caller hashes (uppercase/padded hash bypassed).",
       "fix": "build_tasks canonicalizes direct API hashes via {str(h).strip().lower() for h in (decontam_hashes or [])} before comparing.",
-      "source": "Tier-2 daily-docket audit of commit d168ddc (audit_20261227-033921-902d2ad749.md) — status: fixed",
+      "source": "Tier-2 daily-docket audit of commit d168ddc (audit_20261227-033921-902d2ad749.md) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -701,7 +701,7 @@
       "file": "scripts/build_kg_tasks.py",
       "finding": "Attempt exhaustion or max_attempts_multiplier=0 returned partial/empty rows as success and wrote partial outputs with exit 0.",
       "fix": "multiplier<1 refused and len(rows)==count postcondition raises before write_outputs; main writes files only after build_tasks succeeds.",
-      "source": "Tier-2 daily-docket audit of commit d168ddc (audit_20261227-033921-902d2ad749.md) — status: fixed",
+      "source": "Tier-2 daily-docket audit of commit d168ddc (audit_20261227-033921-902d2ad749.md) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -711,7 +711,7 @@
       "file": "ops/kg_graph_rag.py",
       "finding": "lookup_cwe_graph broad except conflated missing/corrupt config or KG with unknown IDs via found=False.",
       "fix": "Removed broad try/except around load_config/_graph so operational errors propagate; valid unknown str IDs still return found=False.",
-      "source": "Tier-2 daily-docket audit of commit d168ddc (audit_20261227-033921-902d2ad749.md) — status: fixed",
+      "source": "Tier-2 daily-docket audit of commit d168ddc (audit_20261227-033921-902d2ad749.md) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -721,7 +721,7 @@
       "file": "ops/kg_graph_rag.py",
       "finding": "compute_sampling_weights rebuilt set(node_ids) per node exhausting one-shot iterators.",
       "fix": "Materializes wanted_ids = set(node_ids) ONCE before filtering.",
-      "source": "Tier-2 daily-docket audit of commit d168ddc (audit_20261227-033921-902d2ad749.md) — status: fixed",
+      "source": "Tier-2 daily-docket audit of commit d168ddc (audit_20261227-033921-902d2ad749.md) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -731,7 +731,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "One-sided McNemar used P(X<=min(b,c)) so significant candidate regression passed promotion gate; greater/less alternatives returned identical values; less permutation used greater tail.",
       "fix": "mcnemar_exact exposes p_cand_greater=P(X>=b) (improvement) and p_cand_less=P(X<=b); mcnemar_exact_pvalue maps greater/one_sided and less to distinct tails; permutation greater vs less branched; promotion_gate requires b_wins > c_wins AND p_cand_greater<alpha and permutation alternative='greater'; selftest direction updated.",
-      "source": "Pre-commit adversarial review gate_20261227-035955.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-035955.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -741,7 +741,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "Non-routine track runaway_rate checked tokens>=cap only and omitted empty final answers.",
       "fix": "track_metrics non-routine branch computes tokens>=cap OR empty/whitespace answer.",
-      "source": "Pre-commit adversarial review gate_20261227-035955.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-035955.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -751,7 +751,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Template firewall skipped missing/SyntaxError sources and returned ok=True with zero templates.",
       "fix": "extract_generator_templates raises PoolError on missing/OSError/SyntaxError; check_template_firewall raises PoolError if configured sources yield zero templates.",
-      "source": "Pre-commit adversarial review gate_20261227-035955.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-035955.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -761,7 +761,7 @@
       "file": "config/dev160.json",
       "finding": "_notes still claimed non-null pinned candidates were null and selftest sp_null used default non-null config.",
       "fix": "config/_notes updated truthfully; _selftest passes explicit null candidates override; both --selftest CLIs verified rc=0 in unit tests.",
-      "source": "Pre-commit adversarial review gate_20261227-035955.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-035955.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -771,7 +771,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "No-path ComparisonBudget used per-instance _mem instead of shared _MEM_COUNTER.",
       "fix": "No-path ComparisonBudget reads/writes shared _MEM_COUNTER under process RLock.",
-      "source": "Pre-commit adversarial review gate_20261227-035955.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-035955.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -781,7 +781,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "File-backed budget check-then-write had no inter-process lock or atomic replace.",
       "fix": "allow uses process RLock + OS file lock (msvcrt/fcntl with config timeout) with fresh disk reload inside lock and temp-file os.replace; 8-thread/8-instance test yields exactly 12 allows.",
-      "source": "Pre-commit adversarial review gate_20261227-035955.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-035955.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -791,7 +791,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Separate-dev build with only config paths left test_ref empty (fallback required explicit source_path argument) so ID/SHA held-out overlap checks were vacuous.",
       "fix": "build_pool separate_dev branch loads config['final_test_pool_path'] whenever explicit test_624_items/test_624_path absent and test_ref still empty, raising PoolError fail-closed if path unset/missing or loads zero items; unit test verifies clean build and injected test-pool ID/prompt refusal without explicit test args.",
-      "source": "Pre-commit adversarial review gate_20261227-041301.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-041301.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -801,7 +801,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "Binary promotion ORed stat_avg/stat_perm into stat_ok so single [1] vs [0] (McNemar p=0.5 non-significant) passed via bootstrap.",
       "fix": "promotion_gate sets stat_ok = stat_mcn if binary else (stat_avg or stat_perm): binary inputs require direction-guarded exact McNemar (b_wins>c_wins and p_cand_greater<alpha); continuous avg@4 uses bootstrap/permutation. Unit test verifies single [1] vs [0] returns pass=False.",
-      "source": "Pre-commit adversarial review gate_20261227-041301.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-041301.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -811,7 +811,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "POSIX budget lock used blocking fcntl.flock(LOCK_EX) ignoring comparison_lock_timeout_s.",
       "fix": "POSIX _acquire_os_lock uses LOCK_EX|LOCK_NB in retry loop with monotonic deadline = lock_timeout_s and poll interval = lock_poll_s raising TimeoutError; hermetic unit test injects fake fcntl module and asserts TimeoutError within <3s.",
-      "source": "Pre-commit adversarial review gate_20261227-041301.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-041301.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -821,7 +821,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Explicit test_624_items=[] or zero-row test_624_path suppressed fallback and left test_ref empty with vacuous overlap checks.",
       "fix": "build_pool separate_dev branch raises PoolError whenever separate_dev and not test_ref after all loading/fallback steps before overlap checks; unit test covers both forms.",
-      "source": "Pre-commit adversarial review gate_20261227-042344.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-042344.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -831,7 +831,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "select_prompt fabricated 0.0 runner-up for len(ranked)==1.",
       "fix": "select_prompt returns empty fallback with margin_pp=0.0 when len(ranked)<2; unit tests cover select_prompt and wrapper.",
-      "source": "Pre-commit adversarial review gate_20261227-042344.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-042344.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -841,7 +841,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "budget.allow charged durable counter before validation so malformed calls denied later valid comparison.",
       "fix": "promotion_gate validates required runaway metrics first and charges budget only inside valid non-empty paired statistical branch; 24 malformed calls leave counter unchanged and subsequent valid call not budget-exceeded.",
-      "source": "Pre-commit adversarial review gate_20261227-042344.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-042344.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -851,7 +851,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Path+memory args mixed file A sha with memory B rows and emitted path A with canonical hash of memory B.",
       "fix": "test_src_sha recomputed as sha256(canonical_json(test_ref)) when test_624_items supplied; source_battery_path None and kind='in_memory_items' for dev_items; partition records test_624_source_kind; unit test asserts exact consistency.",
-      "source": "Pre-commit adversarial review gate_20261227-042344.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-042344.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -861,7 +861,7 @@
       "file": "tests/test_dev160_pool_and_eval.py",
       "finding": "R2 test used hardcoded machine C:/... pool path; template-ID test could false-pass ValueError on missing file.",
       "fix": "R2 test writes hermetic jsonl ref pool via write_jsonl and points cfg_local.final_test_pool_path to it with 'overlap' message assertion; template-ID test passes explicit test_624_items and asserts 'template_id' in message.",
-      "source": "Pre-commit adversarial review gate_20261227-042344.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-042344.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -871,7 +871,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "max_tfidf_cosine used len(query_prompts) after list() exhausted generator.",
       "fix": "Uses qn = len(q_list); unit test passes generator query iterable and asserts 2 per-query values.",
-      "source": "Pre-commit adversarial review gate_20261227-042344.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-042344.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -881,7 +881,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "promotion_gate and gate_decision compared runaway_rate without finite [0,1] domain check (e.g. -0.01 gave rel=1.1 and pass=True).",
       "fix": "Added _valid_rate01 finite non-bool [0,1] validator enforced in BOTH promotion_gate and gate_decision immediately after missing-key checks. Unit tests cover negative, >1, 'bad', nan, inf, bool.",
-      "source": "Pre-commit adversarial review gate_20261227-043626.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-043626.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -891,7 +891,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "budget.allow ran before float conversions on paired items/runaway values so malformed ['bad'] or 'bad' runaway charged counter then raised.",
       "fix": "Deltas converted with try/except and finiteness-checked BEFORE budget.allow and runaway domain-checked earlier; malformed calls return pass=False with zero durable increment (24 malformed triggers then valid call passes).",
-      "source": "Pre-commit adversarial review gate_20261227-043626.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-043626.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -901,7 +901,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Existing train source yielding zero usable prompts or empty train_sources produced vacuous train decontamination.",
       "fix": "Each configured train source must yield >=1 non-empty prompt and global train_prompts non-empty else PoolError. Tests cover unsupported dict, non-dict rows, empty prompts and empty list.",
-      "source": "Pre-commit adversarial review gate_20261227-043626.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-043626.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -911,7 +911,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Raw integer template IDs in direct/config reference sets never intersected stringified dev IDs.",
       "fix": "All train_tids unions use str(x) matching dev item normalization; numeric 123 vs '123' firewall unit test.",
-      "source": "Pre-commit adversarial review gate_20261227-043626.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-043626.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -921,7 +921,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Combined split replaced test_ref without recomputing external test_src_sha/kind.",
       "fix": "Unified post-mode block computes test_kind='combined_partition' for split and test_src_sha from canonical test_ref in both modes.",
-      "source": "Pre-commit adversarial review gate_20261227-043626.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-043626.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -931,7 +931,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Combined split with 160 source items and omitted test_464 count succeeded with empty remainder test_ref.",
       "fix": "Mandatory if not test_ref PoolError guard placed after final test_ref assignment covering BOTH modes; exact 160-item unit test asserts refusal.",
-      "source": "Pre-commit adversarial review gate_20261227-043626.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-043626.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -941,7 +941,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Held-out test_624_path containing '{}' or test_624_items with prompt-less rows passed length-only guard with empty prompt.",
       "fix": "load_items rejects unsupported single JSON object schemas lacking items/pool/data lists (with multi-line JSONL exception); train load wraps PoolError with train context; unified post-mode block requires EVERY test_ref prompt non-blank string else PoolError. Unit test covers '' prompt, missing prompt field and literal '{}' file.",
-      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -951,7 +951,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Combined split iterated only strata_cfg and silently dropped items in unconfigured strata while still reporting source_total=625.",
       "fix": "Combined mode raises PoolError on any by_stratum key outside configured strata BEFORE selection and verifies src_total == len(selected) + len(test_ref) after partition. Unit test 624 A-H + 1 stratum X item asserts refusal.",
-      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -961,7 +961,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "_binom_pmf computed math.comb(n,k)*(0.5**n) which underflows 0.5**2000 to 0 and raises OverflowError converting huge comb to float.",
       "fix": "_binom_pmf uses log-space lgamma(n+1)-lgamma(k+1)-lgamma(n-k+1)-n*log(2) and mcnemar_exact precomputes pmfs once. Unit tests mcnemar_exact(1000,1000) -> two_sided~1, greater~0.5 and (1200,800) extreme tail non-zero.",
-      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -971,7 +971,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "pass1/veto_failure out of [0,1], p95_tokens invalid, calibration rates 2.0, paired scores 2.0, avg4_pass1='bad' and select_prompt score 2.0 passed or raised.",
       "fix": "_valid_rate01 enforced on gate_decision pass1/veto_failure, calibration_check all rates (+ non-empty legacy), promotion_gate ALL paired elements BEFORE budget.allow and scalar avg4_pass1; _valid_nonneg on p95_tokens; select_prompt filters candidates via _valid_rate01 and _valid_nonneg. Regression tests for every trigger incl. budget non-consumption.",
-      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -981,7 +981,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Train prompt '   ' is truthy so non-vacuous train guard passed though normalized shingles are empty.",
       "fix": "Train usable prompt checks require r['prompt'].strip() for both per-source check and accumulated train_prompts; unit test whitespace-only train file asserts PoolError with train context.",
-      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -991,7 +991,7 @@
       "file": "tests/test_dev160_pool_and_eval.py",
       "finding": "Combined provenance test compared emitted sha to unrelated first dev prompt hash so stale external ext hash would not fail it.",
       "fix": "Test now computes exact canonical stale external hash sha256(canonical_json([_normalize_ref(r, t-i) for ext])) and asserts emitted test_624_sha256 != stale_ext_sha plus remainder length 40.",
-      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-044733.md and gate_20261227-045425.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1001,7 +1001,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "gate_decision(compute_metrics([], cfg), base, cfg) passed on all-zero candidate metrics with n=0.",
       "fix": "gate_decision rejects any side carrying an 'n' key that is not a positive non-bool int (n>=1) before comparisons. Unit test uses compute_metrics([]) trigger.",
-      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1011,7 +1011,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "_score_of float() coerced bool True and string '0.9' before validators, laundering them into valid scores.",
       "fix": "_score_of validates RAW values with _valid_rate01/_valid_nonneg before float() and raises on bool/non-dict non-numeric entries; select_prompt try/except skips invalid entries. Tests cover True, False, dict bool fields and '0.9' string.",
-      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1021,7 +1021,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "calibration_check defaulted missing dev/stratum entries to 0.0 so {} dev vs all-zero legacy passed.",
       "fix": "calibration_check requires non-empty dev AND legacy mappings with identical key sets and all _valid_rate01 values before computing deltas; miscalibration_report non-empty on refusal. Tests cover {} dev with zero legacy and partial dev strata.",
-      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1031,7 +1031,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "load_items silently `continue`d past non-dict rows mixed with dict rows, truncating decontamination reference.",
       "fix": "load_items raises PoolError on non-dict row at index i instead of skipping; train wrapper adds train context. Test feeds [valid_dict, 42] jsonl to load_items and build_pool test_624_path.",
-      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1041,7 +1041,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "paired_mcnemar zip-truncated unequal lists and exhausted one-shot generators across two sum() passes.",
       "fix": "Materializes c_l/b_l once, raises ValueError on unequal lengths, and computes b/c in one pass. Tests unequal lengths raise and generator inputs give exact (b,c).",
-      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1051,7 +1051,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "absolute_2pct_on_624(-1, 624) returned True for negative failure count.",
       "fix": "Requires n non-bool int == 624 and fail_or_runaway_count non-bool finite in [0, 12]. Tests -1, True and 12.",
-      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1061,7 +1061,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "n_resamples=0 or permutation_n=-1 crashed after budget.allow durably incremented the counter.",
       "fix": "promotion_gate validates effective n_resamples and permutation_n (non-bool integer >=1) BEFORE compute/charge, and moves budget.allow AFTER bootstrap and permutation computations finish; paired_bootstrap_ci and paired_permutation_pvalue also validate positive integer counts directly. Tests fire 12x each malformed case then verify valid call not budget-blocked.",
-      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1071,7 +1071,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "Negative stored counter (-100) bypassed cap allowing 112 successes; non-dict counter JSON unvalidated.",
       "fix": "ComparisonBudget._check_data validates top-level dict and every value non-bool int >=0 on every _load (called fresh inside OS lock in allow); corrupt files raise ValueError fail-closed. Tests write -100 and list JSON and assert repeated allow raises without granting.",
-      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-050638.md and gate_20261227-051851.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1081,7 +1081,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "budget.allow ran before float() conversions of avg4_delta_pp/permutation_alpha/runaway_rel_reduction/dev_runaway_max_rate/bootstrap_ci_lower_gt so 'bad' config raised after charging.",
       "fix": "All six promotion thresholds and seed pre-parsed via float() and finiteness-checked in a try/except returning pass=False before branch/charge; budget.allow moved to the ABSOLUTE last statement after result dict `out` is fully constructed (for paired branch only). Tests fire 12x per 6 bad keys then verify valid call passes budget.",
-      "source": "Pre-commit adversarial review gate_20261227-053301.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-053301.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1090,8 +1090,8 @@
       "severity": "MEDIUM",
       "file": "ops/dev160_pool.py",
       "finding": "item_id used item.get('id') or ... turning numeric id=0 into '' and fallback dev-0/t-0 so ID overlap was missed.",
-      "fix": "item_id iterates ('id','item_id') checking key presence and `is not None` and non-empty str — returns '0' (truthy string) for numeric 0 so all callers' `or fallback` keep '0' and overlap checks intersect. In-memory and file-backed tests assert overlap refusal.",
-      "source": "Pre-commit adversarial review gate_20261227-053301.md — status: fixed",
+      "fix": "item_id iterates ('id','item_id') checking key presence and `is not None` and non-empty str \u2014 returns '0' (truthy string) for numeric 0 so all callers' `or fallback` keep '0' and overlap checks intersect. In-memory and file-backed tests assert overlap refusal.",
+      "source": "Pre-commit adversarial review gate_20261227-053301.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1101,7 +1101,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "int(rv) inside resample guard raised ValueError/OverflowError on NaN/Inf instead of returning False / raising clean ValueError.",
       "fix": "Added _valid_pos_int total predicate wrapping float(v) in try/except (OverflowError, ValueError, TypeError) plus math.isfinite and is_integer checks; used in promotion_gate (returns pass=False) and both paired_bootstrap_ci and paired_permutation_pvalue (raise ValueError). Tests cover nan/inf/-inf.",
-      "source": "Pre-commit adversarial review gate_20261227-053301.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-053301.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1111,7 +1111,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "paired_permutation_pvalue returned 1.0 on empty deltas before validating n_permutations.",
       "fix": "Moved n_permutations validation above `if not n: return 1.0` so invalid counts always raise ValueError on empty or non-empty inputs; valid counts still return 1.0 on empty.",
-      "source": "Pre-commit adversarial review gate_20261227-053301.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-053301.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1121,7 +1121,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "float(10**1000) in absolute_2pct_on_624 raised OverflowError.",
       "fix": "Replaced float() conversions with direct numeric chained comparison `0 <= fail_or_runaway_count <= 12` (exact on arbitrary ints, False on NaN/Inf without raising). Test asserts 10**1000 and nan return False.",
-      "source": "Pre-commit adversarial review gate_20261227-053301.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-053301.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1131,7 +1131,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "mcnemar_alpha=2.0 or permutation_alpha=2.0 passed finiteness-only checks making p<alpha trivially true; ci_alpha=2.0 inverted bootstrap CI bounds and empty deltas skipped alpha validation.",
       "fix": "_parse_alpha01 enforces strict (0,1) domain on non-bool numeric values (rejecting NaN/Inf/bool/str); paired_bootstrap_ci parses/validates ci_alpha BEFORE empty early return and index math; promotion_gate validates mcnemar_alpha, permutation_alpha and bootstrap.ci_alpha inside pre-branch try block returning pass=False without charging budget. Tests cover all triggers and 12x budget non-consumption.",
-      "source": "Pre-commit adversarial review gate_20261227-054634.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-054634.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1141,7 +1141,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "paired_permutation_pvalue returned 1.0 on empty deltas before validating alternative enum (typo 'greather' accepted on empty only).",
       "fix": "Moved alternative normalization and membership check above `if not n: return 1.0` (alongside count validation). Tests assert ValueError for typo on empty and non-empty, and 1.0 for valid alternative on empty.",
-      "source": "Pre-commit adversarial review gate_20261227-054634.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-054634.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1151,7 +1151,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "Module docstring still said 'math.comb exact binomial McNemar' after switching _binom_pmf to log-space lgamma.",
       "fix": "Updated module docstring to 'log-space lgamma exact binomial McNemar, no scipy' matching implementation. Unit test asserts docstring names lgamma and not math.comb.",
-      "source": "Pre-commit adversarial review gate_20261227-054634.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-054634.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1161,7 +1161,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "Direct paired_permutation_pvalue/paired_bootstrap_ci float()-converted deltas without isfinite check: NaN deltas gave false p~1/10001 and NaN CIs.",
       "fix": "Both helpers wrap float() conversion in try/except and require all(math.isfinite(v) for v in vals) else raise ValueError before computing means/tails. Tests cover nan/inf/-inf/'bad' on both.",
-      "source": "Pre-commit adversarial review gate_20261227-055523.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-055523.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1171,7 +1171,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "_score_of defaulted dict with no avg4/pass1/avg4_pass1 to 0.0, fabricating a 0-score runner-up and passing the >=2-candidate margin guard.",
       "fix": "_score_of scans ('avg4','pass1','avg4_pass1') for first present non-None key and raises ValueError if none exists so select_prompt skips it; single genuine candidate then hits the <2 fallback to empty. Tests use exact review trigger {avg4:0.60} vs {} and {p95_tokens:100}.",
-      "source": "Pre-commit adversarial review gate_20261227-055523.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-055523.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1181,7 +1181,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "Relative comparison_counter_path 'artifacts/dev160_selection_comparisons.json' resolved against process CWD, creating independent 12-call counter files from different directories.",
       "fix": "ComparisonBudget resolves any relative configured/override path against module ROOT (and calls .resolve()) before _load/lock/write, so one logical counter maps to one absolute file regardless of CWD; explicit absolute paths unchanged. Test constructs budgets from a foreign temp CWD and verifies identical .path.",
-      "source": "Pre-commit adversarial review gate_20261227-055523.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-055523.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1191,7 +1191,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "Negative avg4_delta_pp/bootstrap_ci_lower_gt (-30) and runaway_rel_reduction=-1 / dev_runaway_max_rate=2.0 allowed candidate regressions to pass promotion_gate.",
       "fix": "In pre-branch promotion_gate try block enforce avg4_delta_pp>=0, bootstrap_ci_lower_gt>=0, runaway_rel_reduction in (0,1], dev_runaway_max_rate in [0,1] via _valid_rate01; invalid values return pass=False with zero budget charge. Unit tests reproduce both exact reviewer false-pass routes plus 12x budget non-consumption.",
-      "source": "Pre-commit adversarial review gate_20261227-060927.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-060927.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1201,7 +1201,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Prompt '!!!' passed .strip() non-empty guards while tokens('!!!')=[] produced empty shingles and TF-IDF vectors in train and held-out references.",
       "fix": "Train per-source and accumulated prompt checks require `tokens(prompt)` non-empty, and unified held-out guard requires `tokens(t['prompt'])` non-empty (also subsumes whitespace check). Unit test asserts PoolError for sole '!!!' train row and '!!!' held-out row.",
-      "source": "Pre-commit adversarial review gate_20261227-060927.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-060927.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1211,7 +1211,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "NaN comparison_lock_timeout_s made `time.monotonic() >= deadline` permanently False so OS lock retry loops never timed out while holding _THREAD_LOCK.",
       "fix": "ComparisonBudget.__init__ parses lock_timeout_s/lock_poll_s in try/except and requires finite lock_timeout_s >= 0 and finite lock_poll_s > 0, raising ValueError before any lock acquisition. Unit tests cover nan/inf/negative/bad timeout and nan/inf/zero/negative poll.",
-      "source": "Pre-commit adversarial review gate_20261227-060927.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-060927.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1221,7 +1221,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "paired_permutation_pvalue used fixed 1e-12 absolute slack so tiny obs (e.g. 1e-13) counted opposite-sign draws and returned 1.0 instead of 0.5.",
       "fix": "Removed fixed 1e-12 slack in all three permutation tail comparisons (exact abs(m)>=abs(obs), m>=obs, m<=obs matching docstring). Regression test covers all 3 reviewer triggers asserting 0.5.",
-      "source": "Pre-commit review gate_20261227-062316.md and dedicated colibri test-unit audit (subagent verified) — status: fixed",
+      "source": "Pre-commit review gate_20261227-062316.md and dedicated colibri test-unit audit (subagent verified) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1231,7 +1231,7 @@
       "file": "tests/test_dev160_pool_and_eval.py",
       "finding": "test_template_id_and_skeleton_and_tfidf_firewalls never called build_pool for skeleton/TF-IDF refusals (cfg2 dead variable, helper checks only) so both build_pool refusal branches could be deleted undetected.",
       "fix": "Rewrote test to run build_pool with 160 distinct-skeleton dev rows asserting PoolError messages contain 'skeleton' (planted shared skeleton with held-out ref), 'TF-IDF' (low tfidf_max_cosine near-duplicate body with no skeleton collision), and 'template firewall' (hermetic .py template source file refusal branch).",
-      "source": "Pre-commit review gate_20261227-062316.md and dedicated colibri test-unit audit (subagent verified) — status: fixed",
+      "source": "Pre-commit review gate_20261227-062316.md and dedicated colibri test-unit audit (subagent verified) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1241,7 +1241,7 @@
       "file": "tests/test_dev160_pool_and_eval.py",
       "finding": "Tautologies assertIsInstance(pass,bool), p_zero>0.2 (identically 1.0), lo<=hi on sorted means and 0<r<=1 did not verify claimed properties; False coercion passed via ranking order anyway.",
       "fix": "Replaced with mcnemar is None + pass True on fractional pass list, two-sided identity plus one-sided null 0.2<p<0.8, positive CI width hi_pp-lo_pp>0, directional r_greater<r_less, direct _score_of ValueError on bool/str/dict-bool/missing-key inputs and _binom_pmf(2000,1000) numerical range check.",
-      "source": "Pre-commit review gate_20261227-062316.md and dedicated colibri test-unit audit (subagent verified) — status: fixed",
+      "source": "Pre-commit review gate_20261227-062316.md and dedicated colibri test-unit audit (subagent verified) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1251,7 +1251,7 @@
       "file": "tests/test_dev160_pool_and_eval.py",
       "finding": "R7 budget test only made 6 malformed calls (<12 cap) so 6 wrongful charges would still pass; shared _MEM_COUNTER tag never cleaned; R9 relative budget test wrote into tracked repo artifacts/ and never asserted shared counter value; R4 provenance lacked positive sha equality.",
       "fix": "Expanded R7 malformed calls to 12x6=72 (>12 cap); addCleanup pops _MEM_COUNTER test tag; rewrote R9 relative-path test to monkeypatch eval_mod.ROOT to a temp dir (zero repo-tree writes) and asserts shared on-disk JSON counter == 2 after two allows from different CWDs; added R4 positive sha equality across identical deterministic splits with/without external test_624_items; added message assert on empty test path.",
-      "source": "Pre-commit review gate_20261227-062316.md and dedicated colibri test-unit audit (subagent verified) — status: fixed",
+      "source": "Pre-commit review gate_20261227-062316.md and dedicated colibri test-unit audit (subagent verified) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1261,7 +1261,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "build_pool dropped row['id'] from train rows and rebuilt ref_items with synthetic train-i IDs so train/dev shared ID with different prompt bypassed ID decontamination despite policy claiming ID disjointness.",
       "fix": "Accumulate train_ref_rows preserving original load_items id and build ref_items directly from them (fallback train-i only if empty id). Regression test plants dev and train sharing id 'shared-1' with disjoint token-bearing prompts and asserts PoolError 'decontamination failed'.",
-      "source": "Pre-commit adversarial reviews gate_20261227-063908.md and gate_20261227-064519.md (RED verified) — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-063908.md and gate_20261227-064519.md (RED verified) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1271,7 +1271,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "float(pr.get(...)) converted raw bool True->1.0 / False->0.0 before domain checks so dev_runaway_max_rate=True allowed 50% candidate runaway to pass promotion_gate (RED verified True on prior bytes).",
       "fix": "Build raw_thr mapping first and raise ValueError inside pre-branch try/except if any(isinstance(v, bool)) before float() conversion; returns pass=False with zero budget charge. Tests cover exact reviewer trigger plus True/False on all 6 keys 12x each (>12 cap) and subsequent valid call pass.",
-      "source": "Pre-commit adversarial reviews gate_20261227-063908.md and gate_20261227-064519.md (RED verified) — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-063908.md and gate_20261227-064519.md (RED verified) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1281,7 +1281,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "Lock retry loops slept full lock_poll_s (e.g. 60s for timeout 0.01s) and attempted lock acquisition at loop top without checking expired deadline, allowing post-deadline acquisition and stalling _THREAD_LOCK.",
       "fix": "_acquire_os_lock unified across Windows/POSIX: tracks `first` attempt (so timeout=0 allows one immediate nonblocking try), checks `if not first and time.monotonic() >= deadline: raise TimeoutError` BEFORE each acquisition, and sleeps `min(self.lock_poll_s, remaining)` on OSError. Tests fake msvcrt and fcntl contention on BOTH branches with poll=5.0, timeout=0.03 asserting <1s elapsed and exactly 1 lock attempt.",
-      "source": "Pre-commit adversarial reviews gate_20261227-063908.md and gate_20261227-064519.md (RED verified) — status: fixed",
+      "source": "Pre-commit adversarial reviews gate_20261227-063908.md and gate_20261227-064519.md (RED verified) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1291,7 +1291,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Prompt-unusable train rows were omitted from train ID references so dev sharing an ID with a prompt-less train row (alongside another valid train row) bypassed ID decontamination.",
       "fix": "Collect train_all_ids from EVERY loaded train row regardless of prompt usability and refuse build_pool with PoolError 'train/dev ID decontamination failed' when selected dev IDs intersect it (placed before shingle/TF-IDF/skeleton checks, keeping prompt-based vectors clean). Regression test reproduces exact mixed train file trigger.",
-      "source": "Pre-commit adversarial review gate_20261227-065530.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-065530.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1301,7 +1301,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "test_624_items dict/str became keys/chars via list(); extra_ref_items dict/str similarly consumed; dev_items non-dict rows str()-ified; _normalize_ref(None) raised AttributeError; max_tfidf_cosine('abc') split chars.",
       "fix": "Added _item_sequence guard rejecting None/str/bytes/dict containers for test_624_items, dev_items, extra_ref_items and both max_tfidf_cosine prompt arguments (generators/lists still accepted). dev_items non-dict rows and _normalize_ref non-dict/non-str rows raise PoolError. Tests cover dict, string, [None], [42] triggers and assert ValueError (never AttributeError).",
-      "source": "Pre-commit adversarial review gate_20261227-065530.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-065530.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1311,7 +1311,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "Negative selection_margin_pp (-1) selected tied non-empty prompt; infinite gate tolerances or calibration tolerances certified strictly worse/miscalibrated candidates; bool tolerances coerced.",
       "fix": "Raw-value _valid_nonneg checks BEFORE float() on selection_margin_pp (invalid -> conservative 'empty' prompt fallback), all four gate tolerances (invalid -> pass=False) and calibration tolerances (+ dict type guards) -> non-empty miscalibration_report and pass=False. Tests cover negative/inf/nan/bool margins and exact inf-tolerance gate/calibration triggers.",
-      "source": "Pre-commit adversarial review gate_20261227-065530.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-065530.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1321,7 +1321,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Zero strata quotas + empty partition_counts yielded selected=[] and expected_dev=0 passing the size check and returning an empty dev pool manifest.",
       "fix": "Added common postcondition `if expected_dev <= 0 or not selected: raise PoolError` before size-equality check covering both separate-dev and combined-split modes. Unit tests assert refusal for zero quotas in both modes.",
-      "source": "Pre-commit adversarial review gate_20261227-071307.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-071307.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1331,7 +1331,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "load_items fallback `row-{i}` was reused independently in each anonymous file so anonymous dev/train/test files collided on synthetic row-i identities causing false ID refusals.",
       "fix": "Fallback ID for ID-less rows in load_items is now self-identifying and file-path-scoped `__anon__:{resolved_path}#row-{i}` while explicit source item_id values stay verbatim; genuine explicit ID overlaps still refuse. Unit test verifies two anonymous JSONL dev/ref/train sets with same indices succeed and explicit shared ID still refuses.",
-      "source": "Pre-commit adversarial review gate_20261227-071307.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-071307.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1341,7 +1341,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "absolute_2pct_on_624 accepted fractional failure counts like 1.5 or 0.5 returning True.",
       "fix": "Tightened count check to `isinstance(fail_or_runaway_count, int) and not isinstance(..., bool)` plus existing 0..12 and n==624 bounds (also rejects 12.0 float and NaN without float conversion). Unit test covers 1.5, 0.5, 12.5, 12.0, bool and integer 12/13.",
-      "source": "Pre-commit adversarial review gate_20261227-071307.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-071307.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1351,7 +1351,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "paired_mcnemar counted truthiness so [0.25]*20 vs [0.0]*20 fabricated b=20 binary wins (p=0.5**20); _is_binary_seq accepted bool True/False.",
       "fix": "Require _is_binary_seq(c_l) and _is_binary_seq(b_l) in paired_mcnemar (raises ValueError on fractional/string/bool/>1) and tightened _is_binary_seq to exclude bool; count with == 1/== 0. Unit tests cover 0.25, strings, booleans, 2 and confirm valid binary passes.",
-      "source": "Pre-commit adversarial review gate_20261227-080100.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-080100.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1361,7 +1361,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "train_template_ids/taskgen_template_ids/config forbidden_template_ids expanded via {str(x) for x in val}: scalar string 'fam-train' became {'f','a','m'...} chars bypassing firewall.",
       "fix": "Added _tid_coll guard raising PoolError on str/bytes/bytearray/dict containers while preserving list/iterable str() normalization; None -> empty set. Unit tests cover direct args and config string 'fam-train' matching dev template_id.",
-      "source": "Pre-commit adversarial review gate_20261227-080100.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-080100.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1371,7 +1371,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "quota=int(strata_cfg[s]) allowed A=-1 negative slicing pool_s[:-1]=24 items compensating B=16 so len(selected)==160 while stratum A quota=-1 (and float/bool quotas coerced).",
       "fix": "Validate every strata_cfg quota is raw non-bool int >=0 before selection loop (quota = strata_cfg[s] with no int() coercion) and partition_counts dev_160/test_464 raw non-bool ints. Unit test reproduces exact compensated A=-1,B=16 trigger plus 20.5, True, '20'.",
-      "source": "Pre-commit adversarial review gate_20261227-080100.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-080100.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1381,7 +1381,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "load_source_file called load_items(p) (read 1) then file_sha256(p) (read 2) so atomic replacement between reads emitted A's rows with B's hash.",
       "fix": "load_source_file reads p.read_bytes() ONCE into raw_bytes, parses items via shared _parse_items_text(raw_bytes.decode('utf-8'), str(p)) from same buffer and computes hashlib.sha256(raw_bytes) on that exact buffer. Unit test with UTF-8 multibyte + CRLF bytes verifies hash equals sha256(raw_bytes)==file_sha256.",
-      "source": "Pre-commit adversarial review gate_20261227-080100.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-080100.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1391,7 +1391,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "item_prompt coerced truthy non-string prompt via str() so list ['alpha','beta'] became token-bearing text and passed non-vacuity checks.",
       "fix": "item_prompt raises PoolError on non-dict item or non-string non-None prompt value (no str() laundering); messages content parts also filter only string text values. Unit test covers list/int/bool/dict prompts through train files, dev_items and test_624_items.",
-      "source": "Pre-commit adversarial review after R15 (gate_20261227-080100 successor) — status: fixed",
+      "source": "Pre-commit adversarial review after R15 (gate_20261227-080100 successor) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1401,7 +1401,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "shingle_jaccard_threshold or tfidf_max_cosine 'nan'/'inf' strings or NaN/inf floats passed float() making j>=NaN or max_cos>=inf always False and disabling decontamination/TF-IDF firewalls.",
       "fix": "_finite_threshold requires raw non-bool int/float with math.isfinite; build_pool validates both config thresholds AND positive integer shingle_ngram_tokens BEFORE check_decontamination, and check_decontamination independently validates its threshold argument. Unit tests cover 'nan','inf',nan,inf,-inf,True on both config keys and direct check_decontamination.",
-      "source": "Pre-commit adversarial review gate_20261227-082231.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-082231.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1411,7 +1411,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "tokens() used ASCII-only [a-z0-9]+ and skeleton used [^a-z]+ so 'x '+CJK and 'y '+CJK became single-token 'x'/'y' items passing token guards with 0 Jaccard/0 TF-IDF/disjoint skeletons for a shared large CJK body.",
       "fix": "tokens() now matches Unicode word runs the Unicode-alphanumeric regex class (word characters excluding underscore) for all scripts PLUS overlapping character bigrams inside CJK runs (ideographs/kana/hangul) so CJK bodies produce shared vocabulary and 16-shingles overlap; skeleton retains Unicode letters the Unicode alphanumeric non-digit regex class instead of ASCII-only. Pure-ASCII token and skeleton output unchanged (verified inline on samples); existing all-English tests/selftests unchanged. Unit test runs exact 'x '+C vs 'y '+C trigger with differing prompt & skeleton hashes and asserts ValueError containing decontamination or TF-IDF, plus CJK-only prompt token-bearing.",
-      "source": "Pre-commit adversarial review gate_20261227-082231.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-082231.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1421,7 +1421,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "CJK bigram regex ranges omitted supplementary CJK blocks (e.g. Ext-B U+20000) so a 100-char U+20000 run collapsed to one the Unicode-alphanumeric character class token with Jaccard 0 and TF-IDF ~0.336 for 'x '+C vs 'y '+C.",
       "fix": "Extended CJK run range to include codepoints U+20000 through U+2FA1F (Ext B-F and compatibility supplement) so supplementary CJK also emits overlapping character bigrams. Unit test exact chr(0x20000) repeated 100 times trigger asserts >50 tokens, TF-IDF cosine >0.75 and build_pool refusal.",
-      "source": "Pre-commit adversarial review gate_20261227-083324.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-083324.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1431,7 +1431,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "pass_at_1 and avg_at_k counted truthy r.get('passed') so string 'false' or int 1 counted as a pass, inflating pass1 and avg@k.",
       "fix": "Changed predicates to `r.get('passed') is True` (and x.get for avg_at_k) so ONLY boolean True counts as a pass. Unit tests verify 'false' and 1 give pass1 0.0 while True gives 1.0.",
-      "source": "Pre-commit adversarial review gate_20261227-083324.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-083324.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1441,7 +1441,7 @@
       "file": "config/dev160.json",
       "finding": "Shipped config dev160.json embedded machine-specific C:/Users/... and E:/sec-training/... absolute paths so default build_pool is non-functional on clean checkouts on other hosts/OSes.",
       "fix": "Set config source_battery_path/final_test_pool_path to repo-relative '../sec-battery/pools/test/items.json' and train_prompt_sources to existing '../sec-battery/pools/dev/items.json' (ROOT-resolved via new _resolve_cfg_path with env expansion at all three config-default consumption sites; explicit arg paths unchanged). Unit tests assert non-absolute config strings, existing resolved files and CWD-independence after chdir.",
-      "source": "Pre-commit adversarial review gate_20261227-083324.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-083324.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1451,7 +1451,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "is_runaway tested `ans is None or not str(ans).strip()` while track_metrics tested `not str(r.get('answer') or '').strip()` -> answer=0/[]/{} classified inconsistently (0.0 vs 1.0 runaway).",
       "fix": "Added single shared predicate _answer_is_empty(ans) (true for non-str or blank str) used by is_runaway, track_metrics empty_final_rate and track_metrics runaway_rate so compute_metrics and all tracks agree on every input. Unit tests verify identical runaway/empty rates on 0, [], {}, None, False, blank strings and non-empty on '0'.",
-      "source": "Pre-commit adversarial review gate_20261227-083324.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-083324.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1461,7 +1461,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "_finite_threshold accepted finite 1.1 (>1) so j>=1.1 and max_cos>=1.1 could never fire; tests themselves used 1.1 to disable shingle checks.",
       "fix": "Enforced closed interval [0.0, 1.0] in _finite_threshold (used by both build_pool and direct check_decontamination); updated isolation tests to use domain-max 1.0 (non-identical prompts have Jaccard/cosine <1.0) instead of 1.1. Tests cover 1.1/1.5/-0.1/'1.1' refused and 1.0 accepted.",
-      "source": "Pre-commit adversarial review gate_20261227-084642.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-084642.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1471,7 +1471,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "tokens bigram-split only explicit CJK ranges so U+F900, Thai or long unbroken ASCII runs collapsed to one token; token_shingles len<n emitted one whole-sequence tuple giving Jaccard 0 for 'x '+body vs 'y '+body.",
       "fix": "tokens() now splits ANY run of >12 chars (any script or long ASCII run) plus all CJK/compat ranges into overlapping char bigrams; token_shingles for len<n emits unigrams+bigrams instead of one whole-sequence tuple. Tests cover U+F900, Thai U+0E01 and long ASCII 'z' bodies (tokens>50, TF-IDF>0.8, build_pool refusal) and short shingle non-empty overlap.",
-      "source": "Pre-commit adversarial review gate_20261227-084642.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-084642.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1481,7 +1481,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "compute_metrics veto_failure counted truthy r.get('veto') so string 'false' or 1 counted as a veto, distorting gate_decision veto comparisons.",
       "fix": "Changed to r.get('veto') is True (strict boolean True, matching passed is True). Unit test covers True plus 'false','true',1,[1],dict and False.",
-      "source": "Pre-commit adversarial review gate_20261227-084642.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-084642.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1491,7 +1491,7 @@
       "file": "docs/REMEDIATION_MANIFEST.md",
       "finding": "Manual MD append for DEV160-R16 row used shortened Finding/Fix text differing from JSON fields (and risked same for R17/R18 rows).",
       "fix": "Regenerated the entire DEV160-* section of REMEDIATION_MANIFEST.md programmatically from remediation_manifest.json so every DEV160 row's - **Finding:** and - **Fix:** lines equal JSON finding/fix strings verbatim; added parity test asserting exact substring presence for all DEV160 rows.",
-      "source": "Pre-commit adversarial review gate_20261227-084642.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-084642.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1501,7 +1501,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "max_tfidf_cosine auto-detected shared leading blocks and stripped them before scoring: a shared 15-word header plus unique 16th word left 1 residual token each giving TF-IDF cosine 0 while exact 16-token shingle tuple Jaccard was also 0.",
       "fix": "Removed auto-detection/stripping loop from max_tfidf_cosine: TF-IDF scores FULL prompts unless caller explicitly supplies boilerplate_prefixes (explicit prefix behavior and test_boilerplate explicit strip preserved; default test now asserts shared headers score >0.75 not stripped). Also token_shingles boundary changed len<n to len<=n so exactly-n-token sequences emit unigrams+bigrams instead of one whole-sequence tuple. Exact reviewer 15-word+unique-16th header test with shipped 0.6/0.75 thresholds asserts build_pool refusal and cos>0.85.",
-      "source": "Pre-commit adversarial review gate_20261227-085608.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-085608.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1511,7 +1511,7 @@
       "file": "tests/test_dev160_pool_and_eval.py",
       "finding": "R19 parity test guarded assertions behind `if rid ... and rid in bmap` and built dict comprehension collapsing duplicate MD IDs -> missing/extra/orphan/duplicate MD blocks not caught.",
       "fix": "Rewrote test to assert no duplicate MD IDs and no duplicate JSON IDs, exact two-way set equality AND equal list lengths between MD and JSON DEV160 ID sets, bmap key set equality, and unconditional `self.assertIn(rid, bmap)` before verbatim Finding/Fix checks.",
-      "source": "Pre-commit adversarial review gate_20261227-085608.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-085608.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1521,7 +1521,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Branching tokens() switching between atomic words and char bigrams at length 12 caused 12-char 'abcdefghijkl' vs 13-char 'abcdefghijklz' to share zero run-derived terms (Jaccard 0.037, cosine ~0.117); non-idempotent mixed bigram tokens also broke lexical round-trip.",
       "fix": "tokens() is clean join-idempotent lexical tokens (ASCII words whole; non-ASCII runs single chars); token_shingles and _tfidf_vectors add tagged character 4-gram features ('~c4~' prefix in disjoint namespace) computed directly from normalized text, so scoring is edit-sensitive across all scripts with no length branch in tokens and no lexical round-trip corruption. Reviewer 12/13-char trigger now J=0.80 (>0.6) and cos=0.80 (>0.75); pool selftest 17/17 and boilerplate cosine tests pass.",
-      "source": "Pre-commit review after gate_20261227-090914.md R21 token cliff — status: fixed",
+      "source": "Pre-commit review after gate_20261227-090914.md R21 token cliff \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1531,7 +1531,7 @@
       "file": "tests/test_dev160_pool_and_eval.py",
       "finding": "Two prior tests coupled to tokenizer internals rather than contract: asserted len(tokens('x '+z*100))>50 (internal representation) and direct header cosine >0.85 (arbitrary above shipped 0.75 cap).",
       "fix": "Aligned tests to exact decontamination contracts: long-run test asserts non-empty tokens plus cos>0.8 and build_pool refusal; shared-header test asserts direct cosine > shipped tfidf_max_cosine cap (0.75). No production behavior weakened.",
-      "source": "Pre-commit review after gate_20261227-090914.md R21 token cliff — status: fixed",
+      "source": "Pre-commit review after gate_20261227-090914.md R21 token cliff \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1541,7 +1541,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Prompt normalization/tokens/char-ngrams/skeleton/template matching lowercased and whitespace-stripped without Unicode canonical NFC normalization, so canonically equivalent strings U+F900 and U+8C48 produced different hashes and disjoint features.",
       "fix": "Applied unicodedata.normalize('NFC', ...) consistently inside normalize_prompt (hence prompt_sha256), tokens, skeleton and _char_ngrams (via normalize_prompt) and NFC-normalized template literal at comparison in check_template_firewall. Pure-ASCII text unchanged (NFC identity on ASCII). Added reviewer exact U+F900/U+8C48 regression test covering hash, skeleton, tokens, Jaccard, TF-IDF, template firewall and full build_pool refusal.",
-      "source": "Pre-commit adversarial review gate_20261227-092852.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-092852.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1551,7 +1551,7 @@
       "file": "tests/test_dev160_pool_and_eval.py",
       "finding": "test_r18_default_config_paths_repo_relative_and_root_resolved asserted is_file() on real sibling ../sec-battery paths, failing environmental false-failure on clean checkouts without sibling checkout.",
       "fix": "Rewrote test hermetically: checks config strings are non-absolute and then patches pool_mod.ROOT to a temporary fake sec-training repo with a temporary sibling ../sec-battery tree created by the test itself (paths verified confined under tmp_root), asserting resolution and CWD independence without touching real external repositories. (Prior R22 NFC production change unchanged.)",
-      "source": "Pre-commit adversarial review gate_20261227-094836.md (Haiku) — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-094836.md (Haiku) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1561,7 +1561,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "In combined split mode, external test_624_items / test_624_path loaded earlier into test_ref were overwritten by remainder_items before overlap checks, silently discarding external held-out references.",
       "fix": "Preserve external_extra_refs before remainder overwrite and build deduplicated check_ref_list = partition remainder refs union external refs used for ID overlap, prompt SHA overlap AND shingle/TF-IDF ref_items decontamination, while partition summary fields (test_ref, test_624_sha256, test_464_ids) continue to describe the partition remainder. Unit test deterministically selects all 160 source rows and asserts both external ID-only overlap and prompt-only overlap refuse.",
-      "source": "Pre-commit adversarial review gate_20261227-100017.md (Haiku) — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-100017.md (Haiku) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1571,7 +1571,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "item_id and template_id str() coerced dict/list container IDs so equal mappings with different key insertion order produced non-matching strings, bypassing ID and template firewalls.",
       "fix": "Added _scalar_id_str rejecting dict/list/set/tuple/bytes containers with PoolError, used by item_id, all three row template_id assignments and _tid_coll inner elements. Unit tests cover dict id, dict template_id on dev row and dict in train_template_ids.",
-      "source": "Pre-commit adversarial review gate_20261227-102359.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-102359.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1581,7 +1581,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "test_624_checked/test_partition_checked reported len(remainder test_ref) while decon checked larger check_ref_list; R24 test source had 160 rows (empty remainder) so it passed on generic empty-reference guard containing word 'overlap'.",
       "fix": "Both checked count fields now report len(check_ref_list) while test_464/test_464_ids describe partition remainder. R24 test rewritten with 200 source rows and quotas summing to 160 with A=25 (guarantees A rows selected AND remainder=40 non-empty), asserts exact branch messages 'dev IDs overlap' and 'prompt SHA-256 overlaps', and verifies disjoint 5 external refs yield test_464=40 and test_624_checked=45. Parity test uses b.rstrip() followed by splitlines() for newline-ending robustness.",
-      "source": "Pre-commit adversarial review gate_20261227-102359.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-102359.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1591,7 +1591,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "Combined external_extra_refs and caller extra_ref_items were added to checked/decontamination reference lists without the non-blank token prompt guard applied to primary test_ref rows, so blank prompts inflated checked counts and added empty similarity features.",
       "fix": "Validate external_extra_refs before building check_ref_list and validate each normalized extra_ref_items row before appending to ref_items; raise PoolError on blank or non-string prompts. Regression test covers both blank external and blank extra references.",
-      "source": "Pre-commit adversarial review gate_20261227-105254.md class-sweep — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-105254.md class-sweep \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1601,7 +1601,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "promotion_gate dereferenced cfg promotion and bootstrap nested values with .get without verifying they are mappings, so promotion=None/list/True or bootstrap=True/list raised uncaught AttributeError instead of controlled fail-closed dict.",
       "fix": "Validate cfg and nested promotion/bootstrap types at function entry, returning {'pass': False, 'reasons': [...]} on non-mapping values; bind validated local pr and bs mappings and route every sibling bootstrap lookup through bs. Tests cover None, list, bool and string malformed values.",
-      "source": "Pre-commit adversarial review gate_20261227-105254.md class-sweep — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-105254.md class-sweep \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1611,7 +1611,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "For token sequences of length <= n, token_shingles emitted only 1-token unigram tuples while manifest documentation stated unigrams+bigrams.",
       "fix": "Emit adjacent 2-token bigram tuples alongside unigrams in the short-sequence branch (single-token prompts still emit their unigram plus character 4-grams). Test asserts ('alpha', 'beta') bigram presence.",
-      "source": "Pre-commit adversarial review gate_20261227-105254.md class-sweep — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-105254.md class-sweep \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1621,7 +1621,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "Single time.sleep(remaining) in budget lock retry could wake slightly before the monotonic deadline on coarse OS timers, allowing one extra acquisition attempt past the configured timeout (observed as intermittent TimeoutError-not-raised flake).",
       "fix": "Loop the sleep until monotonic clock reaches min(deadline, now+poll) so lock acquisition is never re-attempted at or past the deadline; preserves poll-interval cap and raises TimeoutError fail-closed.",
-      "source": "Observed intermittent failure in test_r12_lock_sleep_capped_and_no_post_deadline_acquisition_win_and_posix — status: fixed",
+      "source": "Observed intermittent failure in test_r12_lock_sleep_capped_and_no_post_deadline_acquisition_win_and_posix \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1631,7 +1631,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "Explicit None values for promotion or bootstrap keys were exempted by the is not None check: promotion=None fell back to default thresholds and could return pass=True on a 20-0 trigger, and bootstrap=None passed entry validation then caused AttributeError at paired_bootstrap_ci bcfg.get.",
       "fix": "Reject any present promotion or bootstrap key whose value is not a dict (including None), bind pr/bs directly from validated mapping values, and make paired_bootstrap_ci coerce non-dict bootstrap config to an empty dict locally so direct calls never raise AttributeError.",
-      "source": "Pre-commit adversarial review gate_20261227-110504.md (Mistral tier1) — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-110504.md (Mistral tier1) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1641,7 +1641,7 @@
       "file": "tests/test_dev160_pool_and_eval.py",
       "finding": "Chained statement self.assertIsInstance(res, dict) and self.assertFalse(res['pass']) never executed assertFalse because assertIsInstance returns None, making malformed-config pass=False checks vacuous.",
       "fix": "Split into two standalone assertion statements, expanded malformed cases to include None/bool/list/str for both promotion and bootstrap, added the exact 20-vs-0 promotion=None false-promotion trigger assertion, and swept the test file to confirm zero remaining 'and self.assert' patterns.",
-      "source": "Pre-commit adversarial review gate_20261227-110504.md (Mistral tier1) — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-110504.md (Mistral tier1) \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1651,7 +1651,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "allow_split_from_624 was guarded only by truthiness (if not allow_split_from_624), so truthy non-boolean values such as the string 'False' or 'no' enabled combined-source splitting.",
       "fix": "Changed opt-in guard to strict identity check allow_split_from_624 is not True. Test refuses 'False', 'no', 1, 0 and None while boolean True continues to pass.",
-      "source": "Pre-commit adversarial review gate_20261227-111743.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-111743.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1661,7 +1661,7 @@
       "file": "ops/dev160_pool.py",
       "finding": "validate_pool converted stratum quotas via int(want_raw) without checking raw type, laundering 20.5 or '20' or bool into 20/1 so validate_pool certified quota configs that build_pool rejects.",
       "fix": "Validate raw stratum quota as non-boolean int >= 0 inside validate_pool before use, appending an error entry for invalid raw values and comparing integer equality directly without int() coercion. Test covers float, string, bool and negative quotas.",
-      "source": "Pre-commit adversarial review gate_20261227-111743.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-111743.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1671,7 +1671,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "paired_bootstrap_ci accepted n_resamples=1 so lower and upper order-statistic indices collapsed to the same sole replicate (zero-width CI), letting a two-item 4pp delta pass the bootstrap CI lower-bound requirement via promotion_gate n_resamples=1.",
       "fix": "Require B >= 2, expected tail mass B*alpha/2 >= 1, and distinct lower/upper order-statistic indices in paired_bootstrap_ci (raises ValueError); wrap promotion_gate paired_bootstrap_ci call in try/except returning controlled pass=False on invalid resampling config. Unit tests cover reviewer seed=1 B=1 trigger, B=2 refusal and valid B=50.",
-      "source": "Pre-commit adversarial review gate_20261227-112830.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-112830.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1681,7 +1681,7 @@
       "file": "ops/dev160_eval.py",
       "finding": "gate_decision dereferenced cfg.get('gate') before checking cfg is a mapping, select_prompt dereferenced cfg.get('system_prompt_candidates') before its non-dict margin fallback, and select_system_prompt forwarded truthy non-mapping cfg via cfg or load_config(), causing AttributeError instead of controlled fail-closed/empty-prompt fallback.",
       "fix": "Guard non-dict cfg in gate_decision returning pass=False dict and in select_prompt returning selected='empty' fallback; in select_system_prompt load default config only when cfg is None and forward non-None values through select_prompt's mapping guard. Tests cover None, list and bool configs on all three entry points.",
-      "source": "Pre-commit adversarial review gate_20261227-112830.md — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-112830.md \u2014 status: fixed",
       "status": "fixed"
     },
     {
@@ -1691,8 +1691,18 @@
       "file": "ops/dev160_pool.py",
       "finding": "UTF-8 BOM at file start survived decode('utf-8') causing json.loads to fall through to unguarded JSONL json.loads and raise bare JSONDecodeError instead of documented PoolError.",
       "fix": "Decode text sources with utf-8-sig in load_items and load_source_file (provenance sha256 still computed over exact raw file bytes including BOM) and wrap JSONL line parsing so JSONDecodeError is re-raised as PoolError. Tests cover BOM JSON array, BOM JSONL, provenance hash over raw BOM bytes and malformed JSONL raising PoolError.",
-      "source": "Pre-commit adversarial review gate_20261227-113847.md (Haiku LOW) — status: fixed",
+      "source": "Pre-commit adversarial review gate_20261227-113847.md (Haiku LOW) \u2014 status: fixed",
       "status": "fixed"
+    },
+    {
+      "id": "SFT-CHUNKED-CE-FROZEN-LMHEAD-WGRAD-VRAM",
+      "date": "2026-12-27",
+      "severity": "HIGH",
+      "file": "scripts/train_qwen35_v2.py",
+      "commit": "PENDING_SAME_COMMIT",
+      "source": "Stage 0 physical 20-step 5080 smoke (E:/sec-training/stage0_smoke/smoke_20step_real_qwen35_4b_metrics.json vs smoke_20step_real_qwen35_4b_bf16chunkce_metrics.json)",
+      "finding": "_ChunkedLinearCEImpl.backward unconditionally built fp32 copies of lm_head ([248320,2560] = 2.54GB) and computed a full weight gradient dwc/gw via autograd.grad([hc,wc]) every chunk even when lm_head.requires_grad is False (LoRA on frozen base). Physical 20-step smoke on real Qwen3.5-4B hit 15.65GB allocated / 18.28GB reserved VRAM (WDDM oversubscription on 16GB 5080) and 23.45 tok/s warm (<400 gate).",
+      "fix": "In _ChunkedLinearCEImpl.backward, branch on not w.requires_grad: allocate ONE detached fp32 wf = w.float() per backward (not per chunk, never a gw buffer), recompute per-chunk logits as hc.float() @ wf.t() IDENTICALLY to forward's fp32 matmul (matching forward/backward function), and call torch.autograd.grad on [hc] ONLY (grad None for w). Retain ctx saved_tensors shapes and per-chunk F.cross_entropy call count (trainable w keeps exact original path). Unit test covers BOTH fp32 and bf16 frozen lm_head with autograd.grad input-arity spy, saved shapes and fp32-reference hidden-grad parity; verified on real 20-step Qwen3.5-4B 5080 smoke."
     }
   ]
 }
