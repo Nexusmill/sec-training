@@ -274,6 +274,7 @@ class ChunkedCETests(unittest.TestCase):
         loss.backward()
         self.assertEqual(tuple(h.grad.shape), (2, 5, 8))
 
+    @unittest.skipIf(TORCH is None, 'torch unavailable')
     def test_chunked_ce_frozen_lm_head_skips_weight_grad_and_matches_ref(self):
         torch = TORCH
         for dtype, rtol, atol in ((torch.float32, 1e-4, 1e-4), (torch.bfloat16, 2e-2, 5e-3)):
