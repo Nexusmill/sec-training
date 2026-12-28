@@ -1,0 +1,61 @@
+{
+  "timeouts": {
+    "python_sec": 5,
+    "regex_sec": 3,
+    "margin_sec": 5,
+    "sql_sec": 10
+  },
+  "regex": {
+    "max_pattern_chars": 512,
+    "max_input_chars": 20000
+  },
+  "sql": {
+    "max_instructions": 300000,
+    "progress_step": 1000,
+    "order_insensitive": true,
+    "max_cell_bytes": 33554432
+  },
+  "labels": {
+    "case_sensitive": false
+  },
+  "rft": {
+    "max_repeated_8grams": 3,
+    "pass_at_k_threshold": 0.5,
+    "keep_second_on_low_pass": true,
+    "replay_fraction": 0.3,
+    "replay_tolerance": 0.02,
+    "maxlen": 8192,
+    "seed": 42
+  },
+  "dpo": {
+    "bucket_a_min_fraction": 0.5,
+    "length_match_ratio": 0.5,
+    "runaway_min_repeated_8grams": 4,
+    "runaway_min_tokens": 8192,
+    "concise_max_tokens": 2048,
+    "length_cap_tokens": 4096,
+    "max_prefix_cap": 256,
+    "rpo_alpha": 0.1
+  },
+  "prompt_dropout": {
+    "weights": {
+      "canonical_minimal": 0.5,
+      "empty": 0.3,
+      "paraphrased_tool_format": 0.2
+    },
+    "strings": {
+      "canonical_minimal": "You are a concise security analyst. Reason inside <think>...</think> tags, then give only the final answer.",
+      "empty": "",
+      "paraphrased_tool_format": "Act as a security engineer: call tools when useful, tool outputs appear in <tool_response> blocks, keep reasoning in <think>...</think>, and finish with a clear answer."
+    }
+  },
+  "sandbox": {
+    "wsl_distro": "Ubuntu",
+    "python_path": "/usr/bin/python3",
+    "chroot_userspec": "65534:65534",
+    "rlimit_as_mb": 1024,
+    "rlimit_nproc": 32,
+    "kill_grace_sec": 2,
+    "tmpfs_size_mb": 64
+  }
+}
