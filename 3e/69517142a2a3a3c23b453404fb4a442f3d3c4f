@@ -1,0 +1,38 @@
+{
+ "type": "CLEAR",
+ "commit": "3e69517142a2a3a3c23b453404fb4a442f3d3c4f",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261228-002837",
+ "files": {
+  "tests/test_verifiers_and_rft_dpo.py": {
+   "sha": "ca205b5c3974dd0eb3c1e13928cce771ee93062ad0901ee8421ba1e2c842088a",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261228-002833",
+   "artifact": ".adversary\\reviews\\gate_20261228-002833.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261228-002833.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 10406, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['tests/test_verifiers_and_rft_dpo.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed `tests/test_verifiers_and_rft_dpo.py`, including the new `_OS_SB_CACHE`, `_os_sandbox_launcher_available`, and `_requires_os_sandbox` symbols. I traced both launcher branches: the Windows `wsl.exe`/`unshare` argv, and the POSIX `unshare` selection with root, `sudo -n`, missing-`unshare`, and missing-`sudo` paths. I also checked the 30-second probe timeout, exception handling, negative-result caching, `functools.wraps`, and the wrapper\u2019s `skipTest` behavior. The probe uses an argv list rather than a shell, so the configured WSL distro is not shell-interpolated.\r\n\r\nI compared every renamed test and every split test against its removed assertions, including the Python execution, regex, SQL, confinement, async/generator, `unittest` fixture, replay-normalization, tmpdir-fallback, DPO, and timeout tests. In particular, I checked `test_regex_empty_cases_and_cwe_unambiguous_label`, `test_sql_cell_byte_cap_and_tmpdir_fallback`, `test_replay_rows_carry_supervised_labels_and_regex_quotes_kept`, `test_no_callee_artifacts_and_stateful_candidate_semantics`, `test_r2_2_inner_timeout_exact_fractional_and_outer_margin`, and `test_r2_7_tmpfs_size_quota_mount_and_writable_tmp` for assertions accidentally dropped or left unreachable. Apart from the gating placement below, the split assertions remain present, and I found no changed production signature, caller mismatch, duplicate live-test name, or altered expected value. The unused mock/setup locals in the new live SQL and replay tests are redundant but do not change test outcomes.\r\n\r\n- **FINDING 1 [SEVERITY: LOW] \u2014 Host-independent timeout-template assertions are accidentally sandbox-gated**\r\n  - **File / Line / Symbol:** `tests/test_verifiers_and_rft_dpo.py:1592-1650` (`TestNativeR2ReviewRegressions.test_r2_1_rlimit_nproc_and_other_limits_applied_fail_closed_live`)\r\n  - **Quoted Code:** `src = Path(verifiers.__file__).read_text(encoding=\"utf-8\")`  \r\n    `self.assertIn('f\"{t_req:.3f}\"', src)`  \r\n    `self.assertIn('t_req + float((cfg.get(\"timeouts\") or {}).get(\"margin_sec\", 5))', src)`  \r\n    `@_requires_os_sandbox`  \r\n    `def test_r2_2_inner_timeout_exact_fractional_and_outer_margin_live(self):`\r\n  - **Producing Caller:** `unittest` invokes `test_r2_1_rlimit_nproc_and_other_limits_applied_fail_closed_live` through `_requires_os_sandbox.wrapper`; the two source assertions were inserted at the end of that already-decorated method when the old `test_r2_2_inner_timeout_exact_fractional_and_outer_margin` definition was replaced.\r\n  - **Trigger Input / Sequence:** Run the suite on a host where `_os_sandbox_launcher_available()` returns `False`, such as a POSIX host without `unshare` or usable passwordless `sudo`.\r\n  - **Broken Behavior / Impact:** The wrapper skips the enclosing r2_1 method before reaching these source-only assertions. The replacement r2_2 live method is also skipped, so neither the exact `%.3f` inner-timeout template check nor the margin-based outer-timeout formula check runs on that host. Previously, the source assertions ran without any launcher probe. This is a coverage regression only on launcher-less hosts; when the probe succeeds, all assertions still execute.\r\n  - **CLASS SWEEP:**\r\n    - **Class & Testable Predicate:** Accidental coverage gating \u2014 `a host-independent source/config assertion is lexically contained in a method decorated with @_requires_os_sandbox`.\r\n    - **Matching Sites in Reviewed Bytes:**\r\n      - `tests/test_verifiers_and_rft_dpo.py:1592-1650` (`TestNativeR2ReviewRegressions.test_r2_1_rlimit_nproc_and_other_limits_applied_fail_closed_live`) \u2014 `self.assertIn('f\"{t_req:.3f}\"', src)` and the adjacent margin-formula assertion \u2014 Trigger: launcher probe returns `False` \u2014 Impact: both host-independent checks are skipped \u2014 Scope: `IN-SCOPE`.\r\n      - None beyond the primary site above. Swept: the ungated source assertions in `test_no_callee_artifacts_and_stateful_candidate_semantics`, `test_r2_7_tmpfs_size_quota_mount_and_writable_tmp`, and `test_all_windll_and_nt_identity_tests_have_platform_skip`; the unused `src` read in `test_r2_2_inner_timeout_exact_fractional_and_outer_margin_live`; and all other newly decorated or split methods in `tests/test_verifiers_and_rft_dpo.py`.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261228-000333.md",
+  "outcomes": {
+   "fixed": 1
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261228-002833.md": {
+   "embedded": "23bc8e20e56753d9db6dbe607246302568e63e8ddd4a69b2a12247918c764b2a",
+   "disk": "23bc8e20e56753d9db6dbe607246302568e63e8ddd4a69b2a12247918c764b2a"
+  }
+ },
+ "mac_key_created": "2026-12-27T23:53:42",
+ "chain_prior": "3af840086717accf87ee45546506e94b3a6374c097daacb01bda826032fd4ed9",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "ZL/m1aDsRp4dEYIIEpca8cBfy8HHSXXK2/ArJOZX9VE/ET/h0hiDxLlVHd5q5yS3zNQEfdm/hcas+80RjX5fCw==",
+ "mac": "ae8e9ee250628d0a27089418c83af6477588422f75ccc9e922b0393f7a77c2e2"
+}
