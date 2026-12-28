@@ -1,0 +1,59 @@
+{
+ "type": "CLEAR",
+ "commit": "e007b5ab7ceb46bc976b141c3f7959d40df8c0da",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-235341",
+ "files": {
+  "config/rft_dpo.json": {
+   "sha": "04fa5108627313634a08ad560aea52c250a8b7951d1cecd7540c0e1413b19836",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261227-235337",
+   "artifact": ".adversary\\reviews\\gate_20261227-235337.md"
+  },
+  "ops/verifiers.py": {
+   "sha": "e1b00a3b1de5e028c874ccc4dc824016dca30e364f66582ec6e3a1ceeecc5e11",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261227-235337",
+   "artifact": ".adversary\\reviews\\gate_20261227-235337.md"
+  },
+  "scripts/build_rft_and_dpo.py": {
+   "sha": "1bdfcdfacf38fcaa6a0bf4c4ecee338734a9f47be531247b05d1958bc37fa404",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261227-235337",
+   "artifact": ".adversary\\reviews\\gate_20261227-235337.md"
+  },
+  "tests/test_verifiers_and_rft_dpo.py": {
+   "sha": "85ba205062a26db8614f6b02b0e3e9574e609cb4be3d807041dcc0730bad52f8",
+   "model": "@preset/gate-haiku-55",
+   "verdict": "WARN",
+   "when": "20261227-235337",
+   "artifact": ".adversary\\reviews\\gate_20261227-235337.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-235337.md": "model: @preset/gate-haiku-55 | provider: anthropic-messages | usage: {'prompt_tokens': 105871, 'completion_tokens': 4591, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['.colibri_reviews/scripts__build_rft_and_dpo.py__process__1bdfcdfa_t1798440533_1.md', 'config/rft_dpo.json', 'ops/verifiers.py', 'scripts/build_rft_and_dpo.py', 'tests/test_verifiers_and_rft_dpo.py'] | prompt: gate/adversary-review@4 (langfuse) | caller: unknown\r\n\r\n## Preamble: review of the staged change\r\n\r\nI reviewed all four staged files and the arc record, and I checked each claim against the code.\r\n\r\n- **`.colibri_reviews/scripts__build_rft_and_dpo.py__process__1bdfcdfa_t1798440533_1.md`** is a process record. Its SHA-256 digests cannot be checked from the windows provided. Its claims about the sandbox lock (`0o600` open, `0o700` directory, `O_NOFOLLOW`, Windows named mutex), exit 124/137 handling, and UTF-8 pre-encoding before any destination file is opened were checked against the code and match. The \"137 passed\" test result is unverified here.\r\n- **`config/rft_dpo.json`** supplies the defaults the code reads (`rft.maxlen`, `dpo.*`, `sandbox.*`, `prompt_dropout.*`). Every key the code reads is present. I found no mismatch.\r\n- **`ops/verifiers.py`** is the largest change. I checked the worker source, the sandbox runner template, `_sandbox_uid_lock`, `verify_json_schema` and its schema helpers, `verify_label`, `verify_sql`, and `run_verifier`. I found one low-severity gap (below) and one low-severity error-message issue.\r\n- **`scripts/build_rft_and_dpo.py`** was checked for unguarded calls to `_rollout_roles`, the DPO chosen/rejected pool filters, `_normalize_replay_row` drop paths, `average_logp` validation, and `main` output ordering. The guards I traced hold, so I found no defect that a concrete input triggers.\r\n- **`tests/test_verifiers_and_rft_dpo.py`** was read for the contracts it asserts. I did not execute it.\r\n\r\nNo project spec section was supplied, so no spec conflict was graded.\r\n\r\n## Findings\r\n\r\n**LOW \u2013 `ops/verifiers.py`, `_validate_json_value` / `_check_schema_wellformed`.** Unrecognized JSON Schema keywords are silently ignored. The helpers only inspect `properties`, `items`, `additionalProperties`, `enum`, `type`, bounds, and length keywords. A schema such as `{\"type\":\"string\",\"pattern\":\"^CVE-\"}` or `{\"not\":{...}}` is accepted for any instance that matches the recognized keywords. The module docstring describes this as a \"practical subset\", so this is a documented limit, not a broken contract. Trigger: a schema using `pattern`, `not`, `$ref`, or `oneOf`. Impact: a model output that violates the unsupported constraint is marked as passing.\r\n\r\n**LOW \u2013 `ops/verifiers.py`, `_sandbox_uid_lock`, `except OSError` branch.** The line `yield False` runs when `os.open` fails for any reason, such as permission denied or a symlink refusal (`O_NOFOLLOW`). The caller then reports `\"sandbox concurrency lock timeout\"`, which misdiagnoses the real failure. Trigger: the lock file is a symlink or not writable. Impact: the reason string is misleading, but the outcome is still fail-closed.\r\n\r\nVERDICT: WARN"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261227-115646.md",
+  "outcomes": {
+   "fixed": 7
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-235337.md": {
+   "embedded": "62c64c412e68847d5bd3ba48619f4fd8f7516204cd199ae3c9cbd139831374bb",
+   "disk": "62c64c412e68847d5bd3ba48619f4fd8f7516204cd199ae3c9cbd139831374bb"
+  }
+ },
+ "mac_key_created": "2026-12-27T23:53:42",
+ "chain_prior": "578e2760ee19d2c888dc6c6a29e245e3aef1685cdccb9203e77a08b3daac10e5",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "R8lH/QMBYfejN0vAFE9SrvOyajoJ0dw7MoC/nSn4GaTM9Mq/8L5LsY+XKlego6lyO7nEe+M01dnyDkvAidK3BQ==",
+ "mac": "3af840086717accf87ee45546506e94b3a6374c097daacb01bda826032fd4ed9"
+}
