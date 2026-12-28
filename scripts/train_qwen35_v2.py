@@ -1047,6 +1047,26 @@ def _make_chunked_linear_ce(torch):
             chunk = ctx.chunk_tokens
             scale = float(grad_output) / float(max(ctx.n_tok, 1))
             gh = torch.zeros(h2.shape, dtype=torch.float32, device=h2.device)
+            if not w.requires_grad:
+                # Frozen lm_head (LoRA on frozen base): compute fp32 logits IDENTICALLY to forward
+                # (hc.float() @ w.float().t()), allocating ONE detached fp32 weight tensor per backward
+                # (never per chunk, never fp32 gw), and backprop ONLY wrt hidden rows hc (grad None for w).
+                with torch.no_grad():
+                    wf = w.float()
+                for s in range(0, h2.shape[0], chunk):
+                    yc = y2[s:s + chunk]
+                    m = yc != -100
+                    if not bool(m.any()):
+                        continue
+                    idx = torch.nonzero(m, as_tuple=False).squeeze(-1) + s
+                    hc = h2[idx].detach().float().requires_grad_(True)
+                    with torch.enable_grad():
+                        logits = hc @ wf.t()
+                        loss = F.cross_entropy(logits, yc[m], reduction="sum") * scale
+                        dhc = torch.autograd.grad(loss, [hc])[0]
+                    gh[idx] += dhc.detach().float()
+                    del logits, loss, dhc, hc
+                return gh.reshape(ctx.hidden_shape).to(h2.dtype), None, None, None
             gw = torch.zeros(w.shape, dtype=torch.float32, device=w.device)
             for s in range(0, h2.shape[0], chunk):
                 yc = y2[s:s + chunk]

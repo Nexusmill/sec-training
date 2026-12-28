@@ -274,6 +274,44 @@ class ChunkedCETests(unittest.TestCase):
         loss.backward()
         self.assertEqual(tuple(h.grad.shape), (2, 5, 8))
 
+    @unittest.skipIf(TORCH is None, 'torch unavailable')
+    def test_chunked_ce_frozen_lm_head_skips_weight_grad_and_matches_ref(self):
+        torch = TORCH
+        for dtype, rtol, atol in ((torch.float32, 1e-4, 1e-4), (torch.bfloat16, 2e-2, 5e-3)):
+            V, H, N, chunk = 4096, 16, 12, 4
+            g = torch.Generator().manual_seed(11)
+            h0 = torch.randn(1, N, H, generator=g).to(dtype)
+            w0 = torch.randn(V, H, generator=g).to(dtype)
+            w0.requires_grad = False
+            labels = torch.randint(0, V, (1, N), generator=g)
+            labels[0, :4] = -100
+
+            h1 = h0.clone().requires_grad_(True)
+            params_lens = []
+            orig_ag = torch.autograd.grad
+            def spy_ag(outputs, inputs, *a, **kw):
+                params_lens.append(len(inputs))
+                return orig_ag(outputs, inputs, *a, **kw)
+            torch.autograd.grad = spy_ag
+            try:
+                loss = tq.chunked_cross_entropy(h1, w0, labels, chunk_tokens=chunk)
+                saved = [tuple(t.shape) for t in loss.grad_fn.saved_tensors]
+                loss.backward()
+            finally:
+                torch.autograd.grad = orig_ag
+            self.assertTrue(params_lens and all(n == 1 for n in params_lens),
+                            f"frozen lm_head must never compute weight gradients, got param lens {params_lens}")
+            self.assertEqual(saved, [(N, H), (V, H), (N,)])
+            self.assertIsNone(w0.grad)
+
+            h_ref = h0.clone().detach().float().requires_grad_(True)
+            ref = torch.nn.functional.cross_entropy(h_ref.reshape(-1, H) @ w0.detach().float().t(), labels.reshape(-1), ignore_index=-100)
+            ref.backward()
+            self.assertLess(abs(float(loss.detach()) - float(ref.item())), max(atol, 1e-4) * 10)
+            torch.testing.assert_close(h1.grad.float(), h_ref.grad, rtol=rtol, atol=atol)
+
+
+
 
 class SequenceLogpTests(unittest.TestCase):
     def test_logp_value_matches_reference(self):
