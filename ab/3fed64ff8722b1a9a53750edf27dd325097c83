@@ -1,0 +1,52 @@
+{
+ "type": "CLEAR",
+ "commit": "ab3fed64ff8722b1a9a53750edf27dd325097c83",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-201658",
+ "files": {
+  "docs/remediation_manifest.json": {
+   "sha": "745dbb59d21878eb251d6c27980558d58ef6a8a29e5e09d9aad7d4a2df3904bc",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-201654",
+   "artifact": ".adversary\\reviews\\gate_20261227-201654.md"
+  },
+  "scripts/train_qwen35_v2.py": {
+   "sha": "afacc0a68ba1b807cad97bba1c916d360ceaa1c1368ef8588cd8d7fd8dff288e",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-201654",
+   "artifact": ".adversary\\reviews\\gate_20261227-201654.md"
+  },
+  "tests/test_sft_repair_exp1.py": {
+   "sha": "a55ff54c5af680c5c1d41069680615e124345fde451bc2ba7f9405ea77de749c",
+   "model": "@preset/gate-mistral-5-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-201654",
+   "artifact": ".adversary\\reviews\\gate_20261227-201654.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-201654.md": "model: @preset/gate-mistral-5-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 2851, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['docs/remediation_manifest.json', 'scripts/train_qwen35_v2.py', 'tests/test_sft_repair_exp1.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed `docs/remediation_manifest.json` in the provided scoped diff. I checked the JSON delimiters around the appended `SFT-CHUNKED-CE-FROZEN-LMHEAD-WGRAD-VRAM` row, the preceding row\u2019s comma/closure, and the final array/object closures. The widespread replacements of literal em dashes with `\\u2014` are JSON-equivalent string encoding changes, not behavioral changes. I cross-checked the new row\u2019s frozen-`lm_head` finding and fix claims against the visible implementation and test: the new branch does avoid `gw`, allocates one detached fp32 weight copy per backward, requests gradients only for `hc`, and returns `None` for the weight. `commit: \"PENDING_SAME_COMMIT\"` accurately describes a pre-commit change. The cited external smoke metrics were not treated as independently verified evidence, but their absence from this scoped payload is not itself a defect.\r\n\r\nReviewed `scripts/train_qwen35_v2.py`, tracing `_ChunkedLinearCEImpl.forward` and both branches of `backward`. I checked flattened hidden/label shape agreement, label bounds and `-100` masking, chunk boundaries, ignored-only chunks, `n_tok == 0`, loss scaling by `grad_output / n_tok`, fp32 logit recomputation, advanced-index gradient accumulation, restoration of `ctx.hidden_shape`, and the four-value backward return arity. For frozen weights, `wf` is detached under `no_grad`, each selected hidden row becomes a fp32 leaf, and `torch.autograd.grad(loss, [hc])` produces exactly the hidden gradient while omitting weight-gradient storage and computation. The returned hidden gradient is cast back to `h2.dtype`; ignored rows remain zero. The trainable-weight branch is byte-for-byte unchanged, so its `hc`/`wc` gradient behavior and `gw` accumulation remain intact. I also swept the sibling frozen/trainable paths for dtype, device, masking, scaling, and cleanup divergences; none produced a concrete incorrect result in the supplied bytes.\r\n\r\nReviewed `tests/test_sft_repair_exp1.py`, including the new `test_chunked_ce_frozen_lm_head_skips_weight_grad_and_matches_ref` and the adjacent existing three-dimensional training-loss and sequence-logp tests. The new test exercises both fp32 and bf16, includes ignored labels, spies on `torch.autograd.grad` input arity, restores the monkeypatch in `finally`, checks saved tensor shapes and `w0.grad is None`, and compares loss and hidden gradients against a full fp32 cross-entropy reference using `ignore_index=-100`. Its reference uses the same frozen weights and mean-over-nonignored normalization as the implementation. I checked the chunk size of 4 against the 12-token input, the four initial ignored labels, tolerance scaling, and interaction with the pre-existing trainable-weight test; no broken caller, false-positive assertion, or uncovered sibling branch with a demonstrated failure was found.\r\n\r\nFindings: No substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "adjudication": {
+  "denial": "reviews/gate_20261227-201416.md",
+  "outcomes": {
+   "fixed": 2
+  },
+  "detail": ".adversary/adjudications.json"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-201654.md": {
+   "embedded": "e8a40f54d1c4132658a143f446fbfaa3ddab1e25271e6f47ca55c86f1d4c6717",
+   "disk": "e8a40f54d1c4132658a143f446fbfaa3ddab1e25271e6f47ca55c86f1d4c6717"
+  }
+ },
+ "mac_key_created": "2026-12-27T20:16:58",
+ "chain_prior": "5c7e1f4855b374b61de6246c5ca8e9f6465ae13feb6e9940f6e00750d6948faa",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "AkX46r/uuMCcNnMDMqT26WpcEOYCGXkYtmBH1cMZkg4+DhkA7SrTQFsydvZg2C2sAKIg43xADCWQxQ99ZWewDg==",
+ "mac": "e8dbc6427b1690760fb2fba5ac3c9bd9010cb6fd751e266b408505456181e472"
+}
