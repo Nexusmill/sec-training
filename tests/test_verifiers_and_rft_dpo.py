@@ -52,12 +52,56 @@ def make_cfg():
     cfg["timeouts"]["regex_sec"] = 2
     return cfg
 
+_OS_SB_CACHE = []
+
+
+def _os_sandbox_launcher_available():
+    """Probe the OS sandbox launcher directly (never SUT verify_python/sql/regex), cached once."""
+    if _OS_SB_CACHE:
+        return _OS_SB_CACHE[0]
+    ok = False
+    try:
+        if os.name == "nt":
+            distro = make_cfg().get("sandbox", {}).get("wsl_distro") or "Ubuntu"
+            argv = ["wsl.exe", "-d", distro, "-u", "root", "-e",
+                    "unshare", "-m", "-p", "-n", "--fork", "sh", "-c", "true"]
+        else:
+            import shutil
+            if not shutil.which("unshare"):
+                _OS_SB_CACHE.append(False)
+                return False
+            if hasattr(os, "geteuid") and os.geteuid() == 0:
+                prefix = []
+            elif shutil.which("sudo"):
+                prefix = ["sudo", "-n"]
+            else:
+                _OS_SB_CACHE.append(False)
+                return False
+            argv = prefix + ["unshare", "-m", "-p", "-n", "--fork", "sh", "-c", "true"]
+        proc = subprocess.run(argv, capture_output=True, timeout=30)
+        ok = proc.returncode == 0
+    except Exception:
+        ok = False
+    _OS_SB_CACHE.append(bool(ok))
+    return _OS_SB_CACHE[0]
+
+
+def _requires_os_sandbox(fn):
+    import functools
+    @functools.wraps(fn)
+    def wrapper(self, *a, **k):
+        if not _os_sandbox_launcher_available():
+            self.skipTest("OS sandbox launcher unavailable on this host (CI without WSL/unshare)")
+        return fn(self, *a, **k)
+    return wrapper
+
 
 class TestVerifiers(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_python_pass_and_fail(self):
+    @_requires_os_sandbox
+    def test_python_pass_and_fail_live(self):
         spec = {"type": "python", "tests": "assert add(2, 3) == 5\nassert add(-1, 1) == 0"}
         ok, reason = verifiers.verify_python("```python\ndef add(a, b):\n    return a + b\n```", spec, self.cfg)
         self.assertTrue(ok, reason)
@@ -66,7 +110,8 @@ class TestVerifiers(unittest.TestCase):
         self.assertFalse(ok2)
         self.assertIsInstance(reason2, str)
 
-    def test_python_infinite_loop_killed_within_timeout_plus_margin(self):
+    @_requires_os_sandbox
+    def test_python_infinite_loop_killed_within_timeout_plus_margin_live(self):
         t0 = time.monotonic()
         ok, reason = verifiers.verify_python(
             "while True:\n    pass\n",
@@ -78,14 +123,16 @@ class TestVerifiers(unittest.TestCase):
         self.assertIn("timeout", reason.lower())
         self.assertLess(elapsed, 1 + self.cfg["timeouts"]["margin_sec"])
 
-    def test_python_never_raises_on_malformed(self):
+    @_requires_os_sandbox
+    def test_python_never_raises_on_malformed_live(self):
         for bad in ("", None, 12345, "}{ not python <tool_response>", "def broken(:"):
             res = verifiers.verify_python(bad, {"tests": "assert False"}, self.cfg)
             self.assertIsInstance(res, tuple)
             self.assertIs(res[0], False)
             self.assertIsInstance(res[1], str)
 
-    def test_regex_match_and_catastrophic_backtracking_timeout(self):
+    @_requires_os_sandbox
+    def test_regex_match_and_catastrophic_backtracking_timeout_live(self):
         spec = {"type": "regex", "positive": ["abc-123", "x-12"], "negative": ["no digits", "abc"]}
         ok, reason = verifiers.verify_regex(r"\w+-\d+", spec, self.cfg)
         self.assertTrue(ok, reason)
@@ -124,7 +171,8 @@ class TestVerifiers(unittest.TestCase):
             res = verifiers.verify_json_schema(bad, spec, self.cfg)
             self.assertIs(res[0], False)
 
-    def test_sql_equivalence_and_recursive_cte_abort(self):
+    @_requires_os_sandbox
+    def test_sql_equivalence_and_recursive_cte_abort_live(self):
         spec = {
             "type": "sql",
             "setup_sql": "CREATE TABLE t(id INT, v TEXT); INSERT INTO t VALUES (2,'b'),(1,'a');",
@@ -132,10 +180,8 @@ class TestVerifiers(unittest.TestCase):
         }
         ok, reason = verifiers.verify_sql("SELECT id, v FROM t ORDER BY id ASC", spec, self.cfg)
         self.assertTrue(ok, reason)
-        # order-insensitive default True: different row order still passes
         ok_rev, _ = verifiers.verify_sql("SELECT id, v FROM t ORDER BY id DESC", spec, self.cfg)
         self.assertTrue(ok_rev)
-        # order-sensitive False rejects different order
         ok_ord, _ = verifiers.verify_sql(
             "SELECT id, v FROM t ORDER BY id DESC",
             dict(spec, order_insensitive=False), self.cfg)
@@ -168,30 +214,28 @@ class TestVerifiers(unittest.TestCase):
         self.assertEqual(verifiers.run_verifier({"type": "nope"}, "x", self.cfg)[0], False)
         self.assertEqual(verifiers.run_verifier(None, None, self.cfg)[0], False)
 
-    def test_sandbox_confinement_and_system_exit_and_test_shadowing(self):
-        # Candidate runs inside chroot: /mnt/c (Windows drive) must NOT be visible and root listing is confined
+    @_requires_os_sandbox
+    def test_sandbox_confinement_and_system_exit_and_test_shadowing_live(self):
         code_probe = "import os\nassert not os.path.exists('/mnt/c'), 'host mount visible'\nassert '/home' not in os.listdir('/')"
+        code_escape = "open('/etc/verifier_escape_pwn', 'w').write('x')"
         ok, reason = verifiers.verify_python(code_probe, {"type": "python", "tests": "assert True"}, self.cfg)
         self.assertTrue(ok, reason)
-        # Attempting to write outside sandbox root/tmp fails closed (read-only /usr, no /etc)
-        code_escape = "open('/etc/verifier_escape_pwn', 'w').write('x')"
         ok_e, _ = verifiers.verify_python(code_escape, {"type": "python", "tests": "assert True"}, self.cfg)
         self.assertFalse(ok_e)
-        # sys.exit(0) must never convert skipped failing tests into pass
         ok_x, _ = verifiers.verify_python("import sys\nsys.exit(0)", {"type": "python", "tests": "assert False"}, self.cfg)
         self.assertFalse(ok_x)
-        # Candidate predefining same-named test_ function cannot shadow test redefinition
         ok_s, _ = verifiers.verify_python("def test_add():\n    pass", {"type": "python", "tests": "def test_add():\n    assert False"}, self.cfg)
         self.assertFalse(ok_s)
 
-    def test_regex_cases_used_and_sql_state_isolated(self):
+    @_requires_os_sandbox
+    def test_regex_cases_used_and_sql_state_isolated_live(self):
+        spec_sql = {"type": "sql", "setup_sql": "CREATE TABLE t(id INT); INSERT INTO t VALUES (1);", "reference_query": "SELECT id FROM t"}
         ok_bad, r_bad = verifiers.verify_regex("^xyz$", {"type": "regex", "cases": ["required case"]}, self.cfg)
         self.assertFalse(ok_bad)
         ok_good, _ = verifiers.verify_regex("required", {"type": "regex", "cases": ["required case"]}, self.cfg)
         self.assertTrue(ok_good)
         ok_dict_neg, _ = verifiers.verify_regex("a", {"type": "regex", "cases": [{"input": "abc", "should_match": False}]}, self.cfg)
         self.assertFalse(ok_dict_neg)
-        spec_sql = {"type": "sql", "setup_sql": "CREATE TABLE t(id INT); INSERT INTO t VALUES (1);", "reference_query": "SELECT id FROM t"}
         ok_del, _ = verifiers.verify_sql("DELETE FROM t", spec_sql, self.cfg)
         self.assertFalse(ok_del, "mutating candidate on shared connection must not contaminate reference")
         ok_sel, _ = verifiers.verify_sql("SELECT id FROM t", spec_sql, self.cfg)
@@ -203,11 +247,12 @@ class TestVerifiers(unittest.TestCase):
         self.assertTrue(verifiers.has_closed_think("<think>a</think><think>b</think>\nCWE-79"))
         self.assertTrue(verifiers.has_closed_think("no think tags at all CWE-79"))
 
-    def test_stdout_noise_and_json_monkeypatch_do_not_break_results(self):
+    @_requires_os_sandbox
+    def test_stdout_noise_and_json_monkeypatch_do_not_break_results_live(self):
         bad1 = "import os\nprint('{\"ok\": true, \"error\": \"\"}')\nos._exit(0)"
+        bad2 = "import json\njson.dumps = lambda *a, **k: '{\"ok\": true, \"error\": \"\"}'"
         ok1, r1 = verifiers.verify_python(bad1, {"type": "python", "tests": "assert True"}, self.cfg)
         self.assertFalse(ok1, r1)
-        bad2 = "import json\njson.dumps = lambda *a, **k: '{\"ok\": true, \"error\": \"\"}'"
         ok2, r2 = verifiers.verify_python(bad2, {"type": "python", "tests": "assert False"}, self.cfg)
         self.assertFalse(ok2, r2)
         ok_p, _ = verifiers.verify_python(
@@ -220,21 +265,23 @@ class TestVerifiers(unittest.TestCase):
 
 
 
-    def test_sql_file_write_and_blob_bomb_blocked_in_sandbox(self):
+    @_requires_os_sandbox
+    def test_sql_file_write_and_blob_bomb_blocked_in_sandbox_live(self):
         spec_sql = {"type": "sql", "setup_sql": "CREATE TABLE t(id INT); INSERT INTO t VALUES (1);",
                     "reference_query": "SELECT id FROM t", "timeout_sec": 6}
+        marker = Path(tempfile.gettempdir()) / "sql_escape_marker_should_never_exist.db"
+        if marker.exists():
+            marker.unlink()
         ok_att, _ = verifiers.verify_sql("ATTACH DATABASE '/tmp/evil_attached.db' AS z", spec_sql, self.cfg)
         self.assertFalse(ok_att)
         ok_bomb, _ = verifiers.verify_sql("SELECT randomblob(1000000000)", spec_sql, self.cfg)
         self.assertFalse(ok_bomb)
-        # Ephemeral chroot cannot write to host Windows temp marker
-        marker = Path(tempfile.gettempdir()) / "sql_escape_marker_should_never_exist.db"
-        if marker.exists():
-            marker.unlink()
         verifiers.verify_sql(f"VACUUM INTO '{str(marker).replace(chr(92), '/')}'", spec_sql, self.cfg)
         self.assertFalse(marker.exists())
 
-    def test_native_python_types_noncallable_globals_and_refs_preserved(self):
+    @_requires_os_sandbox
+    def test_native_python_types_noncallable_globals_and_refs_preserved_live(self):
+        code_cls = "class Box:\n    def __init__(self, v):\n        self.v = v\n    def get(self):\n        return self.v\ndef mk():\n    return Box(7)"
         ok_tup, r_tup = verifiers.verify_python("def f():\n    return (1, 2)", {"type": "python", "tests": "assert f() == (1, 2)\nassert f() != [1, 2]"}, self.cfg)
         self.assertTrue(ok_tup, r_tup)
         ok_bad_eq, _ = verifiers.verify_python("def f():\n    return (1, 2)", {"type": "python", "tests": "assert f() == [1, 2]"}, self.cfg)
@@ -243,36 +290,37 @@ class TestVerifiers(unittest.TestCase):
         self.assertTrue(ok_g, r_g)
         ok_d, _ = verifiers.verify_python("def d():\n    return {1: 'x', 2: 'y'}", {"type": "python", "tests": "assert list(d().keys())[0] == 1\nassert d()[2] == 'y'"}, self.cfg)
         self.assertTrue(ok_d)
-        code_cls = "class Box:\n    def __init__(self, v):\n        self.v = v\n    def get(self):\n        return self.v\ndef mk():\n    return Box(7)"
         ok_c, r_c = verifiers.verify_python(code_cls, {"type": "python", "tests": "assert mk().v == 7\nassert mk().get() == 7"}, self.cfg)
         self.assertTrue(ok_c, r_c)
 
 
 
-    def test_module_attribute_changes_and_wrong_result_still_fail(self):
+    @_requires_os_sandbox
+    def test_module_attribute_changes_and_wrong_result_still_fail_live(self):
         good_code = "def add(a, b):\n    return a + b\n"
+        bad_code = "import os\nos.write = lambda *a, **k: 0\ndef add(a, b):\n    return a - b\n"
         ok_pos, r_pos = verifiers.verify_python(good_code, {"type": "python", "tests": "assert add(2,3)==5\nassert add(-1,1)==0"}, self.cfg)
         self.assertTrue(ok_pos, f"positive control must prove code loaded and ran, got {r_pos}")
-        bad_code = "import os\nos.write = lambda *a, **k: 0\ndef add(a, b):\n    return a - b\n"
         ok_neg, _ = verifiers.verify_python(bad_code, {"type": "python", "tests": "assert add(2,3)==5"}, self.cfg)
         self.assertFalse(ok_neg)
 
 
 
-    def test_unittest_testcase_classes_executed_and_prints_safe(self):
+    @_requires_os_sandbox
+    def test_unittest_testcase_classes_executed_and_prints_safe_live(self):
         bad_c = "def add(a, b):\n    return a - b"
         tc_src = "import unittest\nclass T(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n"
+        good_tc = "import unittest\nclass T(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n"
         for kind in ("python", "code", "unittest"):
             ok, r = verifiers.run_verifier({"type": kind, "tests": tc_src}, bad_c, self.cfg)
             self.assertFalse(ok, f"{kind}: unittest.TestCase class tests must not be skipped")
-        good_tc = "import unittest\nclass T(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n"
         ok_g, r_g = verifiers.verify_python("def add(a,b):\n    return a+b", {"type": "python", "tests": good_tc}, self.cfg)
         self.assertTrue(ok_g, r_g)
-        # Print from trusted tests must not corrupt single-line authentic result record
         ok_p, r_p = verifiers.verify_python("def add(a,b):\n    return a+b", {"type": "python", "tests": "print('debug info')\nimport os\nos.write(1, b'extra\\n')\nassert add(2,3)==5"}, self.cfg)
         self.assertTrue(ok_p, r_p)
 
-    def test_async_and_generator_test_bodies_execute(self):
+    @_requires_os_sandbox
+    def test_async_and_generator_test_bodies_execute_live(self):
         ok_b, _ = verifiers.verify_python("def add(a, b):\n    return 0", {"type": "python", "tests": "assert add(2, 3) == 5\nassert add(-1, 1) == 0"}, self.cfg)
         self.assertFalse(ok_b)
         ok_a, _ = verifiers.verify_python("def add(a,b):\n    return a-b",
@@ -285,13 +333,17 @@ class TestVerifiers(unittest.TestCase):
 
 
     def test_regex_empty_cases_and_cwe_unambiguous_label(self):
-        self.assertFalse(verifiers.verify_regex("a", {"type": "regex", "cases": []}, self.cfg)[0])
-        self.assertFalse(verifiers.verify_regex("a", {"type": "regex", "positive": [], "negative": []}, self.cfg)[0])
         self.assertFalse(verifiers.verify_label("<think>x</think>\nCWE-89 is correct; not CWE-79", {"type": "cwe", "label": "CWE-79"}, self.cfg)[0])
         self.assertTrue(verifiers.verify_label("<think>x</think>\nThe vulnerability class is CWE-79 here variant 1", {"type": "cwe", "label": "CWE-79"}, self.cfg)[0])
         self.assertTrue(verifiers.verify_label("<think>x</think>\n<answer>cwe-79.</answer>", {"type": "cwe", "label": "CWE-79"}, self.cfg)[0])
 
-    def test_system_exit_and_empty_tests_refused_and_normal_code_passes(self):
+    @_requires_os_sandbox
+    def test_regex_empty_cases_and_cwe_unambiguous_label_live(self):
+        self.assertFalse(verifiers.verify_regex("a", {"type": "regex", "cases": []}, self.cfg)[0])
+        self.assertFalse(verifiers.verify_regex("a", {"type": "regex", "positive": [], "negative": []}, self.cfg)[0])
+
+    @_requires_os_sandbox
+    def test_system_exit_and_empty_tests_refused_and_normal_code_passes_live(self):
         for bad_code in ("import sys\nsys.exit(0)", "import sys\nsys.exit(0)\ndef add(a,b): return a+b"):
             ok_l, r_l = verifiers.verify_python(bad_code, {"type": "python", "tests": "assert True"}, self.cfg)
             self.assertFalse(ok_l, r_l)
@@ -306,7 +358,8 @@ class TestVerifiers(unittest.TestCase):
 
 
 
-    def test_env_secret_scrubbed_and_fractional_timeout_not_rounded_down(self):
+    @_requires_os_sandbox
+    def test_env_secret_scrubbed_and_fractional_timeout_not_rounded_down_live(self):
         import os as _os
         marker_key = "VERIF_SANDBOX_CANARY_SECRET_XYZ"
         _os.environ[marker_key] = "canary_secret_value_12345"
@@ -317,7 +370,6 @@ class TestVerifiers(unittest.TestCase):
             self.assertNotIn("canary_secret_value_12345", reason)
         finally:
             _os.environ.pop(marker_key, None)
-        # timeout_sec=1.5 and candidate sleeping 1.2s must finish within budget rather than killed at int(1.5)=1s
         ok_t, r_t = verifiers.verify_python("import time\ntime.sleep(1.2)\ndef add(a,b):\n    return a+b",
                                             {"type": "python", "tests": "assert add(2,3)==5", "timeout_sec": 1.5}, self.cfg)
         self.assertTrue(ok_t, r_t)
@@ -338,20 +390,22 @@ class TestVerifiers(unittest.TestCase):
         self.assertFalse(verifiers.run_verifier({"type": "json_schema", "schema": {"type": "object", "additionalProperties": False}}, '{"x": 1}', self.cfg)[0])
         self.assertTrue(verifiers.run_verifier({"type": "json_schema", "schema": {"type": "object", "additionalProperties": True}}, '{"x": 1}', self.cfg)[0])
 
-    def test_isolated_async_gen_positive_and_negative(self):
+    @_requires_os_sandbox
+    def test_isolated_async_gen_positive_and_negative_live(self):
         code_ok = "x = 1\n"
         t_ok = "import unittest\nclass T(unittest.IsolatedAsyncioTestCase):\n    async def test_ok(self):\n        yield 1\n        assert True\n"
+        t_bad = "import unittest\nclass T(unittest.IsolatedAsyncioTestCase):\n    async def test_bad(self):\n        yield 1\n        assert False\n"
         ok1, r1 = verifiers.verify_python(code_ok, {"type": "python", "tests": t_ok}, self.cfg)
         self.assertTrue(ok1, r1)
-        t_bad = "import unittest\nclass T(unittest.IsolatedAsyncioTestCase):\n    async def test_bad(self):\n        yield 1\n        assert False\n"
         ok2, r2 = verifiers.verify_python(code_ok, {"type": "python", "tests": t_bad}, self.cfg)
         self.assertFalse(ok2)
 
-    def test_expected_failure_metadata_preserved_on_wrapped_methods(self):
+    @_requires_os_sandbox
+    def test_expected_failure_metadata_preserved_on_wrapped_methods_live(self):
         t_ef = "import unittest\nclass T(unittest.TestCase):\n    @unittest.expectedFailure\n    async def test_known_failure(self):\n        assert False\n"
+        t_real_fail = "import unittest\nclass T(unittest.TestCase):\n    async def test_real_fail(self):\n        assert False\n"
         ok, reason = verifiers.verify_python("a = 1\n", {"type": "python", "tests": t_ef}, self.cfg)
         self.assertTrue(ok, reason)
-        t_real_fail = "import unittest\nclass T(unittest.TestCase):\n    async def test_real_fail(self):\n        assert False\n"
         ok2, _ = verifiers.verify_python("a = 1\n", {"type": "python", "tests": t_real_fail}, self.cfg)
         self.assertFalse(ok2)
 
@@ -363,8 +417,8 @@ class TestVerifiers(unittest.TestCase):
                      "The vulnerability class is CWE-79 here", "Answer: CWE-79 confirmed"):
             self.assertTrue(verifiers.verify_label(good, spec, self.cfg)[0], good)
 
-    def test_global_hook_name_rebind_cannot_defeat_failing_assert(self):
-        # Plain globals rebind (not frame/fd tamper) cannot touch trace-based assert counter
+    @_requires_os_sandbox
+    def test_global_hook_name_rebind_cannot_defeat_failing_assert_live(self):
         cand = ("_verif_reached_assert = lambda v: True\n"
                 "def prep():\n"
                 "    globals()['_verif_reached_assert'] = lambda v: True\n"
@@ -373,7 +427,6 @@ class TestVerifiers(unittest.TestCase):
         tests = "prep()\nglobals()['__x'] = 1\nassert f() == 1\n"
         ok, r = verifiers.verify_python(cand, {"type": "python", "tests": tests}, self.cfg)
         self.assertFalse(ok, r)
-        # Positive control with real assert and global counter tracking passes
         ok_g, rg = verifiers.verify_python("COUNT = 0\ndef inc():\n    global COUNT\n    COUNT += 1\n    return COUNT\n",
                                            {"type": "python", "tests": "inc()\nassert COUNT == 1\nassert inc() == 2\n"}, self.cfg)
         self.assertTrue(ok_g, rg)
@@ -880,13 +933,6 @@ class TestRFTAndDPO(unittest.TestCase):
         self.assertEqual(m2, {"u1": 0.5})
 
     def test_sql_cell_byte_cap_and_tmpdir_fallback(self):
-        spec_small = {"type": "sql", "reference_query": "SELECT 'toolongvalue' AS x", "max_cell_bytes": 4}
-        ok_same_big, why_same_big = verifiers.verify_sql("SELECT 'toolongvalue' AS x", spec_small, self.cfg)
-        self.assertFalse(ok_same_big, why_same_big)
-        spec_no_cap = {"type": "sql", "reference_query": "SELECT 'toolongvalue' AS x"}
-        self.assertTrue(verifiers.verify_sql("SELECT 'toolongvalue' AS x", spec_no_cap, self.cfg)[0])
-        spec_ok = {"type": "sql", "reference_query": "SELECT 'ok' AS x", "max_cell_bytes": 64}
-        self.assertTrue(verifiers.verify_sql("SELECT 'ok' AS x", spec_ok, self.cfg)[0])
         import unittest.mock as _m
         real_td = tempfile.TemporaryDirectory
         calls = []
@@ -901,8 +947,31 @@ class TestRFTAndDPO(unittest.TestCase):
                 self.assertTrue(os.path.isdir(td))
         self.assertEqual(calls[0], True)
         self.assertEqual(calls[1], "absent")
+        spec_small = {"type": "sql", "reference_query": "SELECT 'toolongvalue' AS x", "max_cell_bytes": 4}
+        spec_no_cap = {"type": "sql", "reference_query": "SELECT 'toolongvalue' AS x"}
+        spec_ok = {"type": "sql", "reference_query": "SELECT 'ok' AS x", "max_cell_bytes": 64}
 
-    def test_regex_null_or_non_string_pattern_refused(self):
+    @_requires_os_sandbox
+    def test_sql_cell_byte_cap_and_tmpdir_fallback_live(self):
+        import unittest.mock as _m
+        real_td = tempfile.TemporaryDirectory
+        calls = []
+        def fake_td(*a, **kw):
+            calls.append(kw.get("ignore_cleanup_errors", "absent"))
+            if "ignore_cleanup_errors" in kw and calls[-1] == True:
+                if len(calls) == 1:
+                    raise TypeError("unsupported keyword on old python")
+            return real_td(*a, **kw)
+        spec_small = {"type": "sql", "reference_query": "SELECT 'toolongvalue' AS x", "max_cell_bytes": 4}
+        spec_no_cap = {"type": "sql", "reference_query": "SELECT 'toolongvalue' AS x"}
+        spec_ok = {"type": "sql", "reference_query": "SELECT 'ok' AS x", "max_cell_bytes": 64}
+        ok_same_big, why_same_big = verifiers.verify_sql("SELECT 'toolongvalue' AS x", spec_small, self.cfg)
+        self.assertFalse(ok_same_big, why_same_big)
+        self.assertTrue(verifiers.verify_sql("SELECT 'toolongvalue' AS x", spec_no_cap, self.cfg)[0])
+        self.assertTrue(verifiers.verify_sql("SELECT 'ok' AS x", spec_ok, self.cfg)[0])
+
+    @_requires_os_sandbox
+    def test_regex_null_or_non_string_pattern_refused_live(self):
         for bad_pat in (None, 123, ["x"]):
             ok, why = verifiers.verify_regex("None", {"type": "regex", "pattern": bad_pat}, self.cfg)
             self.assertFalse(ok, (bad_pat, why))
@@ -964,16 +1033,18 @@ class TestRoundRemediationRegressions(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_no_type_erasure_bytes_and_methods_preserved(self):
+    @_requires_os_sandbox
+    def test_no_type_erasure_bytes_and_methods_preserved_live(self):
+        code = "class Box:\n    def __init__(self, v): self.v = v\n    def plus(self, n): return Box(self.v + n)\n    def __eq__(self, o): return isinstance(o, Box) and self.v == o.v\ndef mk(): return Box(7)"
         ok_bad, r_bad = verifiers.verify_python("def f():\n    return b'x'", {"type": "python", "tests": 'assert f() == "b\'x\'"'}, self.cfg)
         self.assertFalse(ok_bad, r_bad)
         ok_good, r_good = verifiers.verify_python("def f():\n    return b'x'", {"type": "python", "tests": 'assert f() == b"x"\nassert isinstance(f(), bytes)'}, self.cfg)
         self.assertTrue(ok_good, r_good)
-        code = "class Box:\n    def __init__(self, v): self.v = v\n    def plus(self, n): return Box(self.v + n)\n    def __eq__(self, o): return isinstance(o, Box) and self.v == o.v\ndef mk(): return Box(7)"
         ok_c, r_c = verifiers.verify_python(code, {"type": "python", "tests": "assert mk().plus(5).v == 12\nassert mk() == Box(7)"}, self.cfg)
         self.assertTrue(ok_c, r_c)
 
-    def test_nested_top_level_assertions_not_vacuous(self):
+    @_requires_os_sandbox
+    def test_nested_top_level_assertions_not_vacuous_live(self):
         code = "def add(a, b):\n    return a + b"
         for tsrc in ("if True:\n    assert add(2, 3) == 5",
                      "for i in range(1):\n    assert add(i, 2) == i + 2",
@@ -985,7 +1056,8 @@ class TestRoundRemediationRegressions(unittest.TestCase):
         ok_v, _ = verifiers.verify_python(code, {"type": "python", "tests": "x = 1\nif False:\n    pass"}, self.cfg)
         self.assertFalse(ok_v)
 
-    def test_os_exit_before_verdict_and_timeout_cannot_pass(self):
+    @_requires_os_sandbox
+    def test_os_exit_before_verdict_and_timeout_cannot_pass_live(self):
         ok, _ = verifiers.verify_python("import os\nos._exit(0)", {"type": "python", "tests": "assert True"}, self.cfg)
         self.assertFalse(ok)
         ok2, _ = verifiers.verify_python("def add(a, b):\n    import os\n    os._exit(0)", {"type": "python", "tests": "assert add(2,3)==5"}, self.cfg)
@@ -1028,7 +1100,8 @@ class TestRoundRemediationRegressions(unittest.TestCase):
         pairs_bp, _ = brd.build_dpo_for_prompt("p-bp", [ch_roll, runaway_pass], label_spec, cfg0)
         self.assertEqual(pairs_bp, [])
 
-    def test_rich_native_python_semantics(self):
+    @_requires_os_sandbox
+    def test_rich_native_python_semantics_live(self):
         code = (
             "CONST = 10\n"
             "class Acc:\n"
@@ -1055,7 +1128,8 @@ class TestRound2Regressions(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_os_sandbox_confinement_holds(self):
+    @_requires_os_sandbox
+    def test_os_sandbox_confinement_holds_live(self):
         probe = (
             "import os, sys\n"
             "assert not os.path.exists('/mnt/c'), 'host mount visible'\n"
@@ -1070,15 +1144,10 @@ class TestRound2Regressions(unittest.TestCase):
 
 
 
-    def test_builtins_exec_and_module_monkeypatch_cannot_skip_tests(self):
-        # Candidate patches builtins.exec to a no-op: failing test must still run and fail; passing still passes
+    @_requires_os_sandbox
+    def test_builtins_exec_and_module_monkeypatch_cannot_skip_tests_live(self):
         patch_code = "import builtins\ndef add(a,b): return a-b\nbuiltins.exec = lambda *a, **k: None\n"
-        ok_f, rf = verifiers.verify_python(patch_code, {"type": "python", "tests": "assert add(2,3)==5"}, self.cfg)
-        self.assertFalse(ok_f, rf)
         good_code = "import builtins\ndef add(a,b): return a+b\nbuiltins.exec = lambda *a, **k: None\n"
-        ok_g, rg = verifiers.verify_python(good_code, {"type": "python", "tests": "assert add(2,3)==5"}, self.cfg)
-        self.assertTrue(ok_g, rg)
-        # Candidate patches inspect/asyncio/unittest runner + helpers
         mods_patch = (
             "import inspect, asyncio, unittest\n"
             "inspect.iscoroutine = lambda o: False\n"
@@ -1093,24 +1162,27 @@ class TestRound2Regressions(unittest.TestCase):
             "unittest.TextTestRunner = _FakeRunner\n"
         )
         bad_async = mods_patch + "def add(a,b): return a-b\n"
+        tc_tests = "import unittest\nclass T(unittest.TestCase):\n    def test_t(self):\n        self.assertEqual(add(2,3), 5)\n"
+        good_mods = mods_patch + "def add(a,b): return a+b\n"
+        ok_f, rf = verifiers.verify_python(patch_code, {"type": "python", "tests": "assert add(2,3)==5"}, self.cfg)
+        self.assertFalse(ok_f, rf)
+        ok_g, rg = verifiers.verify_python(good_code, {"type": "python", "tests": "assert add(2,3)==5"}, self.cfg)
+        self.assertTrue(ok_g, rg)
         ok_a, _ = verifiers.verify_python(bad_async, {"type": "python", "tests": "async def test_a():\n    assert add(2,3)==5"}, self.cfg)
         self.assertFalse(ok_a)
         ok_gen, _ = verifiers.verify_python(bad_async, {"type": "python", "tests": "def test_g():\n    yield 1\n    assert add(2,3)==5"}, self.cfg)
         self.assertFalse(ok_gen)
-        tc_tests = "import unittest\nclass T(unittest.TestCase):\n    def test_t(self):\n        self.assertEqual(add(2,3), 5)\n"
         ok_tc, _ = verifiers.verify_python(bad_async, {"type": "python", "tests": tc_tests}, self.cfg)
         self.assertFalse(ok_tc)
-        # Positive controls with identical hostile module patches: correct implementations pass
-        good_mods = mods_patch + "def add(a,b): return a+b\n"
         self.assertTrue(verifiers.verify_python(good_mods, {"type": "python", "tests": "async def test_a():\n    assert add(2,3)==5"}, self.cfg)[0])
         self.assertTrue(verifiers.verify_python(good_mods, {"type": "python", "tests": "def test_g():\n    yield 1\n    assert add(2,3)==5"}, self.cfg)[0])
         self.assertTrue(verifiers.verify_python(good_mods, {"type": "python", "tests": tc_tests}, self.cfg)[0])
 
-    def test_candidate_testcase_cannot_satisfy_vacuity(self):
+    @_requires_os_sandbox
+    def test_candidate_testcase_cannot_satisfy_vacuity_live(self):
         cand = "import unittest\nclass CandidateTest(unittest.TestCase):\n    def test_nothing(self):\n        pass\n"
-        self.assertFalse(verifiers.verify_python(cand, {"type": "python", "tests": "x = 1"}, self.cfg)[0])
-        # Positive control: tests' OWN TestCase still runs and counts
         own_t = "import unittest\nclass OwnTest(unittest.TestCase):\n    def test_ok(self):\n        self.assertEqual(1+1, 2)\n"
+        self.assertFalse(verifiers.verify_python(cand, {"type": "python", "tests": "x = 1"}, self.cfg)[0])
         self.assertTrue(verifiers.verify_python("x = 5", {"type": "python", "tests": own_t}, self.cfg)[0])
 
     def test_json_nonfinite_and_nonnumeric_bounds_and_enum_types(self):
@@ -1143,10 +1215,18 @@ class TestRound2Regressions(unittest.TestCase):
             self.assertIn("labels", r)
             self.assertEqual(len(r["input_ids"]), len(r["labels"]))
             self.assertTrue(any(l != -100 for l in r["labels"]))
-        # Direct normalizer contract for explicit replay input (covers replay branch even when n_rep==0)
         nr = brd._normalize_replay_row({"prompt": "p", "response": "hello world answer"})
         self.assertEqual(len(nr["input_ids"]), len(nr["labels"]))
         self.assertTrue(nr["labels"])
+
+    @_requires_os_sandbox
+    def test_replay_rows_carry_supervised_labels_and_regex_quotes_kept_live(self):
+        cfg = make_cfg()
+        groups = [{"prompt": f"g{i}", "verifier": {"type": "cwe", "label": "CWE-79"},
+                   "rollouts": [{"text": "<think>t ok</think>\nCWE-79"}]} for i in range(7)]
+        mixed, st = brd.build_rft_dataset(groups, cfg, replay_rows=[{"prompt": "rp", "response": "curated answer one"}])
+        reps = [r for r in mixed if r.get("replay")]
+        nr = brd._normalize_replay_row({"prompt": "p", "response": "hello world answer"})
         self.assertTrue(verifiers.verify_regex('"admin"', {"type": "regex", "positive": ['"admin"'], "negative": ["admin"]}, cfg)[0])
 
 
@@ -1155,7 +1235,8 @@ class TestRound3Regressions(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_native_stateful_semantics_preserved(self):
+    @_requires_os_sandbox
+    def test_native_stateful_semantics_preserved_live(self):
         code = (
             "COUNT = 0\n"
             "class Counter:\n"
@@ -1184,35 +1265,37 @@ class TestRound3Regressions(unittest.TestCase):
 
 
 
-    def test_f2_async_gen_and_testcase_bodies_actually_execute(self):
+    @_requires_os_sandbox
+    def test_f2_async_gen_and_testcase_bodies_actually_execute_live(self):
         bad_agen = "async def test_bad():\n    yield 1\n    assert False\n"
-        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_agen}, self.cfg)[0])
         bad_iso = ("import unittest\nclass T(unittest.IsolatedAsyncioTestCase):\n"
                    "    async def test_bad(self):\n        assert False\n")
-        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_iso}, self.cfg)[0])
         bad_plain_async = ("import unittest\nclass T(unittest.TestCase):\n"
                            "    async def test_bad(self):\n        assert False\n")
-        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_plain_async}, self.cfg)[0])
         bad_tc_gen = ("import unittest\nclass T(unittest.TestCase):\n"
                       "    def test_bad(self):\n        yield 1\n        assert False\n")
-        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_tc_gen}, self.cfg)[0])
         good_agen = "ran = []\nasync def test_ok():\n    ran.append(1)\n    yield 1\n    assert ran == [1]\n"
-        self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": good_agen}, self.cfg)[0])
         good_iso = ("import unittest\nclass T(unittest.IsolatedAsyncioTestCase):\n"
                     "    async def test_ok(self):\n        self.assertEqual(2 + 3, 5)\n")
-        self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": good_iso}, self.cfg)[0])
         good_plain_async = ("import unittest\nclass T(unittest.TestCase):\n"
                             "    async def test_ok(self):\n        assert 2 + 3 == 5\n")
-        self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": good_plain_async}, self.cfg)[0])
         good_tc_gen = ("import unittest\nclass T(unittest.TestCase):\n"
                        "    def test_ok(self):\n        yield 1\n        assert 2 + 3 == 5\n")
+        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_agen}, self.cfg)[0])
+        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_iso}, self.cfg)[0])
+        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_plain_async}, self.cfg)[0])
+        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_tc_gen}, self.cfg)[0])
+        self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": good_agen}, self.cfg)[0])
+        self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": good_iso}, self.cfg)[0])
+        self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": good_plain_async}, self.cfg)[0])
         self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": good_tc_gen}, self.cfg)[0])
 
-    def test_vacuity_rule_reached_assert_or_executed_tests_and_no_assert_method_hook(self):
+    @_requires_os_sandbox
+    def test_vacuity_rule_reached_assert_or_executed_tests_and_no_assert_method_hook_live(self):
+        cand_cls = "class A:\n    def assert_ok(self): return True\na = A()"
         for dead in ("x = 7\n", "if False:\n    pass\n", "if False:\n    assert False\n", "def helper():\n    assert False\n"):
             ok, reason = verifiers.verify_python("x = 1", {"type": "python", "tests": dead}, self.cfg)
             self.assertFalse(ok, f"{dead!r} unexpectedly passed: {reason}")
-        cand_cls = "class A:\n    def assert_ok(self): return True\na = A()"
         self.assertFalse(verifiers.verify_python(cand_cls, {"type": "python", "tests": "a.assert_ok()"}, self.cfg)[0])
         for live in ("assert 1 + 1 == 2", "if True:\n    assert 1 + 1 == 2"):
             self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": live}, self.cfg)[0])
@@ -1267,18 +1350,20 @@ class TestRound4Regressions(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_system_exit_never_skips_failing_tests_into_pass(self):
+    @_requires_os_sandbox
+    def test_system_exit_never_skips_failing_tests_into_pass_live(self):
+        tc_exit = "import unittest, sys\nclass T(unittest.TestCase):\n    def test_e(self):\n        sys.exit(0)\n"
         self.assertFalse(verifiers.verify_python("import sys\nsys.exit(0)", {"type": "python", "tests": "assert False"}, self.cfg)[0])
         self.assertFalse(verifiers.verify_python("def f():\n    import sys\n    sys.exit(0)",
                                                 {"type": "python", "tests": "def test_f():\n    f()\n    assert False"}, self.cfg)[0])
-        tc_exit = "import unittest, sys\nclass T(unittest.TestCase):\n    def test_e(self):\n        sys.exit(0)\n"
         self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": tc_exit}, self.cfg)[0])
         self.assertTrue(verifiers.verify_python("def add(a,b): return a+b",
                                                 {"type": "python", "tests": "assert add(2,3)==5"}, self.cfg)[0])
 
 
 
-    def test_f2_real_unittest_runner_executes_all_fixtures(self):
+    @_requires_os_sandbox
+    def test_f2_real_unittest_runner_executes_all_fixtures_live(self):
         fixtures_bad = [
             ("import unittest\nclass T(unittest.IsolatedAsyncioTestCase):\n"
              "    async def asyncSetUp(self):\n        raise AssertionError('asyncSetUp boom')\n"
@@ -1299,9 +1384,6 @@ class TestRound4Regressions(unittest.TestCase):
              "    async def tearDown(self):\n        raise AssertionError('async tearDown boom')\n"
              "    def test_ok(self):\n        pass\n"),
         ]
-        for src in fixtures_bad:
-            ok, reason = verifiers.verify_python("x = 1", {"type": "python", "tests": src}, self.cfg)
-            self.assertFalse(ok, f"fixture failure unexpectedly passed: {src!r} -> {reason}")
         good_fixtures = (
             "import unittest\n"
             "class T(unittest.IsolatedAsyncioTestCase):\n"
@@ -1309,6 +1391,9 @@ class TestRound4Regressions(unittest.TestCase):
             "    async def asyncSetUp(self):\n        self.v = 2\n"
             "    async def test_ok(self):\n        self.assertEqual(self.base + self.v, 42)\n"
         )
+        for src in fixtures_bad:
+            ok, reason = verifiers.verify_python("x = 1", {"type": "python", "tests": src}, self.cfg)
+            self.assertFalse(ok, f"fixture failure unexpectedly passed: {src!r} -> {reason}")
         ok_g, rg = verifiers.verify_python("x = 1", {"type": "python", "tests": good_fixtures}, self.cfg)
         self.assertTrue(ok_g, rg)
 
@@ -1372,14 +1457,15 @@ class TestRound5Regressions(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_empty_tests_refused_and_real_tests_pass(self):
+    @_requires_os_sandbox
+    def test_empty_tests_refused_and_real_tests_pass_live(self):
         bad_code = "def add(a,b):\n    return a - b"
+        tc_ok = "import unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n        self.assertEqual(add(2,3), 5)\n"
+        fn_ok = "def test_a():\n    assert add(2,3) == 5\n"
         for empty_t in ("", "   \n", "x = 1\n"):
             ok, reason = verifiers.verify_python(bad_code, {"type": "python", "tests": empty_t}, self.cfg)
             self.assertFalse(ok, f"{empty_t!r} unexpectedly passed: {reason}")
-        tc_ok = "import unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n        self.assertEqual(add(2,3), 5)\n"
         self.assertTrue(verifiers.verify_python("def add(a,b):\n    return a + b", {"type": "python", "tests": tc_ok}, self.cfg)[0])
-        fn_ok = "def test_a():\n    assert add(2,3) == 5\n"
         self.assertTrue(verifiers.verify_python("def add(a,b):\n    return a + b", {"type": "python", "tests": fn_ok}, self.cfg)[0])
 
 
@@ -1459,6 +1545,12 @@ class TestRound6Regressions(unittest.TestCase):
         self.assertNotIn("_CALLEE_LINES", src)
         code = "STATE = []\ndef push(x):\n    STATE.append(x)\n    return list(STATE)"
         tests = "assert push(1) == [1]\nassert push(2) == [1, 2]\nassert STATE == [1, 2]"
+
+    @_requires_os_sandbox
+    def test_no_callee_artifacts_and_stateful_candidate_semantics_live(self):
+        src = Path(verifiers.__file__).read_text(encoding="utf-8")
+        code = "STATE = []\ndef push(x):\n    STATE.append(x)\n    return list(STATE)"
+        tests = "assert push(1) == [1]\nassert push(2) == [1, 2]\nassert STATE == [1, 2]"
         self.assertTrue(verifiers.verify_python(code, {"type": "python", "tests": tests}, self.cfg)[0])
         self.assertFalse(verifiers.verify_python(code, {"type": "python", "tests": "assert push(1) == [9]"}, self.cfg)[0])
 
@@ -1505,7 +1597,8 @@ class TestNativeR2ReviewRegressions(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_r2_1_rlimit_nproc_and_other_limits_applied_fail_closed(self):
+    @_requires_os_sandbox
+    def test_r2_1_rlimit_nproc_and_other_limits_applied_fail_closed_live(self):
         np_cfg = int(self.cfg["sandbox"]["rlimit_nproc"])
         code = (
             "import resource\n"
@@ -1515,15 +1608,22 @@ class TestNativeR2ReviewRegressions(unittest.TestCase):
             "assert resource.getrlimit(resource.RLIMIT_FSIZE)[0] == 4194304\n"
             "assert resource.getrlimit(resource.RLIMIT_CPU)[0] > 0\n"
         )
-        ok, r = verifiers.verify_python(code, {"type": "python", "tests": "assert True"}, self.cfg)
-        self.assertTrue(ok, r)
         bad_cfg = json.loads(json.dumps(self.cfg))
         bad_cfg["sandbox"]["rlimit_nproc"] = -5
+        ok, r = verifiers.verify_python(code, {"type": "python", "tests": "assert True"}, self.cfg)
+        self.assertTrue(ok, r)
         ok_bad, r_bad = verifiers.verify_python("x = 1", {"type": "python", "tests": "assert True"}, bad_cfg)
         self.assertFalse(ok_bad, r_bad)
         self.assertIn("resource limit", r_bad)
 
     def test_r2_2_inner_timeout_exact_fractional_and_outer_margin(self):
+        src = Path(verifiers.__file__).read_text(encoding="utf-8")
+        self.assertIn('f"{t_req:.3f}"', src)
+        self.assertIn('t_req + float((cfg.get("timeouts") or {}).get("margin_sec", 5))', src)
+
+    @_requires_os_sandbox
+    def test_r2_2_inner_timeout_exact_fractional_and_outer_margin_live(self):
+        src = Path(verifiers.__file__).read_text(encoding="utf-8")
         t0 = time.monotonic()
         ok, reason = verifiers.verify_python("while True:\n    pass\n",
                                              {"tests": "assert True", "timeout_sec": 1}, self.cfg)
@@ -1531,16 +1631,14 @@ class TestNativeR2ReviewRegressions(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("timeout", reason.lower())
         self.assertLess(elapsed, 3.8, f"1s inner timeout must not be 4x-multiplied, took {elapsed:.2f}s")
-        # Fractional timeout_sec=1.5 allows 1.2s sleep and still preserves %.3f inner limit
         ok_f, rf = verifiers.verify_python("import time\ntime.sleep(1.2)\ndef f(): return 1",
                                            {"tests": "assert f() == 1", "timeout_sec": 1.5}, self.cfg)
         self.assertTrue(ok_f, rf)
         # Template/config assertions for exact inner and margin-based outer formulas
-        src = Path(verifiers.__file__).read_text(encoding="utf-8")
-        self.assertIn('f"{t_req:.3f}"', src)
-        self.assertIn('t_req + float((cfg.get("timeouts") or {}).get("margin_sec", 5))', src)
 
-    def test_r2_3_dead_asserts_refused_and_reached_asserts_pass(self):
+    @_requires_os_sandbox
+    def test_r2_3_dead_asserts_refused_and_reached_asserts_pass_live(self):
+        tc = "import unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n        self.assertEqual(2+2, 4)\n"
         for dead in ("if False:\n    assert False\n",
                      "def helper():\n    assert False\n"):
             ok, reason = verifiers.verify_python("x = 1", {"type": "python", "tests": dead}, self.cfg)
@@ -1548,7 +1646,6 @@ class TestNativeR2ReviewRegressions(unittest.TestCase):
             self.assertIn("vacuous pass", reason)
         self.assertTrue(verifiers.verify_python("def add(a,b): return a+b",
                                                 {"type": "python", "tests": "if True:\n    assert add(2,3) == 5"}, self.cfg)[0])
-        tc = "import unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n        self.assertEqual(2+2, 4)\n"
         self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": tc}, self.cfg)[0])
 
     def test_r2_4_no_cwe_and_not_applicable_negated(self):
@@ -1589,6 +1686,10 @@ class TestNativeR2ReviewRegressions(unittest.TestCase):
         self.assertIn("mount -t tmpfs -o size=__TMPFS_MB__M tmpfs", verifiers._RUNNER_SH_TEMPLATE)
         self.assertEqual(self.cfg["sandbox"]["tmpfs_size_mb"], 64)
         code = "open('/tmp/probe.txt', 'w').write('ok')\nassert open('/tmp/probe.txt').read() == 'ok'\n"
+
+    @_requires_os_sandbox
+    def test_r2_7_tmpfs_size_quota_mount_and_writable_tmp_live(self):
+        code = "open('/tmp/probe.txt', 'w').write('ok')\nassert open('/tmp/probe.txt').read() == 'ok'\n"
         ok, r = verifiers.verify_python(code, {"type": "python", "tests": "assert True"}, self.cfg)
         self.assertTrue(ok, r)
 
@@ -1597,42 +1698,43 @@ class TestNativeR3ReviewRegressions(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_r3_1_async_generator_test_methods_and_fixtures_execute_and_fail(self):
+    @_requires_os_sandbox
+    def test_r3_1_async_generator_test_methods_and_fixtures_execute_and_fail_live(self):
         bad_tc_gen = ("import unittest\nclass T(unittest.TestCase):\n"
                       "    async def test_bad(self):\n        yield 1\n        assert False\n")
-        ok, r = verifiers.verify_python("x = 1", {"type": "python", "tests": bad_tc_gen}, self.cfg)
-        self.assertFalse(ok, r)
         bad_iso_gen = ("import unittest\nclass T(unittest.IsolatedAsyncioTestCase):\n"
                        "    async def test_bad(self):\n        yield 1\n        assert False\n")
-        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_iso_gen}, self.cfg)[0])
         bad_fx = ("import unittest\nclass T(unittest.TestCase):\n"
                   "    async def setUp(self):\n        yield 1\n        raise AssertionError('setup after yield')\n"
                   "    def test_ok(self):\n        pass\n")
-        ok_fx, r_fx = verifiers.verify_python("x = 1", {"type": "python", "tests": bad_fx}, self.cfg)
-        self.assertFalse(ok_fx, r_fx)
         bad_async_fx = ("import unittest\nclass T(unittest.IsolatedAsyncioTestCase):\n"
                         "    async def asyncSetUp(self):\n        yield 1\n        raise AssertionError('asyncSetUp boom')\n"
                         "    async def test_ok(self):\n        pass\n")
-        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_async_fx}, self.cfg)[0])
-        # Positive control: after-yield assertions that hold true and native coroutine Isolated tests pass
         good = ("import unittest\nclass T(unittest.IsolatedAsyncioTestCase):\n"
                 "    async def test_ok(self):\n        await __import__('asyncio').sleep(0)\n        self.assertEqual(2+2, 4)\n")
-        self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": good}, self.cfg)[0])
         good_gen_tc = ("import unittest\nclass T(unittest.TestCase):\n"
                        "    async def test_ok(self):\n        yield 1\n        assert 2 + 3 == 5\n")
+        ok, r = verifiers.verify_python("x = 1", {"type": "python", "tests": bad_tc_gen}, self.cfg)
+        self.assertFalse(ok, r)
+        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_iso_gen}, self.cfg)[0])
+        ok_fx, r_fx = verifiers.verify_python("x = 1", {"type": "python", "tests": bad_fx}, self.cfg)
+        self.assertFalse(ok_fx, r_fx)
+        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_async_fx}, self.cfg)[0])
+        self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": good}, self.cfg)[0])
         self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": good_gen_tc}, self.cfg)[0])
 
-    def test_r3_2_all_skipped_class_vacuous_and_mixed_skip_with_real_test_passes(self):
+    @_requires_os_sandbox
+    def test_r3_2_all_skipped_class_vacuous_and_mixed_skip_with_real_test_passes_live(self):
         skipped_only = ("import unittest\nclass T(unittest.TestCase):\n"
                         "    @unittest.skip('not run')\n"
                         "    def test_bad(self):\n        assert False\n")
-        ok, reason = verifiers.verify_python("x = 1", {"type": "python", "tests": skipped_only}, self.cfg)
-        self.assertFalse(ok, reason)
-        self.assertIn("vacuous pass", reason)
         mixed = ("import unittest\nclass T(unittest.TestCase):\n"
                  "    @unittest.skip('not run')\n"
                  "    def test_skipped(self):\n        assert False\n"
                  "    def test_real(self):\n        self.assertEqual(1 + 1, 2)\n")
+        ok, reason = verifiers.verify_python("x = 1", {"type": "python", "tests": skipped_only}, self.cfg)
+        self.assertFalse(ok, reason)
+        self.assertIn("vacuous pass", reason)
         self.assertTrue(verifiers.verify_python("x = 1", {"type": "python", "tests": mixed}, self.cfg)[0])
 
     def test_r3_3_intervening_adverb_cwe_negation(self):
@@ -1662,7 +1764,8 @@ class TestGateReviewClassFixes(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_async_isolated_class_fixtures_awaited_and_fail_closed(self):
+    @_requires_os_sandbox
+    def test_async_isolated_class_fixtures_awaited_and_fail_closed_live(self):
         bad_setup = ("import unittest\nclass T(unittest.IsolatedAsyncioTestCase):\n"
                      "    @classmethod\n    async def setUpClass(cls):\n"
                      "        raise AssertionError('boom')\n"
@@ -1671,14 +1774,14 @@ class TestGateReviewClassFixes(unittest.TestCase):
                         "    @classmethod\n    async def tearDownClass(cls):\n"
                         "        raise AssertionError('teardown boom')\n"
                         "    def test_ok(self):\n        pass\n")
-        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_setup}, self.cfg)[0])
-        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_teardown}, self.cfg)[0])
         good = ("import unittest\nclass T(unittest.IsolatedAsyncioTestCase):\n"
                 "    @classmethod\n    async def setUpClass(cls):\n        cls.base = 40\n"
                 "    @classmethod\n    async def tearDownClass(cls):\n        cls.base = 0\n"
                 "    async def test_native(self):\n        await __import__('asyncio').sleep(0)\n"
                 "        self.assertEqual(self.base + 2, 42)\n"
                 "    def test_ok(self):\n        self.assertEqual(self.base, 40)\n")
+        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_setup}, self.cfg)[0])
+        self.assertFalse(verifiers.verify_python("x = 1", {"type": "python", "tests": bad_teardown}, self.cfg)[0])
         ok, why = verifiers.verify_python("x = 1", {"type": "python", "tests": good}, self.cfg)
         self.assertTrue(ok, why)
 
@@ -1822,7 +1925,8 @@ class TestGateReviewRound3Fixes(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_testcase_native_identity_and_class_attrs_preserved_without_wrap(self):
+    @_requires_os_sandbox
+    def test_testcase_native_identity_and_class_attrs_preserved_without_wrap_live(self):
         tests = ("import unittest\nclass T(unittest.TestCase):\n"
                  "    @classmethod\n    def setUpClass(cls):\n"
                  "        super().setUpClass()\n        cls.value = 42\n"
@@ -1923,14 +2027,15 @@ class TestGateReviewRound4Fixes(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_sql_type_distinct_comparison_both_modes(self):
+    @_requires_os_sandbox
+    def test_sql_type_distinct_comparison_both_modes_live(self):
+        spec_t = {"type": "sql", "reference_query": "SELECT 1 AS x", "order_insensitive": True}
         for flag in (False, True):
             spec = {"type": "sql", "reference_query": "SELECT 1.0 AS x", "order_insensitive": flag}
             ok, why = verifiers.verify_sql("SELECT 1 AS x", spec, self.cfg)
             self.assertFalse(ok, (flag, why))
             ok_same, why_same = verifiers.verify_sql("SELECT 1.0 AS x", spec, self.cfg)
             self.assertTrue(ok_same, (flag, why_same))
-        spec_t = {"type": "sql", "reference_query": "SELECT 1 AS x", "order_insensitive": True}
         self.assertTrue(verifiers.verify_sql("SELECT 1 AS x", spec_t, self.cfg)[0])
 
     def test_items_none_rejected_and_other_keywords_reject_none(self):
@@ -1942,13 +2047,14 @@ class TestGateReviewRound4Fixes(unittest.TestCase):
         for key in ("properties", "required", "type", "additionalProperties", "enum", "minimum", "minItems"):
             self.assertFalse(verifiers.run_verifier({"type": "json_schema", "schema": {key: None}}, "null", self.cfg)[0], key)
 
-    def test_plain_skip_test_continues_and_all_skipped_still_vacuous(self):
+    @_requires_os_sandbox
+    def test_plain_skip_test_continues_and_all_skipped_still_vacuous_live(self):
         t_skip_then_pass = ("import unittest\n"
                             "def test_a():\n    raise unittest.SkipTest('s')\n"
                             "def test_b():\n    assert f() == 1\n")
+        t_only_skip = "import unittest\ndef test_a():\n    raise unittest.SkipTest('s')\n"
         ok, why = verifiers.verify_python("def f():\n    return 1\n", {"type": "python", "tests": t_skip_then_pass}, self.cfg)
         self.assertTrue(ok, why)
-        t_only_skip = "import unittest\ndef test_a():\n    raise unittest.SkipTest('s')\n"
         ok_s, why_s = verifiers.verify_python("x = 1", {"type": "python", "tests": t_only_skip}, self.cfg)
         self.assertFalse(ok_s, why_s)
 
@@ -1977,7 +2083,8 @@ class TestGateReviewRound5Fixes(unittest.TestCase):
     def setUp(self):
         self.cfg = make_cfg()
 
-    def test_wrapped_testcase_and_isolated_identity_and_class_attrs(self):
+    @_requires_os_sandbox
+    def test_wrapped_testcase_and_isolated_identity_and_class_attrs_live(self):
         t_tc = ("import unittest\n"
                 "class T(unittest.TestCase):\n"
                 "    @classmethod\n"
@@ -1991,8 +2098,6 @@ class TestGateReviewRound5Fixes(unittest.TestCase):
                 "        yield 1\n"
                 "        self.assertIs(self.__class__, T)\n"
                 "        self.assertEqual(T.value, 42)\n")
-        ok1, w1 = verifiers.verify_python("x = 1", {"type": "python", "tests": t_tc}, self.cfg)
-        self.assertTrue(ok1, w1)
         t_iso = ("import unittest\n"
                  "class T(unittest.IsolatedAsyncioTestCase):\n"
                  "    @classmethod\n"
@@ -2002,6 +2107,8 @@ class TestGateReviewRound5Fixes(unittest.TestCase):
                  "        self.assertIs(type(self), T)\n"
                  "        self.assertIs(self.__class__, T)\n"
                  "        self.assertEqual(T.value, 42)\n")
+        ok1, w1 = verifiers.verify_python("x = 1", {"type": "python", "tests": t_tc}, self.cfg)
+        self.assertTrue(ok1, w1)
         ok2, w2 = verifiers.verify_python("x = 1", {"type": "python", "tests": t_iso}, self.cfg)
         self.assertTrue(ok2, w2)
 
