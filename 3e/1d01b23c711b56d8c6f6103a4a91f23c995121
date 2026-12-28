@@ -1,0 +1,31 @@
+{
+ "type": "CLEAR",
+ "commit": "3e1d01b23c711b56d8c6f6103a4a91f23c995121",
+ "caller": "unknown",
+ "ladder": "ladder=kimi-mistral sha=34378b0856f7",
+ "when": "20261227-202232",
+ "files": {
+  "tests/test_sft_repair_exp1.py": {
+   "sha": "67c25bb8ff9582c07378d4c85a1e8a6f328d848aee49220f19e6fef99089159e",
+   "model": "@preset/gate-kimi-k3-2-flash",
+   "verdict": "CLEAR",
+   "when": "20261227-202229",
+   "artifact": ".adversary\\reviews\\gate_20261227-202229.md"
+  }
+ },
+ "artifacts": {
+  ".adversary\\reviews\\gate_20261227-202229.md": "model: @preset/gate-kimi-k3-2-flash | provider: anthropic-messages | usage: {'prompt_tokens': 0, 'completion_tokens': 457, 'cached_tokens': 0, 'cost': 0} | scrubbed: 0 | ladder=kimi-mistral sha=34378b0856f7 | files: ['tests/test_sft_repair_exp1.py'] | prompt: gate/adversary-review/class-sweep@2 (langfuse) | caller: unknown\r\n\r\nReviewed the only staged file, `tests/test_sft_repair_exp1.py`, focusing on the single changed hunk and the complete surrounding test bodies supplied in the scoped window. I traced `ChunkedCETests.test_three_d_hidden_and_maxlen_training_loss` and `ChunkedCETests.test_chunked_ce_frozen_lm_head_skips_weight_grad_and_matches_ref`, including the decorator placement on the latter, the local rebinding `torch = TORCH`, the float32 and bfloat16 loop cases, generator-seeded tensor creation, the frozen `w0` setup, and the monkeypatch of `torch.autograd.grad`. The change consists solely of adding `@unittest.skipIf(TORCH is None, 'torch unavailable')`. This directly guards the body\u2019s dereference of `TORCH` at `torch.float32` and prevents collection-time or execution-time `NoneType` failures in environments without torch; it does not alter behavior when torch is present. I checked that `unittest` is already used in the enclosing class definition and decorators, and the existing neighboring test confirms the expected decorator/test convention. I also traced cleanup in the `try`/`finally` block restoring `torch.autograd.grad`, the assertions on gradient-call input counts and saved tensor shapes, `w0.grad` remaining `None`, and the numerical comparison against reference cross-entropy; none of these are changed by the skip condition. I checked boundary behavior for `TORCH is None` versus a non-None torch module, decorator ordering with method binding (there are no stacked decorators to interfere), skip-message formatting, and whether the skip could accidentally mask a failure on machines with torch\u2014it cannot, because the predicate is strictly `TORCH is None`. I looked for symmetry or sibling-test inconsistencies within the provided window, but the adjacent test\u2019s missing decorator is untouched pre-existing code and is not made newly reachable or worsened by this diff. No contract, spec invariant, call signature, or test-isolation regression is introduced by this change.\r\n\r\nFindings:\r\nNo substantiated defects found.\r\n\r\nVERDICT: CLEAR"
+ },
+ "artifacts_sha256": {
+  ".adversary\\reviews\\gate_20261227-202229.md": {
+   "embedded": "4f26774aac780c3d4be8368f26264ff47dcac9676b0b89a936450ecf15dbc707",
+   "disk": "4f26774aac780c3d4be8368f26264ff47dcac9676b0b89a936450ecf15dbc707"
+  }
+ },
+ "mac_key_created": "2026-12-27T20:16:58",
+ "chain_prior": "e8dbc6427b1690760fb2fba5ac3c9bd9010cb6fd751e266b408505456181e472",
+ "sig_alg": "ed25519",
+ "sig_key_id": "e1d861e41bcdcfec",
+ "sig": "FwKtzJCmw/2iJ5Us0QAco686ieROfeDw4qWLuMfBt5i2uzKyQIhdBNBUx/v9HkEfLBhfzSP0XryzX0TDs3EhBA==",
+ "mac": "909ec365cff6fa20e99350bfd3fdcf5db071686ba40d357cef201f50c1b31a12"
+}
